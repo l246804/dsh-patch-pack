@@ -10,3 +10,27 @@ catalog:
 
 runtimeOnFail: ignore
 pmOnFail: ignore
+
+# DSH 0.4.0-alpha.1 was published within pnpm's default 24-hour minimumReleaseAge window when this
+# patch package was synchronized. Exempt only the exact synchronized versions needed by its runtime
+# dependencies; do not widen this list to all releases of a package.
+minimumReleaseAgeExclude:
+  - '@deepseek-ai/cordis@4.2.2-alpha.3'
+  - '@deepseek-ai/cosmokit@1.10.2-alpha.3'
+  - '@deepseek-ai/dsh-brand@0.4.0-alpha.1'
+  - '@deepseek-ai/dsh-error@0.4.0-alpha.1'
+  - '@deepseek-ai/dsh-fs-patch@0.4.0-alpha.1'
+  - '@deepseek-ai/dsh-fs@0.4.0-alpha.1'
+  - '@deepseek-ai/dsh-home-paths@0.4.0-alpha.1'
+  - '@deepseek-ai/dsh-http-proxy@0.4.0-alpha.1'
+  - '@deepseek-ai/dsh-llm@0.4.0-alpha.1'
+  - '@deepseek-ai/dsh-sandbox@0.4.0-alpha.1'
+  - '@deepseek-ai/dsh-session@0.4.0-alpha.1'
+  - '@deepseek-ai/dsh-subprocess@0.4.0-alpha.1'
+  - '@deepseek-ai/dsh-timeout@0.4.0-alpha.1'
+  - '@deepseek-ai/dsh-typert-protocol@0.4.0-alpha.1'
+  - '@deepseek-ai/dsh-util-bwrap@0.4.0-alpha.1'
+  - '@deepseek-ai/dsh-util-crypto@0.4.0-alpha.1'
+  - '@deepseek-ai/dsh-util-file-operations@0.4.0-alpha.1'
+  - '@deepseek-ai/dsh-util-values@0.4.0-alpha.1'
+  - '@deepseek-ai/schemastery@3.20.2-alpha.3'

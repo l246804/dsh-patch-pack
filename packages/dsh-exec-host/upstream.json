@@ -1,0 +1,65 @@
+{
+  "package": "@deepseek-ai/dsh-exec-host",
+  "version": "0.4.0-alpha.1",
+  "dsh": "0.4.0-alpha.1",
+  "license": "MIT",
+  "rows": [
+    {
+      "id": "exec-host",
+      "name": "@deepseek-ai/dsh-exec-host"
+    },
+    {
+      "id": "exec-host-ssh-config",
+      "name": "@deepseek-ai/dsh-exec-host-ssh-config"
+    }
+  ],
+  "syncedAt": "2026-12-24",
+  "files": {
+    "src/bootstrap-releases.ts": "210109ac24600312822e4328319b146bb87997ff0d627e22a3ff94f5b27b22ad",
+    "src/byte-stream.ts": "2c4afb0dd49aa41b1ae832a57f6017547167f58bc1d3de439a9b540c593ce56a",
+    "src/copy.ts": "10eecdfc1afe532d55b7597f96cf6c4b349570669db223a1c5a956f9ae3637be",
+    "src/daemon-entry.ts": "3479297afcd81a957c5cd0aff86e8eb2e590d05cc9f5cade1a69c66805f821b2",
+    "src/daemon.ts": "1e65d7fe6772d280c6b88b2083c1b852dd0ef595bbb3c30e1573e1e8b67d5640",
+    "src/errors.ts": "aa6e131f2c0b949f1de324e244b4a01d52b6098ec7ed67e7c7c64cfdff0e2829",
+    "src/handle.ts": "8ea8fc152f30aa9f52f377f0c364e41ea56b9f91b9002d17ee4e8840abfe1a11",
+    "src/index.ts": "0d42d685f700b3c0a5b28a4a606cb3b3cdf43addce988124dd4d28dfc76a30e6",
+    "src/protocol.ts": "1881344dc0f4ebf680571e9f2725a9f6b29f5f0f82ef0581f034d53a80a8a6db",
+    "src/sandbox.ts": "077b4ffa5d629aec8b0a426a0f25e08f5b7dadb45f922d59fac62761ab6379f3",
+    "src/types.ts": "84756c944739889461ee166f8bc078f21f656282c6cdda023f108c79bf8ead2d",
+    "src/version.ts": "4af41dde76256d940ed16c45cf44b74fbb4d786e850d016087b9a98564cfae0e",
+    "src/worker-entry.ts": "965550f73a5277602a97b2e9984db4776a692e11ce326de0607760ef626c9872",
+    "src/worker-loop.ts": "f4c244cf16c030726269a29299700f05bd081ddb9ee1febeda9e74c81d6e3133"
+  },
+  "additionalUpstreams": [
+    {
+      "package": "@deepseek-ai/dsh-exec-host-ssh",
+      "version": "0.4.0-alpha.1",
+      "license": "MIT",
+      "localRoot": "src/ssh",
+      "files": {
+        "src/bootstrap/binary-install.ts": "69ec4054fa5ea56c128030e1d177eb326360a7625be8f2c04ebcb1e89d711f3b",
+        "src/bootstrap/daemon.ts": "18c2303f4b9cb8f887abc8d32a79789caa575279d53975d75d0de1f63b0b7125",
+        "src/bootstrap/node-installer-posix.ts": "6c3f9a52023883914684837001fe7be593ed94b963d3ddd923435f6b349c73aa",
+        "src/bootstrap/node-installer-windows.ts": "cdcf87f18282e7922b4282d1b1caaa0f279a06732ede88d175f8481ddc75b1e5",
+        "src/bootstrap/node-runtime.ts": "b61676cee3389449128983996ccb2c7d82aceadaeafe4f0f4326834726d68caa",
+        "src/bootstrap/ripgrep.ts": "7fcd0c8ffd67f6a09ea1d713f7ab7f0f8ffee068fd409d42c9dc5ad38a83b126",
+        "src/bootstrap/runtime-platform.ts": "22601bd444e5a8cff81a47562ddc0054d6aab558a44bad45a76a07abf567028c",
+        "src/errors.ts": "f1a9313a7cc5dcec36732cc9c94cf8687ab4840a9f87112139ea4dc30aadfda7",
+        "src/index.ts": "d2de2917ef730c731474e10451f1956541c60fddec42f84eb884aca28d15b516",
+        "src/openssh.ts": "8a154baf401270ed1cdfafc4ddfdecd6bc21193f4e0d36d847053e94b3b11a77",
+        "src/progress.ts": "11f6ad85acda66f413f986117ab0967d1de48279a05ebeab1e1cb94de9dc2a74"
+      }
+    },
+    {
+      "package": "@deepseek-ai/dsh-exec-host-ssh-config",
+      "version": "0.4.0-alpha.1",
+      "license": "MIT",
+      "localRoot": "src/ssh-config",
+      "files": {
+        "src/discover.ts": "6e96bf7e525cec3744d9a6a16aa3c28a0dbc8a69d72a9726e6392b0ab43704f4",
+        "src/index.ts": "0bbfd8c41a497cf86af70475583b7546f415a821cc69e43e2d63b61d05435f2b",
+        "src/watch.ts": "2aa967e8bb692d387f1052e1422acee065701f5870ea7b73055c8b2fab6b3344"
+      }
+    }
+  ]
+}

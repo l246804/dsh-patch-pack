@@ -1,0 +1,17 @@
+# Disable the replaced official rows. The name field is an assertion, so an upstream rename does not disable the wrong target.
+- id: exec-host
+  name: '@deepseek-ai/dsh-exec-host'
+  disabled: true
+
+- id: exec-host-ssh-config
+  name: '@deepseek-ai/dsh-exec-host-ssh-config'
+  disabled: true
+
+# Insert the patch rows, off by default.
+- insert:
+    - id: patch-exec-host
+      name: '@dsh-patch-pack/dsh-exec-host'
+      disabled: true
+    - id: patch-exec-host-ssh-config
+      name: '@dsh-patch-pack/dsh-exec-host/ssh-config'
+      disabled: true

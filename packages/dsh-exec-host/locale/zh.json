@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "执行主机 SSH 兼容性（社区补丁）",
+    "description": "面向 @deepseek-ai/dsh-exec-host 与 @deepseek-ai/dsh-exec-host-ssh-config 的社区补丁。使用可移植线编码替代 node:v8 序列化，让桌面版 SSH 执行主机可跨不同 V8 版本工作。"
+  }
+}

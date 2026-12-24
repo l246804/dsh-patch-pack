@@ -57,7 +57,7 @@ DeepSeek Harness 的内置插件以 TypeScript 源码随包发布，这意味着
 
 ## 怎么用
 
-首批补丁包落地后，使用流程如下：
+使用流程如下：
 
 1. 运行 `vp run -r build` 生成各补丁包的 `lib/` 产物。
 2. 在 DSH 的 Plugins 页面选择 Add plugin，添加 `packages/<name>` 目录；也可以运行 `dsh plugin --profile <profile> add ./packages/<name>`。
@@ -66,11 +66,11 @@ DeepSeek Harness 的内置插件以 TypeScript 源码随包发布，这意味着
 
 ## 仓库状态
 
-仓库骨架、Vite+ monorepo 配置、架构规范与国际化规范已经就绪。`packages/` 目前还是空的，首批补丁包正在路上。
+仓库骨架、Vite+ monorepo 配置、架构规范与国际化规范已经就绪。首个补丁包 `@dsh-patch-pack/dsh-exec-host` 修复执行主机 SSH 线协议跨 V8 版本的问题。
 
 接下来会做：
 
-- 按社区热度挑选问题，落地首批补丁包
+- 按社区热度挑选更多问题，落地后续补丁包
 - 补充上游同步脚本与补丁包契约检查脚本
 - 为客户端界面插件补充 DSH Client 模块构建适配
 - 建立 npm 发布与 tarball 分发流程

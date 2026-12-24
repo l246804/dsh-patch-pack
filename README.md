@@ -57,7 +57,7 @@ Installation therefore leaves the feature off by default. Enable the patch row w
 
 ## How to use
 
-Once the first patch packages land, the flow is:
+The flow is:
 
 1. Run `vp run -r build` to generate the `lib/` output for each patch package.
 2. In the DSH Plugins page, choose Add plugin and add the `packages/<name>` directory. You can also run `dsh plugin --profile <profile> add ./packages/<name>`.
@@ -66,11 +66,11 @@ Once the first patch packages land, the flow is:
 
 ## Repository status
 
-The repository skeleton, Vite+ monorepo configuration, architecture guide, and internationalization rules are ready. `packages/` is still empty while the first patch packages are being prepared.
+The repository skeleton, Vite+ monorepo configuration, architecture guide, and internationalization rules are ready. The first patch package, `@dsh-patch-pack/dsh-exec-host`, fixes the execution-host SSH wire protocol across V8 versions.
 
 Planned next steps:
 
-- Select issues by community demand and land the first batch of patch packages
+- Select more issues by community demand and land additional patch packages
 - Add the upstream sync script and the patch package contract checker
 - Add the DSH Client module build adapter for client UI plugins
 - Set up npm publishing and tarball distribution

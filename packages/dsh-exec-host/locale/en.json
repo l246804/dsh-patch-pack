@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Execution host SSH compatibility (community patch)",
+    "description": "Community patch for @deepseek-ai/dsh-exec-host and @deepseek-ai/dsh-exec-host-ssh-config. Replaces node:v8 wire serialization with a portable encoding so desktop SSH execution hosts work across different V8 versions."
+  }
+}

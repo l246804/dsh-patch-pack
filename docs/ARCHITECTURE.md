@@ -57,7 +57,7 @@ The workspace contains only `packages/*` and future `tools/*` packages. It has n
 
 ## 4. Modules and dependencies
 
-The repository currently contains root configuration files, `tools/doctor.ts`, `tools/i18n.ts`, and documentation. `packages/` is still empty. The table below defines each module's boundary and applies to patch packages once the first one lands.
+The repository currently contains root configuration files, `tools/doctor.ts`, `tools/i18n.ts`, documentation, and the first patch package under `packages/dsh-exec-host/`. The table below defines each module's boundary.
 
 | Module                                                                                        | Owns                                                                                                                                                                             | Depends on                                                                                                                                         | Does not own                                                               |
 | --------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
@@ -135,6 +135,7 @@ Constraints:
 - Each patch package replaces one set of disjoint official rows. Two patch packages must not replace the same official row.
 - Write the `name` assertion when overriding an official row. When the official row is absent, the loader logs a warning and skips that override while the inserted row still applies.
 - When one official plugin maps to multiple official rows, list every mapping in the `rows` array of `upstream.json`.
+- When one wire protocol spans several official packages, one patch package may replace the coupled rows together and record every bundled source package under `additionalUpstreams`; the primary `package` field and directory name still identify the patch package.
 
 ## 6. Default-off semantics and operation paths
 
@@ -281,6 +282,20 @@ export interface UpstreamRow {
   subpath?: string
 }
 
+/** One additional official package whose source is bundled into the patch package. */
+export interface UpstreamComponent {
+  /** Official package name. */
+  package: string
+  /** Official package version at synchronization time. */
+  version: string
+  /** Upstream license identifier. */
+  license: string
+  /** Local package directory holding copies of the component's source. */
+  localRoot: string
+  /** Map from upstream source-relative paths to sha256 digests. */
+  files: Record<string, string>
+}
+
 /** Upstream source record of a patch package. */
 export interface UpstreamRecord {
   /** Official package name. */
@@ -297,6 +312,8 @@ export interface UpstreamRecord {
   syncedAt: string
   /** Map from upstream source-relative paths to sha256 digests, used to detect upstream changes. */
   files: Record<string, string>
+  /** Additional upstream packages bundled into this patch package. */
+  additionalUpstreams?: UpstreamComponent[]
 }
 ```
 
@@ -396,6 +413,7 @@ Until the tool exists, synchronize manually following sections 10.1 and 10.2, an
 - Put scripts in `tools/*.ts` and run them with `vpx tools/<name>.ts`. Register frequently used scripts in the root `vite.config.ts` `run.tasks` with `cache: false` so they can read `DSH_*` environment variables.
 - Add `@types/node` to the root `package.json` `devDependencies` for Node API types, using the catalog version.
 - Pin the Node.js runtime baseline with `devEngines.runtime` in the root `package.json` and align it with the DSH Node 24 baseline (`^24.22.3`, pinned here to `24.22.3`). Do not add a root `engines.node` field. Keep `runtimeOnFail: ignore` and `pmOnFail: ignore` in `pnpm-workspace.yaml` so pnpm does not manage a second runtime.
+- When synchronized DSH dependencies fall inside pnpm's default 24-hour `minimumReleaseAge` window, exempt only their exact package versions under `minimumReleaseAgeExclude` in `pnpm-workspace.yaml`; do not exempt every release of a package.
 - Use `vp check` as the single entry point for formatting, lint, and type checking. Put rules in the root `vite.config.ts`.
 - Documentation and plugin copy follow the [internationalization rules](i18n/README.md). Do not hardcode the locale set, count, or language names in prose. Use the generated language switcher and locale metadata.
 

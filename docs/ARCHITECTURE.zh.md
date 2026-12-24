@@ -57,7 +57,7 @@ DSH 的一个 bundle 对应一个可安装的 npm 包。包名、版本、依赖
 
 ## 4. 模块与依赖
 
-仓库当前由根配置文件、`tools/doctor.ts`、`tools/i18n.ts` 与文档组成，`packages/` 仍为空。下表定义各模块的职责边界，首个补丁包落地后按此执行。
+仓库当前由根配置文件、`tools/doctor.ts`、`tools/i18n.ts`、文档与 `packages/dsh-exec-host/` 下的首个补丁包组成。下表定义各模块的职责边界。
 
 | 模块                                                                               | 负责                                                                                              | 依赖                                                                                                  | 不负责                              |
 | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | ----------------------------------- |
@@ -135,6 +135,7 @@ DSH 的 loader patch 语义有两条硬约束：
 - 每个补丁包最多屏蔽一组互不重叠的官方行。两个补丁包不得替换同一个官方行。
 - 覆盖官方行时写 `name` 断言。官方行不存在时 loader 会打印警告并跳过该条覆盖，插入行仍会生效。
 - 如果一个官方插件对应多个官方行，在 `upstream.json` 的 `rows` 中逐条列出映射。
+- 当一套线协议跨越多个官方包时，一个补丁包可以一起替换这些紧密耦合的官方行，并在 `additionalUpstreams` 中记录每个随包附带的来源包；主 `package` 字段和目录名仍标识补丁包本身。
 
 ## 6. 默认关闭语义与操作路径
 
@@ -281,6 +282,20 @@ export interface UpstreamRow {
   subpath?: string
 }
 
+/** One additional official package whose source is bundled into the patch package. */
+export interface UpstreamComponent {
+  /** Official package name. */
+  package: string
+  /** Official package version at synchronization time. */
+  version: string
+  /** Upstream license identifier. */
+  license: string
+  /** Local package directory holding copies of the component's source. */
+  localRoot: string
+  /** Map from upstream source-relative paths to sha256 digests. */
+  files: Record<string, string>
+}
+
 /** Upstream source record of a patch package. */
 export interface UpstreamRecord {
   /** Official package name. */
@@ -297,6 +312,8 @@ export interface UpstreamRecord {
   syncedAt: string
   /** Map from upstream source-relative paths to sha256 digests, used to detect upstream changes. */
   files: Record<string, string>
+  /** Additional upstream packages bundled into this patch package. */
+  additionalUpstreams?: UpstreamComponent[]
 }
 ```
 
@@ -396,6 +413,7 @@ export const Config = Schema.object({
 - 脚本放在 `tools/*.ts`，通过 `vpx tools/<name>.ts` 运行。需要频繁调用的脚本在根 `vite.config.ts` 的 `run.tasks` 里注册，并设置 `cache: false`，让脚本能读取 `DSH_*` 环境变量。
 - 需要 Node API 类型时，在根 `package.json` 的 `devDependencies` 里声明 `@types/node`，版本走 catalog。
 - 在根 `package.json` 中用 `devEngines.runtime` 固定 Node.js 运行时基线，对齐 DSH 的 Node 24 基线（`^24.22.3`，这里固定为 `24.22.3`）。不要添加根 `engines.node` 字段。在 `pnpm-workspace.yaml` 中保留 `runtimeOnFail: ignore` 和 `pmOnFail: ignore`，避免 pnpm 再管理一套运行时。
+- 当同步的 DSH 依赖落在 pnpm 默认的 24 小时 `minimumReleaseAge` 窗口内时，只在 `pnpm-workspace.yaml` 的 `minimumReleaseAgeExclude` 中豁免这些包的精确版本，不要豁免某个包的全部版本。
 - 使用 `vp check` 作为格式化、lint 和类型检查的统一入口；规则写在根 `vite.config.ts`。
 - 文档与插件文案遵循[国际化规范](i18n/README.zh.md)。不要在手写正文里写死语言集合、数量或语言名称；使用生成的语言切换块与语言元数据。
 
