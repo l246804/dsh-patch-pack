@@ -1,0 +1,10 @@
+# Disable the replaced official row. The name field is an assertion, so an upstream rename does not disable the wrong target.
+- id: ui-sidebar-files
+  name: '@deepseek-ai/dsh-client-ui-sidebar-files'
+  disabled: true
+
+# Insert the patch row, off by default.
+- insert:
+    - id: patch-ui-sidebar-files
+      name: '@dsh-patch-pack/dsh-client-ui-sidebar-files'
+      disabled: true

@@ -1,0 +1,37 @@
+{
+  "package": "@deepseek-ai/dsh-client-ui-sidebar-files",
+  "version": "0.4.0-alpha.1",
+  "dsh": "0.4.0-alpha.1",
+  "license": "MIT",
+  "rows": [
+    {
+      "id": "ui-sidebar-files",
+      "name": "@deepseek-ai/dsh-client-ui-sidebar-files"
+    }
+  ],
+  "syncedAt": "2026-12-24",
+  "files": {
+    "src/client/FileNavigator.tsx": "c860e856c623c9026a3b22fb0b0b5bb4bb96a0e265417ed5df5ae0c48c83828a",
+    "src/client/FileTree.module.css": "94a756f759b8975b6d96f98a82f2f63209f084da4c2e7c2ab4c8f72848ad0346",
+    "src/client/FileTree.tsx": "12f644f12c3b53469255a7006d8eb5504ccf01b4d8b49d38ac86e23ae658744c",
+    "src/client/FilesBody.module.css": "528e0cbcbaa9ff37fa478cb9e95bce450b886592ecfde3fe0bd9f29daf8e3977",
+    "src/client/FilesBody.tsx": "a3e7ca349f403152b36f9798b8949e562be1cfa2524bc45ad397f960848b7429",
+    "src/client/FilesTitle.tsx": "11e94076b852863a464dc7fdf5273f90c2827507058f90f4023d031641e1e7dd",
+    "src/client/NavigatorToggle.tsx": "0bd7f1136211690522b9400a38d6f147a672ceb2828340270e84b0ecab9783ff",
+    "src/client/SearchSettings.tsx": "ff3e700cb74de03761acc147891dd401d6901ec0e5c482d441d971af7da61362",
+    "src/client/definition.tsx": "cd434548a3edac1a6f4f6f78ad2ea6c036ef8d4d158a6faefd88a3d7b7d5ed1e",
+    "src/client/directory-node.ts": "3da099ed59762f66393727b59d04c9462114fa8ea77d21bdf53e8e33c2f93194",
+    "src/client/face.ts": "33a2eca53e6062b851bb3ba1f08dc5293e176a9f290db729215813d28db37fa9",
+    "src/client/index.ts": "a778bdfc7a90b57dcd0c662bbd3f5847e35b189b0fa2420c0e2d66bc8c7904b7",
+    "src/client/locales.ts": "0eb18bfbdeac00a825a76c8d2d63566b03f4ae35e2dc190775cfd18d17d52ac7",
+    "src/client/navigator-layout.ts": "91d4cfa62bbfeea2e1481cbec42040d0ff59f8a1e449030c9985a85037222059",
+    "src/client/search-preferences.ts": "68785d9b195235db464bfc792017c4f78a3a3cc70fdddae565031bc43081bf5b",
+    "src/client/search-rules.ts": "a93cd23dc2dbf2c82e8c3579f7de96c56641f6410eadb27b6dce75411fbcb26b",
+    "src/client/search-tree.ts": "d4f940f4c8a839552951f5f31e3fa8c5df1a1103b68251d247378abca754397d",
+    "src/client/search-workspace.ts": "6d9a6b349570621d368d4249ef5dae417331937ca0626ab870aea7d9318019df",
+    "src/client/store.ts": "91ac481795d401a384ac3c51f405786271be41cb1b53bf62941c60cb2e216356",
+    "src/client/workspace-tree.ts": "94dcaf82971da3e81b0a2a2e1ce4cb6528d95495c2467af254679e6b47f83d3c",
+    "src/css-modules.d.ts": "e28410d74a0d763364c04fa690c2ca2202ad3019c74f8f5205e8dc6cba69c02f",
+    "src/index.ts": "2554cf09f77dfbe8c30309a8ac6414b11d18c19bceae4cff24fbbb8b811cafcd"
+  }
+}

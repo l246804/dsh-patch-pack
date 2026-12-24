@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Community patch for the files sidebar">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#14314f"/>
+      <stop offset="1" stop-color="#1f5f8b"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7ee7c7"/>
+      <stop offset="1" stop-color="#3cb7f0"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="15" fill="url(#bg)"/>
+  <rect x="10" y="10" width="44" height="44" rx="7" fill="#eaf5ff" opacity=".92"/>
+  <path d="M10 20a10 10 0 0 1 10-10h24a10 10 0 0 1 10 10v2H10z" fill="#9fc4e3"/>
+  <rect x="16" y="27" width="32" height="6" rx="3" fill="url(#accent)"/>
+  <circle cx="22" cy="45" r="6" fill="none" stroke="#1f5f8b" stroke-width="2.6"/>
+  <path d="M26.5 49.5 32 55" stroke="#1f5f8b" stroke-width="2.8" stroke-linecap="round"/>
+  <path d="M38 45h10M38 49h7" stroke="#9fc4e3" stroke-width="2.6" stroke-linecap="round"/>
+</svg>
