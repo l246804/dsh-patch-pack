@@ -1,0 +1,22 @@
+{
+  "name": "dsh-patch-pack",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Community bug-fix and enhancement pack for DeepSeek Harness built-in plugins.",
+  "type": "module",
+  "scripts": {
+    "ready": "vp check && vp run -r test && vp run -r build",
+    "check": "vp check",
+    "fmt": "vp fmt",
+    "test": "vp run -r test",
+    "build": "vp run -r build"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "vite-plus": "^1.11.1"
+  },
+  "engines": {
+    "node": ">=22.18.0"
+  }
+}
