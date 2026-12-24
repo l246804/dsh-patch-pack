@@ -13,8 +13,10 @@
   },
   "devDependencies": {
     "@types/node": "catalog:",
+    "immer": "^10.1.1",
     "typescript": "catalog:",
-    "vite-plus": "^1.11.1"
+    "vite-plus": "^1.11.1",
+    "zustand": "~4.5.7"
   },
   "devEngines": {
     "runtime": {
