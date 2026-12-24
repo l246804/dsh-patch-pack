@@ -57,16 +57,16 @@ DSH 的一个 bundle 对应一个可安装的 npm 包。包名、版本、依赖
 
 ## 4. 模块与依赖
 
-仓库当前由根配置文件、`tools/doctor.ts`、`tools/i18n.ts`、文档与 `packages/dsh-exec-host/` 下的首个补丁包组成。下表定义各模块的职责边界。
+仓库当前由根配置文件、`tools/doctor.ts`、`tools/i18n.ts`、`tools/client-bundle.ts`、文档与 `packages/dsh-exec-host/`、`packages/dsh-client-ui-workspace/`、`packages/dsh-client-ui-sidebar-files/` 下的补丁包组成。下表定义各模块的职责边界。
 
-| 模块                                                                               | 负责                                                                                              | 依赖                                                                                                  | 不负责                              |
-| ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | ----------------------------------- |
-| 根配置（`package.json`、`pnpm-workspace.yaml`、`vite.config.ts`、`tsconfig.json`） | workspace 成员、共享版本 catalog、lint/fmt/任务规则、根 TypeScript 配置                           | 固定版本 Node.js 24.22.3 与 Vite+ 工具链                                                              | 单个补丁包的实现或构建入口          |
-| `packages/<upstream>/` 补丁包                                                      | 一个官方插件的补丁实现、`cordis.patch.yml`、变体、测试、上游记录、locale 资源、图标与详情文档     | DSH 运行时提供的 `@deepseek-ai/*` peer、`@deepseek-ai/schemastery` 等依赖包、根工具链（仅开发与构建） | 其他补丁包的实现、修改 DSH 安装目录 |
-| `tools/` 脚本                                                                      | 仓库级检查与维护工具，当前有 `doctor.ts` 和 `i18n.ts`，计划增加上游同步、契约检查与客户端构建适配 | 根 manifest、`packages/`、`$DSH_INSTALL_DIR`                                                          | 插件运行时逻辑、共享状态            |
-| `docs/`、`AGENTS.md`、`README.md`                                                  | 架构规范、领域阅读指南、国际化规范、协作规则与使用说明                                            | 无运行时依赖                                                                                          | 作为代码实现的唯一说明来源          |
+| 模块                                                                               | 负责                                                                                                      | 依赖                                                                                                  | 不负责                              |
+| ---------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| 根配置（`package.json`、`pnpm-workspace.yaml`、`vite.config.ts`、`tsconfig.json`） | workspace 成员、共享版本 catalog、lint/fmt/任务规则、根 TypeScript 配置                                   | 固定版本 Node.js 24.22.3 与 Vite+ 工具链                                                              | 单个补丁包的实现或构建入口          |
+| `packages/<upstream>/` 补丁包                                                      | 一个官方插件的补丁实现、`cordis.patch.yml`、变体、测试、上游记录、locale 资源、图标与详情文档             | DSH 运行时提供的 `@deepseek-ai/*` peer、`@deepseek-ai/schemastery` 等依赖包、根工具链（仅开发与构建） | 其他补丁包的实现、修改 DSH 安装目录 |
+| `tools/` 脚本                                                                      | 仓库级检查、维护与构建工具，包含 `doctor.ts`、`i18n.ts` 和 `client-bundle.ts`，计划增加上游同步与契约检查 | 根 manifest、`packages/`、`$DSH_INSTALL_DIR`                                                          | 插件运行时逻辑、共享状态            |
+| `docs/`、`AGENTS.md`、`README.md`                                                  | 架构规范、领域阅读指南、国际化规范、协作规则与使用说明                                                    | 无运行时依赖                                                                                          | 作为代码实现的唯一说明来源          |
 
-当前可执行入口有 `vpx tools/doctor.ts` 和 `vpx tools/i18n.ts`。前者读取根 `package.json`、`packages/*/package.json` 和 `$DSH_INSTALL_DIR/package.json`，只打印报告。后者检查多语言文档、生成的语言切换块、链接和翻译记录，规则见[国际化规范](i18n/README.zh.md)。补丁包的运行时入口由 DSH loader 根据 `cordis.patch.yml` 加载 `src/index.ts`，构建后指向 `lib/index.js`。
+当前入口有 `vpx tools/doctor.ts` 和 `vpx tools/i18n.ts`，以及由界面补丁包构建配置导入的共享客户端构建适配器 `tools/client-bundle.ts`。前者读取根 `package.json`、`packages/*/package.json` 和 `$DSH_INSTALL_DIR/package.json`，只打印报告。后者检查多语言文档、生成的语言切换块、链接和翻译记录，规则见[国际化规范](i18n/README.zh.md)。`client-bundle.ts` 把 CJS 浏览器 bundle 包装成 `window.__ModuleLoader__.load` 的 DSH Client 模块格式，并把产出的 CSS 移入延迟元数据。补丁包的运行时入口由 DSH loader 根据 `cordis.patch.yml` 加载 `src/index.ts`，构建后指向 `lib/index.js`。
 
 依赖关系：
 
@@ -195,6 +195,7 @@ DSH 的 loader patch 语义有两条硬约束：
 │           ├── variants/         # Alternative optimization implementations
 │           └── client/           # Browser-side code for UI plugins only
 ├── tools/
+│   ├── client-bundle.ts          # Shared DSH Client module build adapter
 │   ├── doctor.ts                 # Script run with vpx
 │   └── i18n.ts                   # Documentation localization and switcher tool
 ├── package.json
@@ -441,7 +442,7 @@ export default defineConfig({
 - `vp run -r build` 调用每个包的 `build` 脚本（`vp pack`），产物在 `lib/`。
 - Host 入口保持 ESM，`@deepseek-ai/*` 依赖外部化，由 DSH 运行时提供共享实例。
 - `lib/` 不提交。发布前构建，npm publish 或 `pnpm pack` 产物中带上 `lib/`。
-- 客户端界面插件需要额外产出 DSH Client 模块格式的 `lib/client.js`，顶层是 `window.__ModuleLoader__.load({ id, factory, ... })`，外部模块通过 `dsh.client.external` 声明，React 和宿主客户端模块不打包进产物。共享构建适配器在首个界面补丁包落地时加入 `tools/`。
+- 客户端界面插件需要额外产出 DSH Client 模块格式的 `lib/client.js`，顶层是 `window.__ModuleLoader__.load({ id, factory, ... })` 形式，基线浏览器模块通过 `require` 调用保持外部化，React 和宿主客户端模块不打包进产物。`tools/client-bundle.ts` 提供界面补丁包配置使用的共享 `dshClientBundle()` 适配器，它包装 CJS bundle、把编译后的 CSS 注入 `meta()`，并不在 `lib/` 留下单独的样式文件。
 
 ### 12.2 测试
 
@@ -491,7 +492,6 @@ export default defineConfig({
 
 - `tools/sync-upstream.ts`：上游同步与差异报告。
 - `tools/verify-packages.ts`：检查包命名、`upstream.json`、默认关闭行、重复替换和 locale 资源完整性。
-- 客户端界面插件的共享构建适配器。
 - npm scope、发布流程与 GitHub Release 产物。
 - 首批按社区热度选取的补丁包。
 

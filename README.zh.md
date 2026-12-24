@@ -66,13 +66,12 @@ DeepSeek Harness 的内置插件以 TypeScript 源码随包发布，这意味着
 
 ## 仓库状态
 
-仓库骨架、Vite+ monorepo 配置、架构规范与国际化规范已经就绪。首个补丁包 `@dsh-patch-pack/dsh-exec-host` 修复执行主机 SSH 线协议跨 V8 版本的问题。
+仓库骨架、Vite+ monorepo 配置、架构规范与国际化规范已经就绪。当前补丁包包括修复执行主机 SSH 线协议跨 V8 版本问题的 `@dsh-patch-pack/dsh-exec-host`，为工作区菜单新增“移至顶部”的 `@dsh-patch-pack/dsh-client-ui-workspace`，以及让文件页默认显示搜索栏、在打开文件时替换文件页标签并把文件树中的当前文件行滚动到居中的 `@dsh-patch-pack/dsh-client-ui-sidebar-files`。
 
 接下来会做：
 
 - 按社区热度挑选更多问题，落地后续补丁包
 - 补充上游同步脚本与补丁包契约检查脚本
-- 为客户端界面插件补充 DSH Client 模块构建适配
 - 建立 npm 发布与 tarball 分发流程
 
 当前对齐的 DSH 版本是 `0.4.0-alpha.1`。DSH 升级后，各补丁包需要按自身 `engines.dsh` 和上游同步记录重新验证。
@@ -109,6 +108,7 @@ dsh-patch-pack/
 ├── packages/                  # One folder per patch package
 │   └── <upstream>/            # Corresponds to an official built-in plugin
 ├── tools/                     # TypeScript scripts, run with vpx
+│   ├── client-bundle.ts
 │   ├── doctor.ts
 │   └── i18n.ts
 ├── AGENTS.md                  # Repository rules entry for coding agents

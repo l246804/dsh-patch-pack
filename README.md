@@ -66,13 +66,12 @@ The flow is:
 
 ## Repository status
 
-The repository skeleton, Vite+ monorepo configuration, architecture guide, and internationalization rules are ready. The first patch package, `@dsh-patch-pack/dsh-exec-host`, fixes the execution-host SSH wire protocol across V8 versions.
+The repository skeleton, Vite+ monorepo configuration, architecture guide, and internationalization rules are ready. The current patch packages are `@dsh-patch-pack/dsh-exec-host`, which fixes the execution-host SSH wire protocol across V8 versions, `@dsh-patch-pack/dsh-client-ui-workspace`, which adds **Move to top** to the Workspace menu, and `@dsh-patch-pack/dsh-client-ui-sidebar-files`, which shows the files page search bar by default, replaces its tab when a file opens, and centers the current file row in the tree.
 
 Planned next steps:
 
 - Select more issues by community demand and land additional patch packages
 - Add the upstream sync script and the patch package contract checker
-- Add the DSH Client module build adapter for client UI plugins
 - Set up npm publishing and tarball distribution
 
 The current DSH target is `0.4.0-alpha.1`. After a DSH upgrade, verify each patch package against its `engines.dsh` range and upstream sync record.
@@ -109,6 +108,7 @@ dsh-patch-pack/
 ├── packages/                  # One folder per patch package
 │   └── <upstream>/            # Corresponds to an official built-in plugin
 ├── tools/                     # TypeScript scripts, run with vpx
+│   ├── client-bundle.ts
 │   ├── doctor.ts
 │   └── i18n.ts
 ├── AGENTS.md                  # Repository rules entry for coding agents
