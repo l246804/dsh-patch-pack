@@ -1,6 +1,6 @@
 # DSH Patch Pack 架构规范
 
-本文档定义仓库的目录结构、补丁包契约、默认关闭语义、变体模型、上游同步方式和验证流程。新增补丁包或修改现有补丁包前先读本文档。
+本文档定义仓库的目录结构、补丁包契约、默认关闭语义、变体模型、上游同步方式和验证流程。新增补丁包或修改现有补丁包前先读本文档。术语与决策记录的阅读规则见[领域文档阅读指南](agents/domain.md)。
 
 ## 1. 目标与非目标
 
@@ -50,7 +50,54 @@ DSH 的一个 bundle 对应一个可安装的 npm 包。包名、版本、依赖
 | 变体     | 同一补丁包内可选的优化实现，由配置字段 `variant` 选择                              |
 | 上游记录 | 包内 `upstream.json`，记录同步的官方版本、DSH 版本、替换行与文件哈希               |
 
-## 4. 为什么采用“屏蔽官方行 + 插入补丁行”
+## 4. 模块与依赖
+
+仓库当前由根配置文件、`tools/doctor.ts` 与文档组成，`packages/` 仍为空。下表定义各模块的职责边界，首个补丁包落地后按此执行。
+
+| 模块                                                                               | 负责                                                                                     | 依赖                                                                                                  | 不负责                              |
+| ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| 根配置（`package.json`、`pnpm-workspace.yaml`、`vite.config.ts`、`tsconfig.json`） | workspace 成员、共享版本 catalog、lint/fmt/任务规则、根 TypeScript 配置                  | Node.js、Vite+ 工具链                                                                                 | 单个补丁包的实现或构建入口          |
+| `packages/<upstream>/` 补丁包                                                      | 一个官方插件的补丁实现、`cordis.patch.yml`、变体、测试、上游记录、locale、图标与详情文档 | DSH 运行时提供的 `@deepseek-ai/*` peer、`@deepseek-ai/schemastery` 等依赖包、根工具链（仅开发与构建） | 其他补丁包的实现、修改 DSH 安装目录 |
+| `tools/` 脚本                                                                      | 仓库级检查与维护工具，当前只有 `doctor.ts`，计划增加上游同步、契约检查与客户端构建适配   | 根 manifest、`packages/`、`$DSH_INSTALL_DIR`                                                          | 插件运行时逻辑、共享状态            |
+| `docs/`、`AGENTS.md`、`README.md`                                                  | 架构规范、领域阅读指南、协作规则与使用说明                                               | 无运行时依赖                                                                                          | 作为代码实现的唯一说明来源          |
+
+当前可执行入口只有 `vpx tools/doctor.ts`。它读取根 `package.json`、`packages/*/package.json` 和 `$DSH_INSTALL_DIR/package.json`，只打印报告，不写入文件。补丁包的运行时入口由 DSH loader 根据 `cordis.patch.yml` 加载 `src/index.ts`，构建后指向 `lib/index.js`。
+
+依赖关系：
+
+```mermaid
+flowchart TD
+  subgraph repo["dsh-patch-pack 仓库"]
+    root["根配置<br/>package.json · pnpm-workspace.yaml · vite.config.ts · tsconfig.json"]
+    pkg["packages/ 下的补丁包"]
+    tools["tools/*.ts（vpx 脚本）"]
+    docs["docs/ · AGENTS.md · README.md"]
+  end
+  dsh["DSH 安装<br/>$DSH_INSTALL_DIR"]
+  profile["DSH profile<br/>package.json · cordis.patch.yml"]
+
+  root -->|workspace、lint/fmt、pack、测试工具链| pkg
+  root -->|TypeScript 与任务环境| tools
+  tools -->|读取 manifest、版本与官方源码| dsh
+  tools -->|读取包状态| pkg
+  pkg -->|peerDependencies 由运行时解析| dsh
+  pkg -->|bundle patch 参与 profile 组合| profile
+  docs -.约束.-> root
+  docs -.约束.-> pkg
+```
+
+数据流有两条。
+
+- 开发期：上游源码从 `$DSH_INSTALL_DIR/node_modules/@deepseek-ai/<package>/` 同步到 `packages/<upstream>/`，经 `vp check`、`vp run -r test`、`vp run -r build` 验证并生成 `lib/`。
+- 运行期：预构建产物安装到 DSH profile，bundle 的 `cordis.patch.yml` 参与 profile 组合，Plugins 页面控制补丁行与官方行的启用状态。
+
+跨界规则：
+
+- 补丁包之间不直接导入实现。出现第二个消费方后再把共享代码抽成工作区包，并在这里补上依赖边。
+- `tools/` 可以读取补丁包文件，补丁包不导入 `tools/`。
+- 只有根配置定义共享工具链与版本。包内 `vite.config.ts` 只描述该包的 `pack` 配置。
+
+## 5. 为什么采用“屏蔽官方行 + 插入补丁行”
 
 DSH 的 loader patch 语义有两条硬约束：
 
@@ -84,7 +131,7 @@ DSH 的 loader patch 语义有两条硬约束：
 - 覆盖官方行时写 `name` 断言。官方行不存在时 loader 会打印警告并跳过该条覆盖，插入行仍会生效。
 - 如果一个官方插件对应多个官方行，在 `upstream.json` 的 `rows` 中逐条列出映射。
 
-## 5. 默认关闭语义与操作路径
+## 6. 默认关闭语义与操作路径
 
 安装补丁包（bundle 被加入 `dsh.profile.bundles`）后：
 
@@ -109,7 +156,7 @@ DSH 的 loader patch 语义有两条硬约束：
 - 覆盖会整体替换 `config`，复制时写全该行需要的全部字段。
 - 补丁包的 `Config` 必须保留官方插件原有的配置字段与默认值，只新增变体选择等补丁自有字段。
 
-## 6. 目录结构
+## 7. 目录结构
 
 ```text
 .
@@ -146,16 +193,16 @@ DSH 的 loader patch 语义有两条硬约束：
 
 构建产物 `lib/` 不提交到 git，由 `vp run -r build` 生成。发布时通过 `files` 白名单带入。
 
-## 7. 补丁包契约
+## 8. 补丁包契约
 
-### 7.1 命名
+### 8.1 命名
 
 - 包名：`@dsh-patch-pack/<upstream>`，其中 `<upstream>` 是官方包名去掉 `@deepseek-ai/` 前缀，例如 `@deepseek-ai/dsh-timeline` 对应 `@dsh-patch-pack/dsh-timeline`。
 - 目录：`packages/<upstream>/`。
 - 补丁行 id：`patch-<official-row-id>`，例如官方行 `timeline-experimental` 对应 `patch-timeline-experimental`。
 - 变体配置字段：默认叫 `variant`。如果上游 `Config` 已经占用该名字，改用 `patchVariant` 并在包 README 说明。
 
-### 7.2 manifest
+### 8.2 manifest
 
 `package.json` 至少包含：
 
@@ -207,7 +254,7 @@ DSH 的 loader patch 语义有两条硬约束：
 - 导出 `./locale/*.json`、`./icon` 和 `./package.json`，让 Plugin Manager 在不激活插件时也能读取标题、描述和图标。
 - 保留上游 `LICENSE`，在包 `README.md` 中写明上游包名、同步版本与修改摘要。
 
-### 7.3 `upstream.json`
+### 8.3 `upstream.json`
 
 每个补丁包必须包含上游记录，字段形状如下：
 
@@ -243,7 +290,7 @@ export interface UpstreamRecord {
 
 `upstream.json` 是同步工具的输入，也是排查“这个补丁到底基于哪个官方版本”的唯一依据。
 
-## 8. 变体设计
+## 9. 变体设计
 
 同一功能有多种优化方式时，变体放在单个补丁包内，通过配置选择。不拆成多个包，也不在包外维护“变体全家桶”。
 
@@ -290,15 +337,15 @@ export const Config = Schema.object({
 - 只有上游大版本不同、官方行映射不同，或两个方案必须同时启用时才拆包。普通优化差异不构成拆包理由。
 - 如果某个变体需要独占配置字段，把配置设计成判别联合，由 `variant` 决定其余字段，不合法的组合在 schema 或入口处拒绝。
 
-## 9. 上游同步与改动纪律
+## 10. 上游同步与改动纪律
 
-### 9.1 来源
+### 10.1 来源
 
 官方包的 `src/`、`locale/`、`docs/`、`icon.svg` 和 `cordis.patch.yml` 都在 DSH 安装目录的 `node_modules/@deepseek-ai/<package>/` 下。同步时以 `$DSH_INSTALL_DIR` 指向的正在运行的 DSH 安装为准，不用记忆中的接口或无关 checkout。
 
 当前作者环境对齐 DSH `0.4.0-alpha.1`，对应 `@deepseek-ai/dsh` 安装目录。具体路径可通过 `vpx tools/doctor.ts` 查看。
 
-### 9.2 改动纪律
+### 10.2 改动纪律
 
 - 尽量保持上游文件结构、文件名和导出名。补丁改动集中在小范围 hunk，方便上游升级时比对。
 - 新增逻辑放在明确命名的补丁模块中（例如 `src/variants/`、`src/patch/`），上游原文件只做必要的接线和最小修改。
@@ -306,7 +353,7 @@ export const Config = Schema.object({
 - 不做无关重构、不升级上游依赖、不改代码风格。上游同步工具应当能直接看出本地差异。
 - 同步到新上游版本时，更新 `upstream.json`、`engines.dsh`、`@deepseek-ai/*` peer/dev 版本和上游 `LICENSE`，重新运行测试。
 
-### 9.3 同步工具
+### 10.3 同步工具
 
 计划在 `tools/` 下提供 `sync-upstream.ts`，通过 `vpx tools/sync-upstream.ts --package <name>` 调用：
 
@@ -315,9 +362,9 @@ export const Config = Schema.object({
 3. 把新版本上游文件输出到临时目录，与当前补丁包做 diff，提示需要重新应用的本地修改。
 4. 更新 `upstream.json` 前等待人工确认；不自动覆盖本地补丁。
 
-工具落地前，按第 9.1 与 9.2 节手工同步，并用 `diff -ru` 记录差异。
+工具落地前，按第 10.1 与 10.2 节手工同步，并用 `diff -ru` 记录差异。
 
-## 10. TypeScript 与脚本规范
+## 11. TypeScript 与脚本规范
 
 - 手写源码、配置文件、脚本全部使用 TypeScript。仓库不提交手写 `.js`、`.mjs`、`.cjs` 源文件。
 - 相对导入带 `.ts` 扩展名。根 `tsconfig.json` 已开启 `allowImportingTsExtensions`、`module: nodenext`、`strict`。
@@ -329,9 +376,9 @@ export const Config = Schema.object({
 - 需要 Node API 类型时，在根 `package.json` 的 `devDependencies` 里声明 `@types/node`，版本走 catalog。
 - 使用 `vp check` 作为格式化、lint 和类型检查的统一入口；规则写在根 `vite.config.ts`。
 
-## 11. 构建、测试与分发
+## 12. 构建、测试与分发
 
-### 11.1 构建
+### 12.1 构建
 
 每个补丁包在自己的 `vite.config.ts` 中配置 `pack`：
 
@@ -355,7 +402,7 @@ export default defineConfig({
 - `lib/` 不提交。发布前构建，npm publish 或 `pnpm pack` 产物中带上 `lib/`。
 - 客户端界面插件需要额外产出 DSH Client 模块格式的 `lib/client.js`，顶层是 `window.__ModuleLoader__.load({ id, factory, ... })`，外部模块通过 `dsh.client.external` 声明，React 和宿主客户端模块不打包进产物。共享构建适配器在首个界面补丁包落地时加入 `tools/`。
 
-### 11.2 测试
+### 12.2 测试
 
 - 测试框架使用 Vite+ 内置的 Vitest：`vp test`。
 - 每个包的 `test` 脚本写 `vp test run`，根目录用 `vp run -r test` 批量执行。
@@ -363,14 +410,14 @@ export default defineConfig({
 - 测试验证行为：启用补丁后用户可观察到的工具结果、事件顺序、界面输出或配置校验结果。不要只断言内部函数被调用。
 - 每个变体至少覆盖一条代表路径；补丁默认关闭和官方行屏蔽属于契约，由包契约检查脚本和手动安装验证共同保证。
 
-### 11.3 分发
+### 12.3 分发
 
 - **本地联调**：`vp run -r build` 后，通过 Plugins 页面的 Add plugin 添加 `packages/<name>` 目录，或运行 `dsh plugin --profile <test> add ./packages/<name>`。
 - **npm 分发**：发布构建后的包，用户直接安装 `@dsh-patch-pack/<name>`。
 - **tarball 分发**：`pnpm pack` 后在 Plugins 页面添加 tarball。
 - 不把 Git 源码安装作为默认分发方式。DSH 文档指出 Git 安装拿到的是源码，TypeScript 包需要 `prepare` 脚本且需要用户允许构建脚本。除非补丁包提交预构建产物或提供自包含的 `prepare`，否则不要引导用户用 Git 安装。
 
-## 12. 新增补丁包的流程
+## 13. 新增补丁包的流程
 
 1. 选定问题：社区反馈集中、可复现、修复范围可控、能通过开关回退。
 2. 找到官方包和官方行：读取 `$DSH_INSTALL_DIR/node_modules/@deepseek-ai/<package>/` 的 `package.json`、`src/`、`cordis.patch.yml`，并确认替换行的 `id` 与 `name`。
@@ -387,7 +434,7 @@ export default defineConfig({
    - 配置文件、图标、标题和详情页在英文与中文下显示正确。
 10. 提交时保持小步、单一目的，补丁包与工具改动分开提交。
 
-## 13. 验证清单
+## 14. 验证清单
 
 提交前至少完成：
 
@@ -398,7 +445,7 @@ export default defineConfig({
 - 新补丁包在测试 profile 中实际安装并验证默认关闭、启用、回退三条路径。
 - 没有提交 `lib/`、`node_modules/`、本地 profile 或临时文件。
 
-## 14. 待落地事项
+## 15. 待落地事项
 
 - `tools/sync-upstream.ts`：上游同步与差异报告。
 - `tools/verify-packages.ts`：检查包命名、`upstream.json`、默认关闭行和重复替换。
@@ -406,7 +453,7 @@ export default defineConfig({
 - npm scope、发布流程与 GitHub Release 产物。
 - 首批按社区热度选取的补丁包。
 
-## 15. 参考资料
+## 16. 参考资料
 
 - Vite+ 文档：<https://viteplus.dev/guide/>
 - Vite+ monorepo 指南：<https://viteplus.dev/guide/monorepo>

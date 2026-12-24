@@ -1,6 +1,11 @@
 # AGENTS.md
 
-本仓库是 DeepSeek Harness 内置插件的社区补丁集合。开始改动前先读 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)。
+本仓库是 DeepSeek Harness 内置插件的社区补丁集合。
+
+## 项目文档
+
+- 修改模块边界、目录结构、补丁包契约或构建分发方式前，先读[架构指南](docs/ARCHITECTURE.md)。
+- 任务开始时按[领域文档阅读指南](docs/agents/domain.md)查找相关术语与决策；完成前检查是否有新的或变化的设计取舍需要记录为 ADR。
 
 ## 不可协商
 

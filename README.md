@@ -119,6 +119,7 @@ dsh-patch-pack/
 ## 文档
 
 - [架构规范](docs/ARCHITECTURE.md)
+- [领域文档阅读指南](docs/agents/domain.md)
 - [AGENTS.md](AGENTS.md)
 
 ## 免责声明
