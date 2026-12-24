@@ -16,7 +16,11 @@
     "typescript": "catalog:",
     "vite-plus": "^1.11.1"
   },
-  "engines": {
-    "node": ">=22.18.0"
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": "24.22.3",
+      "onFail": "download"
+    }
   }
 }

@@ -79,7 +79,7 @@ DeepSeek Harness 的内置插件以 TypeScript 源码随包发布，这意味着
 
 ## 开发
 
-需要 Node.js >= 22.18，以及全局 `vp` 命令（Vite+ CLI）。建议同时安装 DSH CLI。
+需要 Node.js 24.22.3（DSH 的 Node 24 基线为 `^24.22.3`），以及全局 `vp` 命令（Vite+ CLI）。根 `package.json` 通过 `devEngines.runtime` 固定该运行时，`vp` 会自动选择它。建议同时安装 DSH CLI。
 
 仓库根配置参考 Vite+ 的 `vite:monorepo` 模板初始化，移除了示例应用，改用 Vite+ 内置的 lint 与类型检查规则。
 

@@ -61,7 +61,7 @@ DSH 的一个 bundle 对应一个可安装的 npm 包。包名、版本、依赖
 
 | 模块                                                                               | 负责                                                                                              | 依赖                                                                                                  | 不负责                              |
 | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | ----------------------------------- |
-| 根配置（`package.json`、`pnpm-workspace.yaml`、`vite.config.ts`、`tsconfig.json`） | workspace 成员、共享版本 catalog、lint/fmt/任务规则、根 TypeScript 配置                           | Node.js、Vite+ 工具链                                                                                 | 单个补丁包的实现或构建入口          |
+| 根配置（`package.json`、`pnpm-workspace.yaml`、`vite.config.ts`、`tsconfig.json`） | workspace 成员、共享版本 catalog、lint/fmt/任务规则、根 TypeScript 配置                           | 固定版本 Node.js 24.22.3 与 Vite+ 工具链                                                              | 单个补丁包的实现或构建入口          |
 | `packages/<upstream>/` 补丁包                                                      | 一个官方插件的补丁实现、`cordis.patch.yml`、变体、测试、上游记录、locale 资源、图标与详情文档     | DSH 运行时提供的 `@deepseek-ai/*` peer、`@deepseek-ai/schemastery` 等依赖包、根工具链（仅开发与构建） | 其他补丁包的实现、修改 DSH 安装目录 |
 | `tools/` 脚本                                                                      | 仓库级检查与维护工具，当前有 `doctor.ts` 和 `i18n.ts`，计划增加上游同步、契约检查与客户端构建适配 | 根 manifest、`packages/`、`$DSH_INSTALL_DIR`                                                          | 插件运行时逻辑、共享状态            |
 | `docs/`、`AGENTS.md`、`README.md`                                                  | 架构规范、领域阅读指南、国际化规范、协作规则与使用说明                                            | 无运行时依赖                                                                                          | 作为代码实现的唯一说明来源          |
@@ -395,6 +395,7 @@ export const Config = Schema.object({
 - 使用判别联合、注册表或映射表达互斥状态和变体，避免用多个布尔值保持同步。
 - 脚本放在 `tools/*.ts`，通过 `vpx tools/<name>.ts` 运行。需要频繁调用的脚本在根 `vite.config.ts` 的 `run.tasks` 里注册，并设置 `cache: false`，让脚本能读取 `DSH_*` 环境变量。
 - 需要 Node API 类型时，在根 `package.json` 的 `devDependencies` 里声明 `@types/node`，版本走 catalog。
+- 在根 `package.json` 中用 `devEngines.runtime` 固定 Node.js 运行时基线，对齐 DSH 的 Node 24 基线（`^24.22.3`，这里固定为 `24.22.3`）。不要添加根 `engines.node` 字段。在 `pnpm-workspace.yaml` 中保留 `runtimeOnFail: ignore` 和 `pmOnFail: ignore`，避免 pnpm 再管理一套运行时。
 - 使用 `vp check` 作为格式化、lint 和类型检查的统一入口；规则写在根 `vite.config.ts`。
 - 文档与插件文案遵循[国际化规范](i18n/README.zh.md)。不要在手写正文里写死语言集合、数量或语言名称；使用生成的语言切换块与语言元数据。
 

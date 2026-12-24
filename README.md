@@ -79,7 +79,7 @@ The current DSH target is `0.4.0-alpha.1`. After a DSH upgrade, verify each patc
 
 ## Development
 
-Requirements: Node.js >= 22.18 and the global `vp` command (Vite+ CLI). Installing the DSH CLI is recommended.
+Requirements: Node.js 24.22.3, the DSH Node 24 baseline (`^24.22.3`), and the global `vp` command (Vite+ CLI). The root `package.json` pins this runtime through `devEngines.runtime`, so `vp` selects it automatically. Installing the DSH CLI is recommended.
 
 The root configuration follows the Vite+ `vite:monorepo` template. The sample application is removed and the built-in Vite+ lint and type-check rules are used.
 
