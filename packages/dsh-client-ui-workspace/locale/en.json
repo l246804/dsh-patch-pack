@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Workspace menu Move to top (community patch)",
+    "description": "Community patch for @deepseek-ai/dsh-client-ui-workspace. Adds a Move to top action to the Workspace menu so a Workspace at the bottom moves to the top without dragging."
+  }
+}

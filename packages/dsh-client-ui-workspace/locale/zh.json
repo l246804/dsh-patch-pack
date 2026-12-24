@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "工作区菜单移至顶部（社区补丁）",
+    "description": "面向 @deepseek-ai/dsh-client-ui-workspace 的社区补丁。在工作区菜单中新增“移至顶部”操作，位于底部的工作区无需拖拽即可移到顶部。"
+  }
+}

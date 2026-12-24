@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Community patch for the workspace sidebar">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#14314f"/>
+      <stop offset="1" stop-color="#1f5f8b"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7ee7c7"/>
+      <stop offset="1" stop-color="#3cb7f0"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="15" fill="url(#bg)"/>
+  <rect x="13" y="15" width="24" height="8" rx="3" fill="#eaf5ff"/>
+  <rect x="13" y="29" width="38" height="7" rx="3" fill="#9fc4e3" opacity=".8"/>
+  <rect x="13" y="41" width="38" height="7" rx="3" fill="#9fc4e3" opacity=".55"/>
+  <path d="M44 12l8 8v20a3 3 0 0 1-3 3H39a3 3 0 0 1-3-3V20l8-8z" fill="url(#accent)" stroke="#14314f" stroke-width="1.6"/>
+  <path d="M44 39V23m-6 6 6-6 6 6" fill="none" stroke="#0d3a52" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
