@@ -1,11 +1,16 @@
-# 领域文档
+# Domain documents
 
-本仓库是单域仓库。约定一个根术语表 `GLOSSARY.md` 和一个根决策记录目录 `docs/adr/`。两者随项目工作逐步建立，尚未创建时直接继续任务。
+<!-- i18n:switcher -->
 
-在探索某个区域之前，先读根 `GLOSSARY.md`。如果出现 `GLOSSARY-MAP.md`，按其中的链接查看相关上下文的术语表。阅读 `docs/adr/` 中相关的决策记录。在多上下文仓库中，还要阅读受影响上下文各自的 `docs/adr/`。
+English | [简体中文](domain.zh.md)
+<!-- /i18n:switcher -->
 
-在提案、issue 和测试中使用术语表规定的首选词。发现缺少某个词时，先检查已有术语是否已经表达该概念。真正新的或含义不清的语言，在 design 阶段交给 `domain-modeling` 处理。术语确定后由它创建术语表，决策需要留档时由它创建 ADR 目录。
+This repository is a single-context repository. It uses one root glossary `GLOSSARY.md` and one root decision record directory `docs/adr/`. Both are created as project work progresses; continue with the task when they do not exist yet.
 
-如果提案与已记录的决策冲突，指出对应记录的标题或文件名，并说明哪些新情况值得重新考虑该决策。
+Before exploring an area, read the root `GLOSSARY.md`. If `GLOSSARY-MAP.md` exists, follow its links to the glossaries for the relevant contexts. Read relevant decision records in `docs/adr/`. In a multi-context repository, also read each affected context's own `docs/adr/`.
 
-在完成实现或评审之前，检查这次工作是否确立新的设计取舍，或改变了已有决策。出现新选择时，使用 `domain-modeling` 判断是否需要提交 ADR。新决策取代旧决策时，按该技能的 ADR 格式替换旧记录，并说明放弃旧方案的原因。只重构代码而保留原选择及其理由时，不需要修改 ADR。
+Use the glossary's preferred terms in proposals, issues, and tests. When a word is missing, check whether an existing term already expresses the concept. Bring genuinely new or ambiguous language to `domain-modeling` during design. It creates the glossary when a term is settled and the ADR directory when a decision warrants a record.
+
+If a proposal conflicts with a recorded decision, identify the record by its title or filename and explain what warrants reconsidering it.
+
+Before finishing an implementation or review, check whether the work settled a new design trade-off or changed a recorded decision. For a new choice, use `domain-modeling` to decide whether to propose an ADR. When a new decision supersedes an old one, follow that skill's ADR format to replace the old record and explain why the old approach was dropped. A refactor that preserves the choice and its rationale needs no ADR edit.

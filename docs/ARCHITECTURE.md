@@ -1,189 +1,201 @@
-# DSH Patch Pack 架构规范
+# DSH Patch Pack architecture
 
-本文档定义仓库的目录结构、补丁包契约、默认关闭语义、变体模型、上游同步方式和验证流程。新增补丁包或修改现有补丁包前先读本文档。术语与决策记录的阅读规则见[领域文档阅读指南](agents/domain.md)。
+<!-- i18n:switcher -->
 
-## 1. 目标与非目标
+English | [简体中文](ARCHITECTURE.zh.md)
+<!-- /i18n:switcher -->
 
-目标：
+This document defines the repository layout, patch package contract, default-off semantics, variant model, upstream synchronization workflow, and verification process. Read it before adding or changing a patch package. The reading rules for terminology and decision records are in the [domain reading guide](agents/domain.md).
 
-- 基于官方 DSH 内置插件的 TypeScript 源码，快速修复社区反馈集中的问题，或补充小范围体验优化。
-- 每个补丁包都可以独立安装、独立启停、独立升级。
-- 安装补丁包后，补丁默认关闭，不主动启用任何修复。
-- 同一功能存在多种优化方案时，可以在一个补丁包内选择，不制造互相冲突的多个包。
-- 上游更新后，可以追溯当前补丁基于哪个官方版本，并以较小成本重新同步。
+## 1. Goals and non-goals
 
-非目标：
+Goals:
 
-- 不替代官方插件，不重写官方插件的完整功能。
-- 不向 DSH 安装目录写入文件，不在运行时 monkey-patch 官方模块。
-- 不发布到 `@deepseek-ai` 命名空间，不冒充官方发行物。
-- 不要求用户安装补丁包时执行构建脚本。
-- 首期不做“一键全量包”。一个全量包会在安装时禁用一大批官方行，违背按需启用的目标。
+- Fix issues with concentrated community feedback, or add small experience improvements, using the TypeScript source of official DSH built-in plugins.
+- Let every patch package install, toggle, and upgrade independently.
+- Keep patches off by default after a patch package is installed. No fix runs until enabled.
+- Let one patch package offer multiple optimization approaches instead of creating competing packages.
+- Keep the upstream version of every patch traceable and make resynchronization cheap.
 
-## 2. 为什么使用 monorepo
+Non-goals:
 
-DSH 的一个 bundle 对应一个可安装的 npm 包。包名、版本、依赖、`engines.dsh`、`dsh.bundle.patch`、`dsh.client` 和资源文件都挂在单个包的 manifest 上。多个官方插件要能分别安装和启停，就必须有多个独立包。
+- Replace official plugins or rewrite their full feature set.
+- Write into the DSH installation directory or monkey-patch official modules at runtime.
+- Publish under the `@deepseek-ai` namespace or imitate an official release.
+- Require users to run build scripts when installing a patch package.
+- Ship an all-in-one bundle in the first phase. Such a bundle would disable many official rows during installation and break opt-in composition.
 
-单个包无法同时提供多个 bundle 身份。把所有补丁塞进一个包，只能得到一个 bundle、一套依赖范围和一次全量启用，既不能按需组合，也会让变体和上游版本管理互相牵连。
+## 2. Why a monorepo
 
-因此仓库采用 Vite+ 管理的 pnpm monorepo：
+A DSH bundle is an installable npm package. Package identity, version, dependencies, `engines.dsh`, `dsh.bundle.patch`, `dsh.client`, and resources all live on one package manifest. Multiple official plugins need separate install and toggle boundaries, so they need separate packages.
 
-| 关注点                              | 由谁负责                                    |
-| ----------------------------------- | ------------------------------------------- |
-| 每个补丁包的身份、依赖、patch、资源 | `packages/<upstream>/package.json` 与该目录 |
-| 共享版本                            | 根 `pnpm-workspace.yaml` 的 catalog         |
-| 格式化、lint、类型检查              | 根 `vite.config.ts` 与 `tsconfig.json`      |
-| 每个包的打包配置                    | 包内 `vite.config.ts` 的 `pack` 块          |
-| 批量任务                            | `vp run -r <task>`                          |
-| 一次性脚本                          | `tools/*.ts`，用 `vpx` 运行                 |
+One package cannot provide multiple bundle identities. Putting every patch into one package yields one bundle, one dependency range, and one all-or-nothing activation. It also entangles variants and upstream versions.
 
-工作区只包含 `packages/*` 和将来的 `tools/*` 包，不创建前端应用目录。根 `package.json`、`pnpm-workspace.yaml`、`vite.config.ts` 和 `tsconfig.json` 参考 `vp create vite:monorepo` 模板初始化，移除了模板自带的示例应用与 Cloudflare lint 预设，改用 Vite+ 内置的 lint 与类型检查规则。
+The repository therefore uses a pnpm monorepo managed by Vite+:
 
-## 3. 术语
+| Concern                                                | Owned by                                              |
+| ------------------------------------------------------ | ----------------------------------------------------- |
+| Patch package identity, dependencies, patch, resources | `packages/<upstream>/package.json` and that directory |
+| Shared versions                                        | The catalog in the root `pnpm-workspace.yaml`         |
+| Formatting, lint, and type checking                    | The root `vite.config.ts` and `tsconfig.json`         |
+| Packaging configuration                                | The `pack` block in each package's `vite.config.ts`   |
+| Batch tasks                                            | `vp run -r <task>`                                    |
+| One-off scripts                                        | `tools/*.ts`, run with `vpx`                          |
 
-| 术语     | 含义                                                                               |
-| -------- | ---------------------------------------------------------------------------------- |
-| 官方插件 | `@deepseek-ai/dsh-*` 包，例如 `@deepseek-ai/dsh-timeline`                          |
-| 官方行   | profile 组合树中加载官方插件的条目，例如 `id: timeline-experimental`               |
-| 补丁包   | 本仓库 `packages/<upstream>/` 下的一个 bundle，例如 `@dsh-patch-pack/dsh-timeline` |
-| 补丁行   | 补丁包插入的组合条目，例如 `id: patch-timeline-experimental`                       |
-| 变体     | 同一补丁包内可选的优化实现，由配置字段 `variant` 选择                              |
-| 上游记录 | 包内 `upstream.json`，记录同步的官方版本、DSH 版本、替换行与文件哈希               |
+The workspace contains only `packages/*` and future `tools/*` packages. It has no frontend application directory. The root `package.json`, `pnpm-workspace.yaml`, `vite.config.ts`, and `tsconfig.json` follow the `vp create vite:monorepo` template, with the sample application and Cloudflare lint preset removed in favor of Vite+'s built-in lint and type-check rules.
 
-## 4. 模块与依赖
+## 3. Terms
 
-仓库当前由根配置文件、`tools/doctor.ts` 与文档组成，`packages/` 仍为空。下表定义各模块的职责边界，首个补丁包落地后按此执行。
+| Term            | Meaning                                                                                                              |
+| --------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Official plugin | A package under `@deepseek-ai/dsh-*`, for example `@deepseek-ai/dsh-timeline`                                        |
+| Official row    | The profile composition entry that loads an official plugin, for example `id: timeline-experimental`                 |
+| Patch package   | A bundle under `packages/<upstream>/` in this repository, for example `@dsh-patch-pack/dsh-timeline`                 |
+| Patch row       | The composition entry inserted by a patch package, for example `id: patch-timeline-experimental`                     |
+| Variant         | An alternative optimization implementation inside one patch package, selected by the `variant` config field          |
+| Upstream record | `upstream.json` inside a package, recording the synced upstream version, DSH version, replaced rows, and file hashes |
 
-| 模块                                                                               | 负责                                                                                     | 依赖                                                                                                  | 不负责                              |
-| ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | ----------------------------------- |
-| 根配置（`package.json`、`pnpm-workspace.yaml`、`vite.config.ts`、`tsconfig.json`） | workspace 成员、共享版本 catalog、lint/fmt/任务规则、根 TypeScript 配置                  | Node.js、Vite+ 工具链                                                                                 | 单个补丁包的实现或构建入口          |
-| `packages/<upstream>/` 补丁包                                                      | 一个官方插件的补丁实现、`cordis.patch.yml`、变体、测试、上游记录、locale、图标与详情文档 | DSH 运行时提供的 `@deepseek-ai/*` peer、`@deepseek-ai/schemastery` 等依赖包、根工具链（仅开发与构建） | 其他补丁包的实现、修改 DSH 安装目录 |
-| `tools/` 脚本                                                                      | 仓库级检查与维护工具，当前只有 `doctor.ts`，计划增加上游同步、契约检查与客户端构建适配   | 根 manifest、`packages/`、`$DSH_INSTALL_DIR`                                                          | 插件运行时逻辑、共享状态            |
-| `docs/`、`AGENTS.md`、`README.md`                                                  | 架构规范、领域阅读指南、协作规则与使用说明                                               | 无运行时依赖                                                                                          | 作为代码实现的唯一说明来源          |
+## 4. Modules and dependencies
 
-当前可执行入口只有 `vpx tools/doctor.ts`。它读取根 `package.json`、`packages/*/package.json` 和 `$DSH_INSTALL_DIR/package.json`，只打印报告，不写入文件。补丁包的运行时入口由 DSH loader 根据 `cordis.patch.yml` 加载 `src/index.ts`，构建后指向 `lib/index.js`。
+The repository currently contains root configuration files, `tools/doctor.ts`, `tools/i18n.ts`, and documentation. `packages/` is still empty. The table below defines each module's boundary and applies to patch packages once the first one lands.
 
-依赖关系：
+| Module                                                                                        | Owns                                                                                                                                                                             | Depends on                                                                                                                                         | Does not own                                                               |
+| --------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| Root configuration (`package.json`, `pnpm-workspace.yaml`, `vite.config.ts`, `tsconfig.json`) | Workspace membership, shared version catalog, lint/fmt/task rules, root TypeScript configuration                                                                                 | Node.js and the Vite+ toolchain                                                                                                                    | Implementation or build entry of any one package                           |
+| Patch package at `packages/<upstream>/`                                                       | One official plugin's patch implementation, `cordis.patch.yml`, variants, tests, upstream record, locale files, icon, and detail documents                                       | `@deepseek-ai/*` peers supplied by the DSH runtime, packages such as `@deepseek-ai/schemastery`, and the root toolchain for development and builds | Implementations of other patch packages or changes to the DSH installation |
+| Scripts under `tools/`                                                                        | Repository-level checks and maintenance tools: currently `doctor.ts` and `i18n.ts`; planned additions cover upstream sync, package contract checks, and the client build adapter | Root manifests, `packages/`, and `$DSH_INSTALL_DIR`                                                                                                | Plugin runtime logic or shared state                                       |
+| `docs/`, `AGENTS.md`, and `README.md`                                                         | Architecture guide, domain reading guide, internationalization rules, collaboration rules, and usage docs                                                                        | No runtime dependencies                                                                                                                            | The only description of implementation details                             |
+
+The current executable entry points are `vpx tools/doctor.ts` and `vpx tools/i18n.ts`. The first reads the root `package.json`, `packages/*/package.json`, and `$DSH_INSTALL_DIR/package.json`, and only prints a report. The second checks localized documents, generated language switchers, links, and translation records; see the [internationalization rules](i18n/README.md). The runtime entry point of a patch package is loaded by the DSH loader from `src/index.ts` according to `cordis.patch.yml`, and points to `lib/index.js` after the build.
+
+Dependency graph:
 
 ```mermaid
 flowchart TD
-  subgraph repo["dsh-patch-pack 仓库"]
-    root["根配置<br/>package.json · pnpm-workspace.yaml · vite.config.ts · tsconfig.json"]
-    pkg["packages/ 下的补丁包"]
-    tools["tools/*.ts（vpx 脚本）"]
+  subgraph repo["dsh-patch-pack repository"]
+    root["Root configuration<br/>package.json · pnpm-workspace.yaml · vite.config.ts · tsconfig.json"]
+    pkg["Patch packages under packages/"]
+    tools["tools/*.ts (vpx scripts)"]
     docs["docs/ · AGENTS.md · README.md"]
   end
-  dsh["DSH 安装<br/>$DSH_INSTALL_DIR"]
+  dsh["DSH installation<br/>$DSH_INSTALL_DIR"]
   profile["DSH profile<br/>package.json · cordis.patch.yml"]
 
-  root -->|workspace、lint/fmt、pack、测试工具链| pkg
-  root -->|TypeScript 与任务环境| tools
-  tools -->|读取 manifest、版本与官方源码| dsh
-  tools -->|读取包状态| pkg
-  pkg -->|peerDependencies 由运行时解析| dsh
-  pkg -->|bundle patch 参与 profile 组合| profile
-  docs -.约束.-> root
-  docs -.约束.-> pkg
+  root -->|workspace, lint/fmt, pack, test toolchain| pkg
+  root -->|TypeScript and task environment| tools
+  tools -->|read manifests, versions, official source| dsh
+  tools -->|read package state| pkg
+  pkg -->|peerDependencies resolved by the runtime| dsh
+  pkg -->|bundle patch joins profile composition| profile
+  docs -.constraints.-> root
+  docs -.constraints.-> pkg
 ```
 
-数据流有两条。
+There are two data flows.
 
-- 开发期：上游源码从 `$DSH_INSTALL_DIR/node_modules/@deepseek-ai/<package>/` 同步到 `packages/<upstream>/`，经 `vp check`、`vp run -r test`、`vp run -r build` 验证并生成 `lib/`。
-- 运行期：预构建产物安装到 DSH profile，bundle 的 `cordis.patch.yml` 参与 profile 组合，Plugins 页面控制补丁行与官方行的启用状态。
+- Development: upstream source is synchronized from `$DSH_INSTALL_DIR/node_modules/@deepseek-ai/<package>/` into `packages/<upstream>/`, validated by `vp check`, `vpx tools/i18n.ts verify`, `vp run -r test`, and `vp run -r build`, and built into `lib/`.
+- Runtime: built artifacts are installed into a DSH profile, the bundle's `cordis.patch.yml` joins profile composition, and the Plugins page controls whether the patch row or the official row is enabled.
 
-跨界规则：
+Boundary rules:
 
-- 补丁包之间不直接导入实现。出现第二个消费方后再把共享代码抽成工作区包，并在这里补上依赖边。
-- `tools/` 可以读取补丁包文件，补丁包不导入 `tools/`。
-- 只有根配置定义共享工具链与版本。包内 `vite.config.ts` 只描述该包的 `pack` 配置。
+- Patch packages do not import each other's implementation. Extract shared code into a workspace package only after a second consumer exists, then add the dependency edge here.
+- `tools/` may read patch package files; patch packages do not import `tools/`.
+- Only the root configuration defines shared toolchain and versions. A package's `vite.config.ts` describes only that package's `pack` configuration.
 
-## 5. 为什么采用“屏蔽官方行 + 插入补丁行”
+## 5. Why disable the official row and insert a patch row
 
-DSH 的 loader patch 语义有两条硬约束：
+The DSH loader patch rules impose two hard constraints:
 
-1. 按 `id` 覆盖时，`name` 字段只用来校验目标行的插件名，不能用来改名。名字不匹配时该 patch 会被跳过。
-2. profile 中的 bundle 先按 `dsh.profile.bundles` 顺序应用，再应用 profile 自己的 `cordis.patch.yml`、home patch 和 `--patch` overlay。后应用的层按行覆盖，`config` 是整体替换，不做深度合并。
+1. When a patch overrides a row by `id`, the `name` field only validates the target row's plugin name. It cannot rename the row. A mismatched name causes the patch to be skipped.
+2. Bundle layers apply in `dsh.profile.bundles` order, followed by the profile's `cordis.patch.yml`, the home patch, and `--patch` overlays. Later layers override rows; `config` is replaced wholesale, not deep-merged.
 
-因此补丁包不能把官方行的 `name` 改成自己的包名。可行且符合 loader 语义的替换方式是：
+A patch package therefore cannot rename an official row to its own package name. The supported replacement pattern is:
 
-- 按官方行 `id` 覆盖，把它禁用。
-- 插入补丁自己的行，指向本仓库的包，并默认禁用。
+- Override the official row by `id` and disable it.
+- Insert the patch's own row, pointing to this repository's package, and disable it by default.
 
-标准补丁模板：
+Standard patch template:
 
 ```yaml
-# 屏蔽被替换的官方行。name 只做断言，防止上游行改名后禁错目标。
+# Disable the replaced official row. The name field is an assertion, so an upstream rename does not disable the wrong target.
 - id: <official-row-id>
   name: <official-package-name>
   disabled: true
 
-# 插入补丁行，默认关闭。
+# Insert the patch row, off by default.
 - insert:
     - id: patch-<official-row-id>
       name: '@dsh-patch-pack/<upstream-name>'
       disabled: true
 ```
 
-约束：
+Constraints:
 
-- 每个插入行必须显式写 `disabled: true`。不允许省略，不允许写 `false`。
-- 每个补丁包最多屏蔽一组互不重叠的官方行。两个补丁包不得替换同一个官方行。
-- 覆盖官方行时写 `name` 断言。官方行不存在时 loader 会打印警告并跳过该条覆盖，插入行仍会生效。
-- 如果一个官方插件对应多个官方行，在 `upstream.json` 的 `rows` 中逐条列出映射。
+- Every inserted row must explicitly set `disabled: true`. Do not omit the field and do not set it to `false`.
+- Each patch package replaces one set of disjoint official rows. Two patch packages must not replace the same official row.
+- Write the `name` assertion when overriding an official row. When the official row is absent, the loader logs a warning and skips that override while the inserted row still applies.
+- When one official plugin maps to multiple official rows, list every mapping in the `rows` array of `upstream.json`.
 
-## 6. 默认关闭语义与操作路径
+## 6. Default-off semantics and operation paths
 
-安装补丁包（bundle 被加入 `dsh.profile.bundles`）后：
+After a patch package is installed, meaning its bundle is added to `dsh.profile.bundles`:
 
-| 行     | 状态                            | 结果             |
-| ------ | ------------------------------- | ---------------- |
-| 官方行 | 被补丁层覆盖为 `disabled: true` | 官方实现不运行   |
-| 补丁行 | 插入时 `disabled: true`         | 修复实现也不运行 |
+| Row          | State                                             | Result                                       |
+| ------------ | ------------------------------------------------- | -------------------------------------------- |
+| Official row | Overridden to `disabled: true` by the patch layer | The official implementation does not run     |
+| Patch row    | Inserted with `disabled: true`                    | The fixed implementation does not run either |
 
-也就是说，安装后该功能默认关闭，不会出现新旧实现同时运行的冲突。启用补丁行后，修复实现开始工作。
+Installation therefore leaves the feature off by default and prevents both implementations from running together. Enabling the patch row starts the fixed implementation.
 
-操作路径：
+Operation paths:
 
-- **启用修复版**：在 Plugins 页面打开补丁行，插件管理器会把覆盖写入 profile 的 `cordis.patch.yml`。
-- **暂时关闭功能**：关闭补丁行。官方行仍被补丁层屏蔽，功能保持关闭。
-- **切回官方版**：关闭补丁包（取消该 bundle 的启用）或卸载补丁包，补丁层消失，官方行恢复原始状态；也可以在 Plugins 页面单独把官方行打开，profile 层会覆盖补丁层的禁用。
-- **直接使用官方版**：不要在补丁行开启的状态下再打开官方行，否则两个实现会同时注册服务和工具。
+- **Enable the fixed version**: turn on the patch row in the Plugins page. The plugin manager writes the override into the profile's `cordis.patch.yml`.
+- **Turn off the feature**: turn off the patch row. The official row remains disabled by the patch layer, so the feature stays off.
+- **Switch back to the official version**: turn off or uninstall the patch package. The patch layer disappears and the official row returns to its original state. You can also enable the official row in the Plugins page; the profile layer overrides the patch layer's disable.
+- **Use the official version directly**: do not enable the official row while the patch row is on. Both implementations would register services and tools at the same time.
 
-配置迁移：
+Configuration migration:
 
-- 补丁行有新的 `id`，官方行的 `config` 不会自动迁移。
-- 需要保留原配置时，把 profile `cordis.patch.yml` 中针对官方行的配置块复制到 `id: patch-<official-row-id>` 下。
-- 覆盖会整体替换 `config`，复制时写全该行需要的全部字段。
-- 补丁包的 `Config` 必须保留官方插件原有的配置字段与默认值，只新增变体选择等补丁自有字段。
+- The patch row has a new `id`, so the official row's `config` does not migrate automatically.
+- To keep existing configuration, copy the official row's config block from the profile's `cordis.patch.yml` under `id: patch-<official-row-id>`.
+- An override replaces `config` wholesale. Restate every field the row needs.
+- The patch package's `Config` must keep the official plugin's original fields and defaults. Add only patch-specific fields such as the variant selector.
 
-## 7. 目录结构
+## 7. Repository layout
 
 ```text
 .
 ├── README.md
 ├── AGENTS.md
 ├── docs/
-│   └── ARCHITECTURE.md
+│   ├── ARCHITECTURE.md            # Architecture guide and project contract
+│   ├── agents/
+│   │   └── domain.md              # Domain reading guide
+│   └── i18n/
+│       ├── README.md              # Internationalization rules
+│       ├── languages.json         # Locale catalog
+│       └── terminology.md         # Preferred terms
 ├── packages/
 │   └── <upstream>/
-│       ├── package.json          # 包身份、dsh.bundle / dsh.client、依赖与构建脚本
-│       ├── cordis.patch.yml      # 屏蔽官方行 + 插入默认关闭的补丁行
-│       ├── vite.config.ts        # 该包的 vp pack 配置
-│       ├── tsconfig.json         # 可选；需要不同 lib/jsx 时继承根配置
-│       ├── upstream.json         # 上游版本、DSH 版本、行映射、文件哈希
-│       ├── README.md             # 来源问题、变体说明、配置示例、已知限制
-│       ├── LICENSE               # 上游许可证副本与署名
-│       ├── icon.svg              # 插件图标
-│       ├── locale/               # en.json、zh.json 等显示元数据
+│       ├── package.json          # Package identity, dsh.bundle / dsh.client, dependencies, build scripts
+│       ├── cordis.patch.yml      # Disable official rows and insert default-off patch rows
+│       ├── vite.config.ts        # vp pack configuration for this package
+│       ├── tsconfig.json         # Optional; extends the root config when lib/jsx settings differ
+│       ├── upstream.json         # Upstream version, DSH version, row mapping, file hashes
+│       ├── README.md             # Source issue, variants, config examples, known limits
+│       ├── LICENSE               # Upstream license copy and attribution
+│       ├── icon.svg              # Plugin icon
+│       ├── locale/               # Display metadata for each configured locale
 │       ├── docs/
-│       │   └── DETAIL.md         # 可选；插件详情页文档
+│       │   └── DETAIL.md         # Optional; plugin detail document
 │       └── src/
-│           ├── index.ts          # Cordis 插件入口
-│           ├── config.ts         # Config schema 与类型
-│           ├── variants/         # 多方案优化实现
-│           └── client/           # 仅界面插件：浏览器侧代码
+│           ├── index.ts          # Cordis plugin entry
+│           ├── config.ts         # Config schema and types
+│           ├── variants/         # Alternative optimization implementations
+│           └── client/           # Browser-side code for UI plugins only
 ├── tools/
-│   └── doctor.ts                 # 用 vpx 运行的脚本
+│   ├── doctor.ts                 # Script run with vpx
+│   └── i18n.ts                   # Documentation localization and switcher tool
 ├── package.json
 ├── pnpm-workspace.yaml
 ├── pnpm-lock.yaml
@@ -191,20 +203,20 @@ DSH 的 loader patch 语义有两条硬约束：
 └── vite.config.ts
 ```
 
-构建产物 `lib/` 不提交到 git，由 `vp run -r build` 生成。发布时通过 `files` 白名单带入。
+Localized variants of a document sit beside the default file as `<name>.<code>.md`, with a `<name>.i18n.yaml` translation record. Build output under `lib/` is not committed to git and is generated by `vp run -r build`. Publishing includes it through the `files` whitelist.
 
-## 8. 补丁包契约
+## 8. Patch package contract
 
-### 8.1 命名
+### 8.1 Naming
 
-- 包名：`@dsh-patch-pack/<upstream>`，其中 `<upstream>` 是官方包名去掉 `@deepseek-ai/` 前缀，例如 `@deepseek-ai/dsh-timeline` 对应 `@dsh-patch-pack/dsh-timeline`。
-- 目录：`packages/<upstream>/`。
-- 补丁行 id：`patch-<official-row-id>`，例如官方行 `timeline-experimental` 对应 `patch-timeline-experimental`。
-- 变体配置字段：默认叫 `variant`。如果上游 `Config` 已经占用该名字，改用 `patchVariant` 并在包 README 说明。
+- Package name: `@dsh-patch-pack/<upstream>`, where `<upstream>` is the official package name without the `@deepseek-ai/` prefix. For example, `@deepseek-ai/dsh-timeline` maps to `@dsh-patch-pack/dsh-timeline`.
+- Directory: `packages/<upstream>/`.
+- Patch row id: `patch-<official-row-id>`. For example, official row `timeline-experimental` maps to `patch-timeline-experimental`.
+- Variant config field: `variant` by default. When the upstream `Config` already uses that name, use `patchVariant` and document it in the package README.
 
 ### 8.2 manifest
 
-`package.json` 至少包含：
+`package.json` contains at least:
 
 ```json
 {
@@ -241,66 +253,75 @@ DSH 的 loader patch 语义有两条硬约束：
     "@deepseek-ai/cordis": "~4.2.2-alpha.3",
     "@deepseek-ai/dsh-tools": "0.4.0-alpha.1"
   },
-  "files": ["lib", "src", "cordis.patch.yml", "locale", "docs", "icon.svg", "upstream.json", "README.md", "LICENSE"]
+  "files": ["lib", "src", "cordis.patch.yml", "locale", "docs", "icon.svg", "upstream.json", "README*.md", "LICENSE"]
 }
 ```
 
-补充规则：
+Additional rules:
 
-- `engines.dsh` 写当前同步并验证过的 DSH 版本或窄范围。DSH 会拒绝加载不满足该范围的 bundle。
-- 与宿主共享实例的 `@deepseek-ai/*` 包同时写进 `peerDependencies` 和 `devDependencies`，版本与上游包保持一致。只声明上游包真正导入的包，不要把被替换的官方包本身写成 peer。独立版本的三方依赖和不需要共享实例的 DSH 工具包放在 `dependencies`。
-- 界面插件额外声明 `dsh.client`（`platform: "web"`、`inject`、`external` 等）并导出 `./client`。`dsh.client.inject` 沿用上游包的值。
-- 提供 `locale/en.json`、`locale/zh.json` 等显示元数据，包含 `meta.title`、`meta.description`，可选 `meta.detail` 指向 `docs/DETAIL.md`。标题和描述要说明这是社区补丁，不是官方版本。
-- 导出 `./locale/*.json`、`./icon` 和 `./package.json`，让 Plugin Manager 在不激活插件时也能读取标题、描述和图标。
-- 保留上游 `LICENSE`，在包 `README.md` 中写明上游包名、同步版本与修改摘要。
+- Set `engines.dsh` to the DSH version or narrow range that the package was synchronized and verified against. DSH refuses to load a bundle whose range the running version does not satisfy.
+- List `@deepseek-ai/*` packages whose instances must be shared with the host under both `peerDependencies` and `devDependencies`, using the upstream package's versions. Declare only packages the fork actually imports; never declare the replaced official package itself as a peer. Put independently versioned third-party dependencies and DSH utility packages that do not need shared instances under `dependencies`.
+- UI plugins also declare `dsh.client` (`platform: "web"`, `inject`, `external`, and related fields) and export `./client`. Keep `dsh.client.inject` aligned with upstream.
+- Provide `locale/<code>.json` display metadata for every locale in `docs/i18n/languages.json`, including `meta.title`, `meta.description`, and optional `meta.detail` pointing to the locale's detail document. Titles and descriptions must state that this is a community patch, not an official release. Follow the [internationalization rules](i18n/README.md) for metadata, localized READMEs, and tool descriptions.
+- Export `./locale/*.json`, `./icon`, and `./package.json` so Plugin Manager can read titles, descriptions, and icons without activating the plugin.
+- Keep the upstream `LICENSE` and state the upstream package, synced version, and change summary in the package README.
 
 ### 8.3 `upstream.json`
 
-每个补丁包必须包含上游记录，字段形状如下：
+Every patch package must include an upstream record with this shape:
 
 ```ts
-/** 一个被替换的官方行。 */
+/** One replaced official row. */
 export interface UpstreamRow {
-  /** 官方行 id，例如 timeline-experimental。 */
+  /** Official row id, for example timeline-experimental. */
   id: string
-  /** 官方行引用的包名，例如 @deepseek-ai/dsh-timeline。 */
+  /** Package name referenced by the official row, for example @deepseek-ai/dsh-timeline. */
   name: string
-  /** 官方行的子路径导出（若存在）。 */
+  /** Subpath export of the official row, when present. */
   subpath?: string
 }
 
-/** 补丁包的上游来源记录。 */
+/** Upstream source record of a patch package. */
 export interface UpstreamRecord {
-  /** 官方包名。 */
+  /** Official package name. */
   package: string
-  /** 同步时的官方包版本。 */
+  /** Official package version at synchronization time. */
   version: string
-  /** 同步时的 DSH 版本。 */
+  /** DSH version at synchronization time. */
   dsh: string
-  /** 上游许可证标识。 */
+  /** Upstream license identifier. */
   license: string
-  /** 被替换的官方行。 */
+  /** Replaced official rows. */
   rows: UpstreamRow[]
-  /** 同步时间，ISO 8601 日期。 */
+  /** Synchronization time as an ISO 8601 date. */
   syncedAt: string
-  /** 上游源文件相对路径到 sha256 的映射，用于识别上游变更。 */
+  /** Map from upstream source-relative paths to sha256 digests, used to detect upstream changes. */
   files: Record<string, string>
 }
 ```
 
-`upstream.json` 是同步工具的输入，也是排查“这个补丁到底基于哪个官方版本”的唯一依据。
+`upstream.json` is the input to synchronization tooling and the single source for answering which official version a patch is based on.
 
-## 9. 变体设计
+### 8.4 Localization resources
 
-同一功能有多种优化方式时，变体放在单个补丁包内，通过配置选择。不拆成多个包，也不在包外维护“变体全家桶”。
+- Package README files follow the localized-document rules in the [internationalization rules](i18n/README.md). The default file is `README.md`, other locales add `.<code>`, and each locale set carries a `README.i18n.yaml` record.
+- Provide `locale/<code>.json` for every locale in the locale catalog. Each file contains `meta.title`, `meta.description`, and when the package uses a detail page, `meta.detail` pointing to that locale's `docs/DETAIL` document.
+- Detail documents are selected by the active UI locale through `meta.detail`. They do not carry an in-document language switcher, but every locale file must exist, keep the same structure, and stay aligned in content.
+- Client UI strings use the DSH client locale service. Copy shown to users belongs in locale resources or localized documents, not hardcoded in components.
+- Model-facing tool names, tool descriptions, parameter descriptions, and prompts are part of the model interface. Keep one canonical source version for the model interface and do not duplicate them across `locale/*.json`. Explain them in the localized plugin documentation instead.
+- Include every localized README, detail document, and image in the package `files` whitelist, and verify their display in every configured UI locale.
 
-原因：
+## 9. Variant design
 
-- 变体共享同一个官方行映射，不需要多个包争抢同一个官方行。
-- 变体共享依赖、资源、测试夹具和构建产物，升级上游时只同步一次。
-- 同一时间只会有一个变体生效，配置模型可以表达互斥关系。
+When one feature has multiple optimization approaches, variants live inside one patch package and are selected by configuration. Do not split them into multiple packages and do not maintain a separate variants collection outside the package.
 
-推荐结构：
+Reasons:
+
+- Variants share one official row mapping, so multiple packages do not compete for the same official row.
+- Variants share dependencies, resources, test fixtures, and build output, so an upstream update only synchronizes once.
+- Only one variant is active at a time, and the configuration model can express that exclusivity.
+
+Recommended structure:
 
 ```ts
 // src/variants/index.ts
@@ -323,64 +344,65 @@ import { variants, type VariantId } from './variants/index.ts'
 const variantIds = Object.keys(variants) as VariantId[]
 
 export const Config = Schema.object({
-  // 上游原有字段保持不变
+  // Keep upstream fields unchanged.
   variant: Schema.union(variantIds).default('safe'),
 })
 ```
 
-规则：
+Rules:
 
-- 变体只替换决策点。插件接线、状态管理、事件注册和 UI 结构保持一份，不复制整个 `apply`。
-- `variants` 注册表是变体 id 的唯一来源。Config schema、类型和文档都从它派生，不手写第二份列表。
-- 每个变体必须有行为测试，测试通过插件对外可观察的结果验证，不依赖内部函数名。
-- 默认变体必须是最接近上游原始行为、风险最低的那个。
-- 只有上游大版本不同、官方行映射不同，或两个方案必须同时启用时才拆包。普通优化差异不构成拆包理由。
-- 如果某个变体需要独占配置字段，把配置设计成判别联合，由 `variant` 决定其余字段，不合法的组合在 schema 或入口处拒绝。
+- Variants replace only decision points. Plugin wiring, state management, event registration, and UI structure stay in one copy; do not duplicate the whole `apply`.
+- The `variants` registry is the single source of variant ids. Derive the Config schema, types, and docs from it instead of keeping a second list.
+- Every variant needs behavioral tests that check observable plugin outcomes rather than internal function names.
+- The default variant must be the one closest to upstream behavior and lowest in risk.
+- Split a package only when upstream major versions differ, official row mappings differ, or two approaches must run at the same time. Ordinary optimization differences are not a reason to split.
+- When a variant needs exclusive config fields, design the config as a discriminated union where `variant` selects the remaining fields. Reject invalid combinations in the schema or at the entry point.
 
-## 10. 上游同步与改动纪律
+## 10. Upstream synchronization and change discipline
 
-### 10.1 来源
+### 10.1 Sources
 
-官方包的 `src/`、`locale/`、`docs/`、`icon.svg` 和 `cordis.patch.yml` 都在 DSH 安装目录的 `node_modules/@deepseek-ai/<package>/` 下。同步时以 `$DSH_INSTALL_DIR` 指向的正在运行的 DSH 安装为准，不用记忆中的接口或无关 checkout。
+An official package's `src/`, `locale/`, `docs/`, `icon.svg`, and `cordis.patch.yml` live under `node_modules/@deepseek-ai/<package>/` in the DSH installation directory. Synchronize from the running DSH installation referenced by `$DSH_INSTALL_DIR`, not from remembered APIs or an unrelated checkout.
 
-当前作者环境对齐 DSH `0.4.0-alpha.1`，对应 `@deepseek-ai/dsh` 安装目录。具体路径可通过 `vpx tools/doctor.ts` 查看。
+The authoring environment currently targets DSH `0.4.0-alpha.1`, located in the `@deepseek-ai/dsh` installation directory. Run `vpx tools/doctor.ts` to print the exact path.
 
-### 10.2 改动纪律
+### 10.2 Change discipline
 
-- 尽量保持上游文件结构、文件名和导出名。补丁改动集中在小范围 hunk，方便上游升级时比对。
-- 新增逻辑放在明确命名的补丁模块中（例如 `src/variants/`、`src/patch/`），上游原文件只做必要的接线和最小修改。
-- 每次修改上游源文件后，在包 `README.md` 的“与上游的差异”一节写清行为变化和对应社区问题链接。
-- 不做无关重构、不升级上游依赖、不改代码风格。上游同步工具应当能直接看出本地差异。
-- 同步到新上游版本时，更新 `upstream.json`、`engines.dsh`、`@deepseek-ai/*` peer/dev 版本和上游 `LICENSE`，重新运行测试。
+- Keep upstream file structure, names, and exports whenever possible. Keep patch changes in small hunks so upstream upgrades are easy to diff.
+- Put new logic in clearly named patch modules such as `src/variants/` or `src/patch/`. Touch upstream files only for necessary wiring and minimal edits.
+- After changing upstream source files, describe the behavior change and the related community issue link in the package README's "Differences from upstream" section.
+- Do not refactor unrelated code, upgrade upstream dependencies, or change code style. Synchronization tooling must be able to show local differences directly.
+- When synchronizing to a new upstream version, update `upstream.json`, `engines.dsh`, the `@deepseek-ai/*` peer and dev versions, and the upstream `LICENSE`, then rerun the tests.
 
-### 10.3 同步工具
+### 10.3 Sync tooling
 
-计划在 `tools/` 下提供 `sync-upstream.ts`，通过 `vpx tools/sync-upstream.ts --package <name>` 调用：
+The plan is to add `sync-upstream.ts` under `tools/`, invoked as `vpx tools/sync-upstream.ts --package <name>`:
 
-1. 从 `$DSH_INSTALL_DIR` 找到官方包并读取版本。
-2. 计算上游文件哈希，与 `upstream.json` 比较，列出新增、删除、修改的文件。
-3. 把新版本上游文件输出到临时目录，与当前补丁包做 diff，提示需要重新应用的本地修改。
-4. 更新 `upstream.json` 前等待人工确认；不自动覆盖本地补丁。
+1. Locate the official package under `$DSH_INSTALL_DIR` and read its version.
+2. Hash upstream files and compare them with `upstream.json`, listing added, removed, and modified files.
+3. Write the new upstream files to a temporary directory, diff them against the patch package, and report local changes that need to be reapplied.
+4. Wait for human confirmation before updating `upstream.json`. Never overwrite local patches automatically.
 
-工具落地前，按第 10.1 与 10.2 节手工同步，并用 `diff -ru` 记录差异。
+Until the tool exists, synchronize manually following sections 10.1 and 10.2, and record differences with `diff -ru`.
 
-## 11. TypeScript 与脚本规范
+## 11. TypeScript and script conventions
 
-- 手写源码、配置文件、脚本全部使用 TypeScript。仓库不提交手写 `.js`、`.mjs`、`.cjs` 源文件。
-- 相对导入带 `.ts` 扩展名。根 `tsconfig.json` 已开启 `allowImportingTsExtensions`、`module: nodenext`、`strict`。
-- 包需要不同 `lib`、`jsx` 或 `types` 时，在包内放 `tsconfig.json` 并 `extends` 根配置，不改根配置去迁就单个包。
-- 外部输入（配置、环境变量、文件内容、RPC 数据）在边界处解析为类型化模型。不要用 `as any` 绕过校验。
-- 插件配置使用 `@deepseek-ai/schemastery` 声明 schema，并从 schema 派生或对齐类型；不要手写一套平行校验。
-- 使用判别联合、注册表或映射表达互斥状态和变体，避免用多个布尔值保持同步。
-- 脚本放在 `tools/*.ts`，通过 `vpx tools/<name>.ts` 运行。需要频繁调用的脚本在根 `vite.config.ts` 的 `run.tasks` 里注册，并设置 `cache: false`，让脚本能读取 `DSH_*` 环境变量。
-- 需要 Node API 类型时，在根 `package.json` 的 `devDependencies` 里声明 `@types/node`，版本走 catalog。
-- 使用 `vp check` 作为格式化、lint 和类型检查的统一入口；规则写在根 `vite.config.ts`。
+- Hand-written source, configuration, and scripts use TypeScript. The repository does not commit hand-written `.js`, `.mjs`, or `.cjs` source files.
+- Relative imports include the `.ts` extension. The root `tsconfig.json` enables `allowImportingTsExtensions`, `module: nodenext`, and `strict`.
+- When a package needs different `lib`, `jsx`, or `types` settings, add a package `tsconfig.json` that extends the root configuration instead of changing the root for one package.
+- Parse external input (configuration, environment variables, file content, RPC data) into typed models at the boundary. Do not bypass validation with `as any`.
+- Declare plugin configuration with `@deepseek-ai/schemastery` schemas and derive or align types with them. Do not keep a separate parallel validator.
+- Express mutually exclusive states and variants with discriminated unions, registries, or maps instead of multiple booleans that must stay in sync.
+- Put scripts in `tools/*.ts` and run them with `vpx tools/<name>.ts`. Register frequently used scripts in the root `vite.config.ts` `run.tasks` with `cache: false` so they can read `DSH_*` environment variables.
+- Add `@types/node` to the root `package.json` `devDependencies` for Node API types, using the catalog version.
+- Use `vp check` as the single entry point for formatting, lint, and type checking. Put rules in the root `vite.config.ts`.
+- Documentation and plugin copy follow the [internationalization rules](i18n/README.md). Do not hardcode the locale set, count, or language names in prose. Use the generated language switcher and locale metadata.
 
-## 12. 构建、测试与分发
+## 12. Build, test, and distribution
 
-### 12.1 构建
+### 12.1 Build
 
-每个补丁包在自己的 `vite.config.ts` 中配置 `pack`：
+Each patch package configures `pack` in its own `vite.config.ts`:
 
 ```ts
 import { defineConfig } from 'vite-plus'
@@ -397,65 +419,66 @@ export default defineConfig({
 })
 ```
 
-- `vp run -r build` 调用每个包的 `build` 脚本（`vp pack`），产物在 `lib/`。
-- Host 入口保持 ESM，`@deepseek-ai/*` 依赖外部化，由 DSH 运行时提供共享实例。
-- `lib/` 不提交。发布前构建，npm publish 或 `pnpm pack` 产物中带上 `lib/`。
-- 客户端界面插件需要额外产出 DSH Client 模块格式的 `lib/client.js`，顶层是 `window.__ModuleLoader__.load({ id, factory, ... })`，外部模块通过 `dsh.client.external` 声明，React 和宿主客户端模块不打包进产物。共享构建适配器在首个界面补丁包落地时加入 `tools/`。
+- `vp run -r build` runs each package's `build` script (`vp pack`) and writes output to `lib/`.
+- Host entries stay ESM. Keep `@deepseek-ai/*` dependencies external so the DSH runtime supplies shared instances.
+- Do not commit `lib/`. Build before publishing so the npm publish or `pnpm pack` artifact includes `lib/`.
+- Client UI plugins also emit a DSH Client module at `lib/client.js`. Its top level is `window.__ModuleLoader__.load({ id, factory, ... })`, external modules are declared through `dsh.client.external`, and React and host client modules are not bundled. Add the shared build adapter under `tools/` when the first UI patch package lands.
 
-### 12.2 测试
+### 12.2 Test
 
-- 测试框架使用 Vite+ 内置的 Vitest：`vp test`。
-- 每个包的 `test` 脚本写 `vp test run`，根目录用 `vp run -r test` 批量执行。
-- 优先复用官方测试工具包（例如各包的 `*-testkit`）来构造 Agent、Session 或工具执行环境。
-- 测试验证行为：启用补丁后用户可观察到的工具结果、事件顺序、界面输出或配置校验结果。不要只断言内部函数被调用。
-- 每个变体至少覆盖一条代表路径；补丁默认关闭和官方行屏蔽属于契约，由包契约检查脚本和手动安装验证共同保证。
+- Use the Vitest bundled with Vite+: `vp test`.
+- Each package's `test` script runs `vp test run`. Use `vp run -r test` from the root to run all packages.
+- Prefer official test kits such as each package's `*-testkit` to construct Agent, Session, or tool execution environments.
+- Test behavior: tool results, event order, UI output, or config validation that users observe after enabling the patch. Do not assert only that internal functions were called.
+- Cover at least one representative path for every variant. Default-off behavior and official row suppression are contract rules enforced by the package contract checker and manual installation checks.
 
-### 12.3 分发
+### 12.3 Distribution
 
-- **本地联调**：`vp run -r build` 后，通过 Plugins 页面的 Add plugin 添加 `packages/<name>` 目录，或运行 `dsh plugin --profile <test> add ./packages/<name>`。
-- **npm 分发**：发布构建后的包，用户直接安装 `@dsh-patch-pack/<name>`。
-- **tarball 分发**：`pnpm pack` 后在 Plugins 页面添加 tarball。
-- 不把 Git 源码安装作为默认分发方式。DSH 文档指出 Git 安装拿到的是源码，TypeScript 包需要 `prepare` 脚本且需要用户允许构建脚本。除非补丁包提交预构建产物或提供自包含的 `prepare`，否则不要引导用户用 Git 安装。
+- **Local development**: after `vp run -r build`, add the `packages/<name>` directory through Add plugin in the Plugins page, or run `dsh plugin --profile <test> add ./packages/<name>`.
+- **npm distribution**: publish the built package so users can install `@dsh-patch-pack/<name>` directly.
+- **Tarball distribution**: run `pnpm pack` and add the tarball in the Plugins page.
+- Do not make Git source installs the default distribution path. DSH documentation notes that Git installs fetch source, so TypeScript packages need a `prepare` script and the user must allow build scripts. Do not direct users to Git installs unless the package commits built artifacts or ships a self-contained `prepare` script.
 
-## 13. 新增补丁包的流程
+## 13. Adding a patch package
 
-1. 选定问题：社区反馈集中、可复现、修复范围可控、能通过开关回退。
-2. 找到官方包和官方行：读取 `$DSH_INSTALL_DIR/node_modules/@deepseek-ai/<package>/` 的 `package.json`、`src/`、`cordis.patch.yml`，并确认替换行的 `id` 与 `name`。
-3. 创建 `packages/<upstream>/`，复制上游源码、资源、LICENSE，写 `upstream.json`。
-4. 改写 `package.json`：本仓库包名、`engines.dsh`、`dsh.bundle.patch`、peer/dev 依赖、`files`、`locale` 与图标导出。
-5. 写 `cordis.patch.yml`：屏蔽官方行，插入 `disabled: true` 的补丁行。
-6. 实现修复。若存在多种优化方案，建立 `variants` 注册表并在 `Config` 中增加变体字段。
-7. 写测试和包 `README.md`（来源问题、变体、配置示例、与上游差异、已知限制）。
-8. 运行 `vp check`、`vp run -r test`、`vp run -r build`。
-9. 在测试 profile 中安装并验证：
-   - 安装后补丁行默认关闭，官方行被补丁层屏蔽。
-   - 启用补丁行后修复行为生效。
-   - 关闭补丁包或卸载后官方行恢复。
-   - 配置文件、图标、标题和详情页在英文与中文下显示正确。
-10. 提交时保持小步、单一目的，补丁包与工具改动分开提交。
+1. Pick the issue: concentrated community feedback, reproducible, controlled scope, and reversible through the toggle.
+2. Find the official package and official rows: read `package.json`, `src/`, and `cordis.patch.yml` under `$DSH_INSTALL_DIR/node_modules/@deepseek-ai/<package>/`, and confirm the `id` and `name` of every replaced row.
+3. Create `packages/<upstream>/`, copy upstream source, resources, and `LICENSE`, and write `upstream.json`.
+4. Rewrite `package.json`: repository package name, `engines.dsh`, `dsh.bundle.patch`, peer and dev dependencies, `files`, locale files, and icon exports.
+5. Write `cordis.patch.yml`: disable official rows and insert patch rows with `disabled: true`.
+6. Implement the fix. When multiple optimization approaches exist, create the `variants` registry and add the variant field to `Config`.
+7. Write tests and localized package READMEs covering the source issue, variants, config examples, upstream differences, and known limits. Provide metadata for every locale in the locale catalog.
+8. Run `vp check`, `vpx tools/i18n.ts verify`, `vp run -r test`, and `vp run -r build`.
+9. Install into a test profile and verify:
+   - The patch row is off by default after installation, and the official row is disabled by the patch layer.
+   - Enabling the patch row activates the fixed behavior.
+   - Disabling the bundle or uninstalling restores the official row.
+   - Config, icon, title, and detail page render correctly in every configured locale.
+10. Keep commits small and single-purpose. Separate patch package changes from tooling changes.
 
-## 14. 验证清单
+## 14. Verification checklist
 
-提交前至少完成：
+Complete at least the following before committing:
 
-- `vp check` 通过。
-- `vp run -r test` 通过。
-- `vp run -r build` 通过，`lib/` 产物齐全。
-- `vpx tools/doctor.ts` 能识别当前 DSH 版本与补丁包列表。
-- 新补丁包在测试 profile 中实际安装并验证默认关闭、启用、回退三条路径。
-- 没有提交 `lib/`、`node_modules/`、本地 profile 或临时文件。
+- `vp check` passes.
+- `vpx tools/i18n.ts verify` passes, with complete localized document sets and records for every configured locale.
+- `vp run -r test` passes.
+- `vp run -r build` passes and `lib/` output is complete.
+- `vpx tools/doctor.ts` identifies the current DSH version and package list.
+- A new patch package is actually installed in a test profile and verified for default-off, enable, and fallback paths.
+- No `lib/`, `node_modules/`, local profile, or temporary files are committed.
 
-## 15. 待落地事项
+## 15. Planned work
 
-- `tools/sync-upstream.ts`：上游同步与差异报告。
-- `tools/verify-packages.ts`：检查包命名、`upstream.json`、默认关闭行和重复替换。
-- 客户端界面插件的共享构建适配器。
-- npm scope、发布流程与 GitHub Release 产物。
-- 首批按社区热度选取的补丁包。
+- `tools/sync-upstream.ts`: upstream synchronization and difference reporting.
+- `tools/verify-packages.ts`: checks package names, `upstream.json`, default-off rows, duplicate replacements, and locale resource completeness.
+- Shared build adapter for client UI plugins.
+- npm scope, release process, and GitHub Release artifacts.
+- First batch of patch packages selected by community demand.
 
-## 16. 参考资料
+## 16. References
 
-- Vite+ 文档：<https://viteplus.dev/guide/>
-- Vite+ monorepo 指南：<https://viteplus.dev/guide/monorepo>
-- DSH 插件开发文档：当前 DSH 安装目录下的 `docs/user/develop/basic/` 与 `docs/user/develop/framework/`。
-- DSH bundle patch 语义：当前 DSH 安装目录下 `@deepseek-ai/cordis-plugin-include` 与 `@deepseek-ai/dsh-app-boot` 的源码和文档。
+- Vite+ documentation: <https://viteplus.dev/guide/>
+- Vite+ monorepo guide: <https://viteplus.dev/guide/monorepo>
+- DSH plugin development docs: `docs/user/develop/basic/` and `docs/user/develop/framework/` under the current DSH installation directory.
+- DSH bundle patch rules: source and docs of `@deepseek-ai/cordis-plugin-include` and `@deepseek-ai/dsh-app-boot` under the current DSH installation directory.

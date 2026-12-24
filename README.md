@@ -2,11 +2,16 @@
 
 # ⚡ DSH Patch Pack
 
-**官方更新慢半拍？社区痛点，先修为敬。**
+<!-- i18n:switcher -->
 
-DeepSeek Harness 内置插件的社区补丁集合。基于官方源码做小范围 bug 修复与体验优化，打包成一个个可插拔的补丁包。
+English | [简体中文](README.zh.md)
+<!-- /i18n:switcher -->
 
-**安装后默认全部关闭，按需启用，随时切回官方实现。**
+**Official releases move slowly. Community fixes move first.**
+
+A community patch collection for DeepSeek Harness built-in plugins. Each patch is a small bug fix or experience improvement based on the official source, packaged as a pluggable patch package.
+
+**Every patch is off by default after installation. Enable what you need and switch back to the official implementation at any time.**
 
 [![Built with Vite+](https://img.shields.io/badge/Built%20with-Vite%2B-646CFF?style=flat-square)](https://viteplus.dev)
 [![TypeScript](https://img.shields.io/badge/Code-TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org)
@@ -15,117 +20,125 @@ DeepSeek Harness 内置插件的社区补丁集合。基于官方源码做小范
 
 </div>
 
-> 不等发版，不赌排期。能开关的修复，才叫安心。
+> Don't wait for the release train. A fix you can switch off is a fix you can trust.
 
-## 为什么会有这个仓库
+## Why this repository exists
 
-DeepSeek Harness 的内置插件以 TypeScript 源码随包发布，这意味着社区完全有能力自己修那些等不及官方排期的 bug。`dsh-patch-pack` 把这些修复收拢在一起，一个官方插件对应一个独立补丁包，修得动就修，能开关就开关。
+DeepSeek Harness built-in plugins ship as TypeScript packages, so the community can fix the bugs that cannot wait for an official release. `dsh-patch-pack` collects those fixes. One official plugin maps to one independent patch package. Fix what you can, and keep every fix switchable.
 
-官方更新慢，不等于你要一直忍着。
+A slow upstream release does not mean you have to live with the bug.
 
-| 等官方更新                 | 用 DSH Patch Pack                         |
-| -------------------------- | ----------------------------------------- |
-| 问题提了，排期未知         | 基于官方源码直接修，独立发布              |
-| 一次发版打包一堆改动       | 一个官方插件一个补丁包，想装哪个装哪个    |
-| 担心补丁改坏现有行为       | 补丁默认关闭，启用前不运行补丁代码        |
-| 想回官方实现               | 关闭或卸载补丁包，官方行原样恢复          |
-| 同一个功能只有一种优化思路 | 包内可带多套变体，通过 `variant` 配置切换 |
+| Waiting for an upstream release                | Using DSH Patch Pack                                                   |
+| ---------------------------------------------- | ---------------------------------------------------------------------- |
+| Issue filed, schedule unknown                  | Fix directly from the official source and publish independently        |
+| One release bundles many changes               | One patch package per official plugin; install only what you need      |
+| Worried a patch will change existing behavior  | Patches are off by default and run no code until enabled               |
+| Ready to return to the official implementation | Disable or uninstall the patch package and the official row comes back |
+| One feature only has one optimization idea     | A package can carry multiple variants selected by `variant` config     |
 
-## 核心特性
+## Core features
 
-- **独立补丁包**：每个包只替换一个官方插件的运行行，包与包之间不捆绑、不互相拖累。
-- **默认关闭**：补丁行以 `disabled: true` 安装。没有启用之前，修复不会跑起来。
-- **可逆开关**：补丁层会屏蔽对应的官方行，避免新旧实现同时运行。启用补丁行即切换到修复版，关掉补丁包或卸载即恢复官方行。
-- **多方案变体**：同一功能可以提供多套优化实现，通过 `variant` 配置选择，不必安装多个包。
-- **上游可追溯**：每个补丁包记录同步的官方版本、DSH 版本、替换行映射与文件哈希。
-- **全 TypeScript + Vite+**：源码、配置、脚本统一用 TypeScript；格式化、lint、测试、构建、任务编排一条龙。
+- **Independent patch packages**: each package replaces the runtime row of one official plugin. Packages are not bundled together and do not drag each other down.
+- **Off by default**: patch rows install with `disabled: true`. The fix does not run until you enable it.
+- **Reversible switch**: the patch layer disables the corresponding official row so old and new implementations never run together. Enable the patch row to use the fixed version; disable or uninstall the package to restore the official row.
+- **Multiple variants**: one feature can offer several optimization approaches selected by `variant` config without installing multiple packages.
+- **Traceable upstream**: every package records the synced official version, DSH version, replaced row mapping, and file hashes.
+- **All TypeScript with Vite+**: source, configuration, and scripts use TypeScript. Formatting, lint, tests, builds, and task orchestration share one toolchain.
 
-## 安全开关模型
+## Safe toggle model
 
-补丁包不修改 DSH 安装目录里的官方文件，也不在运行时 monkey-patch 官方模块。它使用 DSH 原生的 bundle patch：
+A patch package does not modify official files in the DSH installation directory and does not monkey-patch official modules at runtime. It uses the native DSH bundle patch:
 
-1. 在补丁层里按 `id` 屏蔽被替换的官方行，防止两个实现同时注册工具、服务或界面。
-2. 插入补丁自己的行，并把 `disabled` 写成 `true`。
-3. 在 Plugins 页面打开补丁行，修复版开始工作；关闭补丁包或卸载补丁包，官方行自动回到原来的状态。
+1. Disable the replaced official row by `id` in the patch layer so two implementations never register the same tools, services, or UI.
+2. Insert the patch's own row with `disabled` set to `true`.
+3. Turn on the patch row in the Plugins page to activate the fixed version. Disabling or uninstalling the patch package returns the official row to its original state.
 
-因此，安装补丁包后对应功能默认处于关闭状态。准备启用时再打开补丁行即可。详细语义和配置迁移方式见[架构规范](docs/ARCHITECTURE.md)。
+Installation therefore leaves the feature off by default. Enable the patch row when you are ready. See the [architecture guide](docs/ARCHITECTURE.md) for the exact semantics and config migration.
 
-## 怎么用
+## How to use
 
-首批补丁包落地后，使用流程如下：
+Once the first patch packages land, the flow is:
 
-1. 运行 `vp run -r build` 生成各补丁包的 `lib/` 产物。
-2. 在 DSH 的 Plugins 页面选择 Add plugin，添加 `packages/<name>` 目录；也可以运行 `dsh plugin --profile <profile> add ./packages/<name>`。
-3. 在 Plugins 页面打开补丁行，启用修复版本。
-4. 想回官方实现时关闭或卸载补丁包；也可以单独打开官方行。
+1. Run `vp run -r build` to generate the `lib/` output for each patch package.
+2. In the DSH Plugins page, choose Add plugin and add the `packages/<name>` directory. You can also run `dsh plugin --profile <profile> add ./packages/<name>`.
+3. Turn on the patch row in the Plugins page to enable the fixed version.
+4. To return to the official implementation, disable or uninstall the patch package. You can also enable the official row on its own.
 
-## 仓库状态
+## Repository status
 
-仓库骨架、Vite+ monorepo 配置和架构规范已经就绪。`packages/` 目前还是空的，首批补丁包正在路上。
+The repository skeleton, Vite+ monorepo configuration, architecture guide, and internationalization rules are ready. `packages/` is still empty while the first patch packages are being prepared.
 
-接下来会做：
+Planned next steps:
 
-- 按社区热度挑选问题，落地首批补丁包
-- 补充上游同步脚本与补丁包契约检查脚本
-- 为客户端界面插件补充 DSH Client 模块构建适配
-- 建立 npm 发布与 tarball 分发流程
+- Select issues by community demand and land the first batch of patch packages
+- Add the upstream sync script and the patch package contract checker
+- Add the DSH Client module build adapter for client UI plugins
+- Set up npm publishing and tarball distribution
 
-当前对齐的 DSH 版本是 `0.4.0-alpha.1`。DSH 升级后，各补丁包需要按自身 `engines.dsh` 和上游同步记录重新验证。
+The current DSH target is `0.4.0-alpha.1`. After a DSH upgrade, verify each patch package against its `engines.dsh` range and upstream sync record.
 
-## 开发
+## Development
 
-需要 Node.js >= 22.18，以及全局 `vp` 命令（Vite+ CLI）。建议同时安装 DSH CLI。
+Requirements: Node.js >= 22.18 and the global `vp` command (Vite+ CLI). Installing the DSH CLI is recommended.
 
-仓库根配置参考 Vite+ 的 `vite:monorepo` 模板初始化，移除了示例应用，改用 Vite+ 内置的 lint 与类型检查规则。
+The root configuration follows the Vite+ `vite:monorepo` template. The sample application is removed and the built-in Vite+ lint and type-check rules are used.
 
-| 命令                  | 作用                            |
-| --------------------- | ------------------------------- |
-| `vp install`          | 安装 workspace 依赖             |
-| `vp check`            | 检查格式、lint 与类型           |
-| `vp fmt`              | 自动格式化                      |
-| `vp run -r test`      | 运行所有补丁包的测试            |
-| `vp run -r build`     | 构建所有补丁包到各自的 `lib/`   |
-| `vp run ready`        | 依次执行 `vp check`、测试和构建 |
-| `vpx tools/doctor.ts` | 打印本地工具链与当前 DSH 环境   |
+| Command                     | Purpose                                                                        |
+| --------------------------- | ------------------------------------------------------------------------------ |
+| `vp install`                | Install workspace dependencies                                                 |
+| `vp check`                  | Check formatting, lint, and types                                              |
+| `vp fmt`                    | Format files                                                                   |
+| `vp run -r test`            | Run tests for all patch packages                                               |
+| `vp run -r build`           | Build all patch packages into their `lib/` directories                         |
+| `vp run ready`              | Run `vp check`, tests, and builds in order                                     |
+| `vpx tools/doctor.ts`       | Print the local toolchain and current DSH environment                          |
+| `vpx tools/i18n.ts verify`  | Verify localized documents, language switchers, links, and translation records |
+| `vpx tools/i18n.ts sync`    | Regenerate language switchers at the top of documents                          |
+| `vpx tools/i18n.ts confirm` | Update translation records after all locales agree                             |
 
-脚本统一放在 `tools/*.ts`，直接通过 `vpx tools/<name>.ts` 运行。
+Scripts live in `tools/*.ts` and run directly through `vpx tools/<name>.ts`.
 
-## 目录结构
+## Repository layout
 
 ```text
 dsh-patch-pack/
 ├── docs/
-│   └── ARCHITECTURE.md      # 架构规范与包契约
-├── packages/                # 每个目录一个补丁包
-│   └── <upstream>/          # 对应一个官方内置插件
-├── tools/                   # TypeScript 脚本，使用 vpx 执行
-│   └── doctor.ts
-├── AGENTS.md                # 给协作代理的仓库规则入口
-├── pnpm-workspace.yaml      # pnpm workspace 与版本 catalog
-├── vite.config.ts           # Vite+ lint / fmt / task 配置
-└── tsconfig.json            # 根 TypeScript 配置
+│   ├── ARCHITECTURE.md        # Architecture guide and project contract
+│   ├── agents/                # Domain reading guide
+│   └── i18n/                  # Internationalization rules, locale catalog, terminology
+├── packages/                  # One folder per patch package
+│   └── <upstream>/            # Corresponds to an official built-in plugin
+├── tools/                     # TypeScript scripts, run with vpx
+│   ├── doctor.ts
+│   └── i18n.ts
+├── AGENTS.md                  # Repository rules entry for coding agents
+├── pnpm-workspace.yaml        # pnpm workspace and version catalog
+├── vite.config.ts             # Vite+ lint / fmt / task config
+└── tsconfig.json              # Root TypeScript config
 ```
 
-补丁包内部布局、必需文件和构建产物见[架构规范](docs/ARCHITECTURE.md)。
+See the [architecture guide](docs/ARCHITECTURE.md) for the patch package layout, required files, and build output.
 
-## 设计底线
+## Design rules
 
-- 只做小范围修复与优化，不借补丁之名重写官方插件。
-- 一个官方插件一个包。多种优化方案作为包内变体存在，不复制出多个竞争包。
-- 不冒充官方，不使用 `@deepseek-ai` 名称发布，保留上游 LICENSE 与署名。
-- 用户安装补丁包时不依赖构建脚本，分发预构建产物。
-- 手写代码、配置和脚本全部使用 TypeScript，不提交手写 JavaScript。
+- Make small fixes and improvements only. Do not rewrite an official plugin under the name of a patch.
+- One patch package per official plugin. Multiple optimization approaches live as variants inside the package, not as competing packages.
+- Do not imitate official releases, publish under `@deepseek-ai` names, or remove upstream license and attribution.
+- Users never run build scripts to install a patch package. Distribute prebuilt artifacts.
+- Hand-written code, configuration, and scripts all use TypeScript. Do not commit hand-written JavaScript.
+- Documentation, plugin descriptions, and UI copy follow the internationalization rules. Do not hard-code the locale set, count, or language names in prose.
 
-## 文档
+## Documentation
 
-- [架构规范](docs/ARCHITECTURE.md)
-- [领域文档阅读指南](docs/agents/domain.md)
+- [Architecture guide](docs/ARCHITECTURE.md)
+- [Domain reading guide](docs/agents/domain.md)
+- [Internationalization rules](docs/i18n/README.md)
 - [AGENTS.md](AGENTS.md)
 
-## 免责声明
+## Disclaimer
 
-`dsh-patch-pack` 是社区项目，与 DeepSeek 官方无关。补丁基于 DSH `0.4.0-alpha.1` 的内部插件源码与接口，后续 DSH 版本可能改变这些接口。升级 DSH 前请先确认对应补丁包的兼容范围，并在测试 profile 中验证后再用于日常工作环境。
+`dsh-patch-pack` is a community project and is not affiliated with DeepSeek. Patches build on internal plugin source and APIs from DSH `0.4.0-alpha.1`. Later DSH versions may change those APIs. Before upgrading DSH, check each patch package's compatibility range and verify it in a test profile before using it in your daily environment.
 
 ## License
 
-[MIT](./LICENSE)。基于官方插件源码派生的补丁包同时保留上游的 LICENSE 与版权声明。
+[MIT](./LICENSE). Patch packages derived from official plugin source retain the upstream LICENSE and copyright notices.
