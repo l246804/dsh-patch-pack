@@ -5,11 +5,26 @@
   "description": "Community bug-fix and enhancement pack for DeepSeek Harness built-in plugins.",
   "type": "module",
   "scripts": {
-    "ready": "vp check && vp run -r test && vp run -r build",
+    "ready": "vp run verify",
     "check": "vp check",
     "fmt": "vp fmt",
     "test": "vp run -r test",
-    "build": "vp run -r build"
+    "build": "vp run -r build",
+    "verify": "vp check && vpx tools/i18n.ts verify && vpx tools/verify-patches.ts && vp run -r test && vp run -r build",
+    "doctor": "vpx tools/doctor.ts",
+    "i18n:verify": "vpx tools/i18n.ts verify",
+    "i18n:sync": "vpx tools/i18n.ts sync",
+    "i18n:confirm": "vpx tools/i18n.ts confirm",
+    "patch:status": "vpx tools/file-patch.ts status",
+    "patch:enable": "vpx tools/file-patch.ts enable",
+    "patch:disable": "vpx tools/file-patch.ts disable",
+    "verify:patches": "vpx tools/verify-patches.ts",
+    "playground:setup": "vpx tools/playground.ts setup",
+    "playground:start": "vpx tools/playground.ts start",
+    "playground:reset": "vpx tools/playground.ts reset",
+    "release:check": "vpx tools/release.ts check",
+    "release:plan": "vpx tools/release.ts plan",
+    "release:pack": "vpx tools/release.ts pack"
   },
   "devDependencies": {
     "@types/node": "catalog:",

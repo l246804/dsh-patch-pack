@@ -25,13 +25,4 @@ export default defineConfig({
     semi: false,
     printWidth: 120,
   },
-  run: {
-    cache: true,
-    tasks: {
-      doctor: {
-        command: 'vpx tools/doctor.ts',
-        cache: false,
-      },
-    },
-  },
 })

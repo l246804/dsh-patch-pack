@@ -9,9 +9,11 @@
     "locale",
     "docs",
     "icon.svg",
+    "patch.json",
     "upstream.json",
     "README*.md",
-    "LICENSE"
+    "LICENSE",
+    "package.json"
   ],
   "type": "module",
   "main": "lib/index.js",
@@ -29,6 +31,9 @@
     "./locale/*.json": "./locale/*.json",
     "./icon": "./icon.svg",
     "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public"
   },
   "scripts": {
     "test": "vp test run",
