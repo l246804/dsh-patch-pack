@@ -19,7 +19,7 @@ describe.skipIf(!existsSync(clientBundle))('built client bundle', () => {
     const source = await readFile(clientBundle, 'utf8')
     expect(
       source.startsWith(
-        'window.__ModuleLoader__.load({id:"@dsh-patch-pack/dsh-client-ui-sidebar-files",factory:require=>{',
+        'window.__ModuleLoader__.load({id:"@deepseek-ai/dsh-client-ui-sidebar-files",factory:require=>{',
       ),
     ).toBe(true)
     const externals = [...source.matchAll(/require\("([^"]+)"\)/g)].map((match) => match[1])

@@ -1,7 +1,8 @@
+import { readFileSync } from 'node:fs'
 import { defineConfig } from 'vite-plus'
-import { DSH_CLIENT_BASELINE_EXTERNALS, dshClientBundle, packageNameOf } from '../../tools/client-bundle.ts'
+import { DSH_CLIENT_BASELINE_EXTERNALS, dshClientBundle } from '../../tools/client-bundle.ts'
 
-const packageName = packageNameOf(new URL('./package.json', import.meta.url))
+const upstream = JSON.parse(readFileSync(new URL('./upstream.json', import.meta.url), 'utf8')) as { package: string }
 
 export default defineConfig({
   pack: [
@@ -29,7 +30,7 @@ export default defineConfig({
       clean: false,
       deps: { neverBundle: [...DSH_CLIENT_BASELINE_EXTERNALS] },
       css: { fileName: 'client.css' },
-      ...dshClientBundle({ id: packageName }),
+      ...dshClientBundle({ id: upstream.package }),
     },
   ],
 })

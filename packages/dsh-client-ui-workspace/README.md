@@ -21,36 +21,16 @@ In DeepSeek Harness `0.4.0-alpha.1`, Workspaces are ordered on the Host and reor
 - The action is hidden when the Workspace is already first, when the target is unknown, or when the current Peer lacks `workspace/insertBefore` access. A Host refusal appears as a localized menu failure notice.
 - The action uses the existing `contextMenu.icon` seat with the `workspace.moveToTop` key and adds UI copy for every dictionary the package ships.
 
-| Official row   | Official plugin                        | Patch row            | Patch plugin                              |
-| -------------- | -------------------------------------- | -------------------- | ----------------------------------------- |
-| `ui-workspace` | `@deepseek-ai/dsh-client-ui-workspace` | `patch-ui-workspace` | `@dsh-patch-pack/dsh-client-ui-workspace` |
-
 ## Install and enable
 
-1. Build the workspace and install this patch package into the target DSH profile.
-
-```sh
-vp run -r build
-dsh plugin --profile <profile> add ./packages/dsh-client-ui-workspace
-```
-
-2. After installation, the patch layer disables the official row and the patch row is disabled by default, so neither Workspace UI implementation runs. Enable the patch row before using the Workspace UI.
-3. Enable the patch row in the Plugins page, or add the override to the profile `cordis.patch.yml`.
-
-```yaml
-- id: patch-ui-workspace
-  disabled: false
-```
-
-4. To return to the official implementation, disable or remove this patch package. You can also disable the patch row and enable the official row; never enable an official row and its patch row at the same time.
+1. Run `vp run -r build` to build this patch package.
+2. Run `vpx tools/file-patch.ts enable dsh-client-ui-workspace`. It checks the DSH version and the original hashes in `patch.json`, then backs up the original files and writes the `lib` output.
+3. Restart DSH and the fixed implementation takes effect.
+4. Run `vpx tools/file-patch.ts disable dsh-client-ui-workspace` to restore the original files.
 
 ## Configuration
 
-The patch row keeps the upstream `Config` fields and defaults. Because the row id changes, configuration written for the official row does not migrate automatically. Copy the existing configuration block to the patch row id with every field restated.
-
-| Row                  | Config fields     |
-| -------------------- | ----------------- |
-| `patch-ui-workspace` | `recentViewLimit` |
+The official row's `Config` fields and defaults stay as they are, with no migration.
 
 ## Differences from upstream
 
@@ -62,7 +42,7 @@ This package is synchronized from the installed DeepSeek Harness `0.4.0-alpha.1`
 | `@deepseek-ai/dsh-client-ui-workspace` | `src/client/locales.ts`           | Add the menu label and failure notice in every shipped dictionary  |
 | `@deepseek-ai/dsh-client-ui-workspace` | `src/client/patch/move-to-top.ts` | New patch module with the menu contribution and anchor calculation |
 
-The package manifest, `cordis.patch.yml`, and the client bundle wrapper are new community metadata. The client bundle is built by `tools/client-bundle.ts` from the same source tree. `upstream.json` records the synchronized package, row, and file hashes.
+The `patch.json` manifest and client bundle wrapper are new community metadata. The client bundle is built by `tools/client-bundle.ts` from the same source tree. `upstream.json` records the synchronized package and source file digests.
 
 ## Verification
 
@@ -75,15 +55,14 @@ vp run -r test
 vp run -r build
 ```
 
-Tests cover the flat and tree anchors, permission and already-first hiding, Host request arguments, failure feedback, and the built client bundle registration contract. Test profile verification covers default-off composition, enabling the patch row, and returning to the official row.
+Verification covers apply and revert, and no write on an original hash mismatch.
 
 ## Known limitations
 
 - The action moves to the top of the visible sibling order; in Workspace Tree grouping it does not move a Workspace out of its directory hierarchy.
 - The menu action requires `workspace/insertBefore` access, which the Host grants to the owner only.
-- The patch package replaces the whole official `ui-workspace` row, so it must be resynchronized after an upstream release.
-- Do not enable the official row and its patch row at the same time; both would register the same slots and services.
+- The patch is bound to an exact DSH version, so it must be resynchronized after an upstream release.
 
 ## Upstream provenance and license
 
-Synchronized from DeepSeek Harness `0.4.0-alpha.1` `@deepseek-ai/dsh-client-ui-workspace`, licensed under MIT. The upstream license is kept in `LICENSE`; `upstream.json` records the source version, replaced row, and file hashes.
+Synchronized from DeepSeek Harness `0.4.0-alpha.1` `@deepseek-ai/dsh-client-ui-workspace`, licensed under MIT. The upstream license is kept in `LICENSE`; `upstream.json` records the source version and file hashes.

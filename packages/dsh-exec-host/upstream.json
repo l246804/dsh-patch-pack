@@ -3,16 +3,6 @@
   "version": "0.4.0-alpha.1",
   "dsh": "0.4.0-alpha.1",
   "license": "MIT",
-  "rows": [
-    {
-      "id": "exec-host",
-      "name": "@deepseek-ai/dsh-exec-host"
-    },
-    {
-      "id": "exec-host-ssh-config",
-      "name": "@deepseek-ai/dsh-exec-host-ssh-config"
-    }
-  ],
   "syncedAt": "2026-12-24",
   "files": {
     "src/bootstrap-releases.ts": "210109ac24600312822e4328319b146bb87997ff0d627e22a3ff94f5b27b22ad",

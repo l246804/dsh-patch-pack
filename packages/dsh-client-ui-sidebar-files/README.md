@@ -21,32 +21,16 @@ In DeepSeek Harness `0.4.0-alpha.1`, the files page opens with its search bar co
 - Content already open in another tab is revealed without closing the files page. The page search toggle still hides the bar and keeps the query and results.
 - `src/client/face.ts` scrolls the current file row with the `CURRENT_FILE_SCROLL` options from `src/client/patch/current-file-scroll.ts`: `block: 'center'` and `inline: 'nearest'`. Activating a file tab puts its row in the middle of the tree list.
 
-| Official row       | Official plugin                            | Patch row                | Patch plugin                                  |
-| ------------------ | ------------------------------------------ | ------------------------ | --------------------------------------------- |
-| `ui-sidebar-files` | `@deepseek-ai/dsh-client-ui-sidebar-files` | `patch-ui-sidebar-files` | `@dsh-patch-pack/dsh-client-ui-sidebar-files` |
-
 ## Install and enable
 
-1. Build the workspace and install this patch package into the target DSH profile.
-
-```sh
-vp run -r build
-dsh plugin --profile <profile> add ./packages/dsh-client-ui-sidebar-files
-```
-
-2. After installation, the patch layer disables the official row and the patch row is disabled by default. Enable the patch row to use the files page.
-3. Enable the patch row in the Plugins page, or add the override to the profile `cordis.patch.yml`.
-
-```yaml
-- id: patch-ui-sidebar-files
-  disabled: false
-```
-
-4. To return to the official implementation, disable or remove this patch package. You can also disable the patch row and enable the official row; never enable an official row and its patch row at the same time.
+1. Run `vp run -r build` to build this patch package.
+2. Run `vpx tools/file-patch.ts enable dsh-client-ui-sidebar-files`. It checks the DSH version and the original hashes in `patch.json`, then backs up the original files and writes the `lib` output.
+3. Restart DSH and the fixed implementation takes effect.
+4. Run `vpx tools/file-patch.ts disable dsh-client-ui-sidebar-files` to restore the original files.
 
 ## Configuration
 
-The upstream plugin has no configuration fields and this patch keeps that: the patch row needs no config. The row id still changes from `ui-sidebar-files` to `patch-ui-sidebar-files`, so any config written for the official row does not follow it.
+The official row's `Config` fields and defaults stay as they are, with no migration.
 
 ## Differences from upstream
 
@@ -60,7 +44,7 @@ This package is synchronized from the installed DeepSeek Harness `0.4.0-alpha.1`
 | `@deepseek-ai/dsh-client-ui-sidebar-files` | `src/client/face.ts`                      | Center the current file row in the tree           |
 | `@deepseek-ai/dsh-client-ui-sidebar-files` | `src/client/patch/current-file-scroll.ts` | New patch module holding the scroll options       |
 
-The package manifest, `cordis.patch.yml`, and the client bundle wrapper are new community metadata. The client bundle is built by `tools/client-bundle.ts` from the same source tree. `upstream.json` records the synchronized package, row, and file hashes.
+The `patch.json` manifest and client bundle wrapper are new community metadata. The client bundle is built by `tools/client-bundle.ts` from the same source tree. `upstream.json` records the synchronized package and source file digests.
 
 ## Verification
 
@@ -73,14 +57,13 @@ vp run -r test
 vp run -r build
 ```
 
-Tests cover the default search-bar state, the files page toggle, the replacement placement for docked and floating files pages, the centered current-row scroll, and the built client bundle contract. Test profile verification covers default-off composition, enabling the patch row, and returning to the official row.
+Verification covers apply and revert, and no write on an original hash mismatch.
 
 ## Known limitations
 
 - The search bar starts shown in every new pane. The pane remembers a reader's hide choice until the pane is torn down, and does not persist it.
-- The patch package replaces the whole official row, so it must be resynchronized after an upstream release.
-- Do not enable the official row and its patch row at the same time; both would register the same tab type and factories.
+- The patch is bound to an exact DSH version, so it must be resynchronized after an upstream release.
 
 ## Upstream provenance and license
 
-Synchronized from DeepSeek Harness `0.4.0-alpha.1` `@deepseek-ai/dsh-client-ui-sidebar-files`, licensed under MIT. The upstream license is kept in `LICENSE`; `upstream.json` records the source version, replaced row, and file hashes.
+Synchronized from DeepSeek Harness `0.4.0-alpha.1` `@deepseek-ai/dsh-client-ui-sidebar-files`, licensed under MIT. The upstream license is kept in `LICENSE`; `upstream.json` records the source version and file hashes.

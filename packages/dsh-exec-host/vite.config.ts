@@ -16,7 +16,7 @@ const daemonBanner = `// dsh-exec-host-daemon ${JSON.stringify({
 export default defineConfig({
   pack: [
     {
-      entry: { index: 'src/index.ts', 'ssh-config': 'src/ssh-config.ts' },
+      entry: { index: 'src/index.ts', ssh: 'src/ssh/index.ts', 'ssh-config': 'src/ssh-config.ts' },
       outDir: 'lib',
       format: ['esm'],
       platform: 'node',

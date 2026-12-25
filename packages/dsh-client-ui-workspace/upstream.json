@@ -3,12 +3,6 @@
   "version": "0.4.0-alpha.1",
   "dsh": "0.4.0-alpha.1",
   "license": "MIT",
-  "rows": [
-    {
-      "id": "ui-workspace",
-      "name": "@deepseek-ai/dsh-client-ui-workspace"
-    }
-  ],
   "syncedAt": "2026-12-24",
   "files": {
     "src/client/EditProjectDialog.module.css": "99731615aebea4efd34328f40fa33d1ab023e9b895055cbd931756a8e747365d",

@@ -1,0 +1,30 @@
+{
+  "dsh": "0.4.0-alpha.1",
+  "features": [
+    {
+      "id": "dsh-client-ui-sidebar-files",
+      "title": "Community patch for @deepseek-ai/dsh-client-ui-sidebar-files: shows the files page search bar by default, replaces the page tab when a file opens, and centers the current file row in the tree",
+      "conflictsWith": [],
+      "edits": [
+        {
+          "package": "@deepseek-ai/dsh-client-ui-sidebar-files",
+          "path": "lib/index.js",
+          "beforeSha256": "806a8f69ff8402dd310d141baff27bb38fa16a40cd51195061425fc5744d733a",
+          "start": 0,
+          "end": 228,
+          "artifact": "lib/index.js",
+          "sha256": "8f9476bf7681434c9cfbfeea429fd400154da7d1022ad8d8da82d38febbc6034"
+        },
+        {
+          "package": "@deepseek-ai/dsh-client-ui-sidebar-files",
+          "path": "lib/client.js",
+          "beforeSha256": "f589ad9232262cf56c05a47222c1f29a76de05cdcab049a62d78fc4e8b139855",
+          "start": 0,
+          "end": 126764,
+          "artifact": "lib/client.js",
+          "sha256": "3d763e9382c844b9164535b3c7604960e1b23d6451487680c6d74ca310641cc4"
+        }
+      ]
+    }
+  ]
+}

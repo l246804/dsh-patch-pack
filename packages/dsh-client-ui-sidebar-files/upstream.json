@@ -3,12 +3,6 @@
   "version": "0.4.0-alpha.1",
   "dsh": "0.4.0-alpha.1",
   "license": "MIT",
-  "rows": [
-    {
-      "id": "ui-sidebar-files",
-      "name": "@deepseek-ai/dsh-client-ui-sidebar-files"
-    }
-  ],
   "syncedAt": "2026-12-24",
   "files": {
     "src/client/FileNavigator.tsx": "c860e856c623c9026a3b22fb0b0b5bb4bb96a0e265417ed5df5ae0c48c83828a",
