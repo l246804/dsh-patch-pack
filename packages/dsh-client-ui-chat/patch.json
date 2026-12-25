@@ -1,0 +1,30 @@
+{
+  "dsh": "0.4.0-alpha.1",
+  "features": [
+    {
+      "id": "dsh-client-ui-chat",
+      "title": "Community patch for @deepseek-ai/dsh-client-ui-chat: lets a text selection that starts in a Markdown file link quote the whole line",
+      "conflictsWith": [],
+      "edits": [
+        {
+          "package": "@deepseek-ai/dsh-client-ui-chat",
+          "path": "lib/index.js",
+          "beforeSha256": "5d1f35b06c302872a78e2c85d69b3877efa89b4b0a1878593abe8a99a265b649",
+          "start": 0,
+          "end": 3704,
+          "artifact": "lib/index.js",
+          "sha256": "fee5f31e98d342cf37e88ca38f3568d2e6939756b65aaccf97b3b9b5b704f241"
+        },
+        {
+          "package": "@deepseek-ai/dsh-client-ui-chat",
+          "path": "lib/client.js",
+          "beforeSha256": "e60b18e60ff588cc374791e76ee329b238c4450b43a3af5adf6bf211eac410d5",
+          "start": 0,
+          "end": 522252,
+          "artifact": "lib/client.js",
+          "sha256": "2c74f397975ca74878f055dfc37c8c6b499ee860f0cd7ed0b6e25cee3aea540e"
+        }
+      ]
+    }
+  ]
+}

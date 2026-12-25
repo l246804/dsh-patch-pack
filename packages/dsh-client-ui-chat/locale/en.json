@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "File link quote selection (community patch)",
+    "description": "Community patch for @deepseek-ai/dsh-client-ui-chat. Lets a text selection that starts in a Markdown file link show the Quote text action."
+  }
+}
