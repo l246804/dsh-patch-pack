@@ -1,0 +1,3 @@
+- insert:
+    - id: dsh-patch-pack
+      name: '@dsh-patch-pack/main'
