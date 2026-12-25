@@ -1,4 +1,6 @@
+import { Button, Checkbox } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { useEffect, useState } from 'react'
+import css from './patch-panel.module.css'
 
 interface FeatureStatus {
   id: string
@@ -11,32 +13,56 @@ interface SlotsService {
   register(options: { name: string; key: string }, component: (props: { view?: string }) => unknown): void
 }
 
+async function request<T>(url: string): Promise<T> {
+  const response = await fetch(url, { credentials: 'same-origin' })
+  const text = await response.text()
+  if (!response.ok) throw new Error(`${response.status} ${text}`)
+  return JSON.parse(text) as T
+}
+
 function FeaturePanel({ view }: { view?: string }) {
   const [features, setFeatures] = useState<FeatureStatus[] | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [status, setStatus] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
 
   async function refresh(): Promise<void> {
     try {
-      const response = await fetch('/api/dsh-patch-pack/state', { credentials: 'same-origin' })
-      if (!response.ok) throw new Error(`HTTP ${response.status}`)
-      setFeatures((await response.json()) as FeatureStatus[])
+      setFeatures(await request<FeatureStatus[]>('/api/dsh-patch-pack/state'))
       setError(null)
     } catch (cause) {
-      setError(String(cause))
+      setError(cause instanceof Error ? cause.message : String(cause))
+    }
+  }
+
+  async function install(): Promise<void> {
+    setBusy(true)
+    try {
+      const result = await request<{ count: number }>('/api/dsh-patch-pack/install')
+      setStatus(`已安装 ${result.count} 个功能，默认全部关闭。打开需要的开关后重启 DSH。`)
+      setError(null)
+      await refresh()
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : String(cause))
+    } finally {
+      setBusy(false)
     }
   }
 
   async function toggle(id: string, enabled: boolean): Promise<void> {
+    setBusy(true)
     try {
-      const response = await fetch(
-        `/api/dsh-patch-pack/toggle?id=${encodeURIComponent(id)}&enabled=${String(enabled)}`,
-        { credentials: 'same-origin' },
+      setFeatures(
+        await request<FeatureStatus[]>(
+          `/api/dsh-patch-pack/toggle?id=${encodeURIComponent(id)}&enabled=${String(enabled)}`,
+        ),
       )
-      if (!response.ok) throw new Error(`HTTP ${response.status}`)
-      setFeatures((await response.json()) as FeatureStatus[])
+      setStatus(`${enabled ? '已开启' : '已关闭'} ${id}，重启 DSH 后生效。`)
       setError(null)
     } catch (cause) {
-      setError(String(cause))
+      setError(cause instanceof Error ? cause.message : String(cause))
+    } finally {
+      setBusy(false)
     }
   }
 
@@ -46,31 +72,40 @@ function FeaturePanel({ view }: { view?: string }) {
 
   if (view !== 'page') return null
   return (
-    <section>
-      <h3>DSH Patch Pack</h3>
-      <button type="button" onClick={() => void refresh()}>
-        安装补丁包
-      </button>
-      {error === null ? null : <p role="alert">{error}</p>}
+    <section className={css.root} aria-label="DSH Patch Pack">
+      <div className={css.header}>
+        <h3 className={css.title}>DSH Patch Pack</h3>
+        <Button variant="primary" size="sm" disabled={busy} onClick={() => void install()}>
+          安装补丁包
+        </Button>
+      </div>
+      <p className={css.description}>每个功能都从同一份官方原文件基线重算，默认全部关闭。切换后重启 DSH 生效。</p>
+      {status === null ? null : (
+        <p className={css.status} role="status">
+          {status}
+        </p>
+      )}
+      {error === null ? null : (
+        <p className={css.status} role="alert">
+          <span className={css.failure}>操作失败: {error}</span>
+        </p>
+      )}
       {features === null ? (
-        <p>正在读取功能开关…</p>
+        <p className={css.status}>正在读取功能开关…</p>
       ) : (
-        <ul>
+        <ul className={css.list}>
           {features.map((feature) => (
-            <li key={feature.id}>
-              <label>
-                <input
-                  type="checkbox"
-                  checked={feature.enabled}
-                  onChange={(event) => void toggle(feature.id, event.target.checked)}
-                />
-                {feature.title ?? feature.id}
-              </label>
+            <li className={css.item} key={feature.id}>
+              <Checkbox
+                checked={feature.enabled}
+                disabled={busy}
+                label={feature.title ?? feature.id}
+                onChange={(enabled) => void toggle(feature.id, enabled)}
+              />
             </li>
           ))}
         </ul>
       )}
-      <p>切换后请重启 DSH 生效。</p>
     </section>
   )
 }

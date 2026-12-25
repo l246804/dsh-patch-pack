@@ -46,6 +46,7 @@ export function apply(ctx: Context): void {
     const url = new URL(request.url)
     const features = loadFeaturesFromDirs(featureDirs())
     if (url.pathname === '/api/dsh-patch-pack/state') return json(featureStatuses(features))
+    if (url.pathname === '/api/dsh-patch-pack/install') return json({ count: features.length })
     if (url.pathname === '/api/dsh-patch-pack/toggle') {
       const id = url.searchParams.get('id')
       const enabled = url.searchParams.get('enabled') === 'true'
