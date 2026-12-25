@@ -41,7 +41,8 @@ function check(): string[] {
   const issues: string[] = []
   const names = new Set<string>()
   for (const { dir, manifest } of readManifests()) {
-    if (!manifest.name.startsWith('@dsh-patch-pack/')) issues.push(`${manifest.name}: wrong package scope`)
+    if (manifest.name !== 'dsh-patch-pack' && !manifest.name.startsWith('@dsh-patch-pack/'))
+      issues.push(`${manifest.name}: wrong package scope`)
     if (names.has(manifest.name)) issues.push(`${manifest.name}: duplicate package name`)
     names.add(manifest.name)
     if (!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(manifest.version))
@@ -54,7 +55,7 @@ function check(): string[] {
       issues.push(`${manifest.name}: files must include lib and package.json`)
     for (const script of ['build', 'test'])
       if (manifest.scripts?.[script] === undefined) issues.push(`${manifest.name}: missing ${script} script`)
-    if (manifest.name === '@dsh-patch-pack/main') {
+    if (manifest.name === 'dsh-patch-pack') {
       if (manifest.dsh?.bundle?.patch === undefined || !existsSync(join(dir, manifest.dsh.bundle.patch)))
         issues.push(`${manifest.name}: main package needs dsh.bundle.patch`)
     } else if (!manifest.files?.includes('patch.json')) {

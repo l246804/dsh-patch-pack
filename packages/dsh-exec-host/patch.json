@@ -22,7 +22,7 @@
           "start": 0,
           "end": 334421,
           "artifact": "lib/daemon.js",
-          "sha256": "ae3a175e2adb7de91604236093d5021e3f659954d73dafac01c6a304392ea665"
+          "sha256": "8f63da8e0148d98a181ed85057133b117bf69b7b49381d77b5c63037a9c03bfc"
         },
         {
           "package": "@deepseek-ai/dsh-exec-host",

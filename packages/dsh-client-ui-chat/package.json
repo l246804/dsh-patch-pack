@@ -1,6 +1,6 @@
 {
   "name": "@dsh-patch-pack/dsh-client-ui-chat",
-  "version": "0.1.0",
+  "version": "0.0.0",
   "description": "Community patch for @deepseek-ai/dsh-client-ui-chat: lets a text selection that starts in a Markdown file link quote the whole line",
   "license": "MIT",
   "files": [

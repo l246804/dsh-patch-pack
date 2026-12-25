@@ -1,6 +1,6 @@
 {
   "name": "@dsh-patch-pack/dsh-client-ui-workspace",
-  "version": "0.1.0",
+  "version": "0.0.0",
   "description": "Community patch for @deepseek-ai/dsh-client-ui-workspace: adds a Move to top action to the Workspace menu",
   "license": "MIT",
   "files": [

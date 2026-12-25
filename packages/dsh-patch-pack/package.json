@@ -1,6 +1,6 @@
 {
-  "name": "@dsh-patch-pack/main",
-  "version": "0.1.0",
+  "name": "dsh-patch-pack",
+  "version": "0.0.0",
   "description": "DSH Patch Pack control plane: installs file patches from the Plugins page and exposes feature switches",
   "license": "MIT",
   "files": [
@@ -38,6 +38,9 @@
   },
   "devDependencies": {
     "@deepseek-ai/cordis": "~4.2.2-alpha.3",
+    "@types/react": "~19.3.2",
+    "@types/react-dom": "~19.3.0",
+    "react": "^19.3.1",
     "vite-plus": "^1.11.1"
   },
   "engines": {

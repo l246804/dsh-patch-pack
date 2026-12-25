@@ -59,7 +59,7 @@ const requiredFiles = ['package.json', 'pnpm-workspace.yaml', 'vite.config.ts', 
 const missingFiles = requiredFiles.filter((file) => !existsSync(join(root, file)))
 const packages = listPatchPackages()
 const missingPatchManifests = listPatchPackages()
-  .filter((pkg) => pkg.name !== '@dsh-patch-pack/main')
+  .filter((pkg) => pkg.name !== 'dsh-patch-pack')
   .map((pkg) => pkg.name?.replace('@dsh-patch-pack/', '') ?? '')
   .filter((name) => !existsSync(join(root, 'packages', name, 'patch.json')))
 const dsh = findDshInstall()

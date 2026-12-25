@@ -1,6 +1,6 @@
 {
   "name": "@dsh-patch-pack/dsh-exec-host",
-  "version": "0.1.0",
+  "version": "0.0.0",
   "description": "Community patch for @deepseek-ai/dsh-exec-host and @deepseek-ai/dsh-exec-host-ssh-config: a portable wire codec for SSH execution hosts",
   "license": "MIT",
   "files": [

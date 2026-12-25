@@ -1,6 +1,6 @@
 {
   "name": "@dsh-patch-pack/dsh-client-ui-sidebar-files",
-  "version": "0.1.0",
+  "version": "0.0.0",
   "description": "Community patch for @deepseek-ai/dsh-client-ui-sidebar-files: shows the files page search bar by default, replaces the page tab when a file opens, and centers the current file row in the tree",
   "license": "MIT",
   "files": [
