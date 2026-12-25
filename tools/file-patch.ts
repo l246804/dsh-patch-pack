@@ -8,7 +8,7 @@
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
-import { dirname, join, resolve, sep } from 'node:path'
+import { basename, dirname, join, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 /** One byte-range edit against an unmodified official file. */
@@ -43,6 +43,8 @@ interface StateFile {
 interface LoadedFeature extends PatchFeature {
   source: string
   dsh: string
+  /** Absolute package directory, set when features come from installed dependencies. */
+  dir?: string
 }
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -92,24 +94,33 @@ function validateManifest(name: string, value: unknown): PatchManifest {
   return manifest
 }
 
+/** Load every feature from a list of package directories. */
+export function loadFeaturesFromDirs(dirs: string[]): LoadedFeature[] {
+  const features: LoadedFeature[] = []
+  const seen = new Set<string>()
+  for (const dir of dirs) {
+    const source = basename(dir)
+    const path = join(dir, 'patch.json')
+    if (!existsSync(path)) continue
+    const manifest = validateManifest(source, readJson<unknown>(path))
+    for (const feature of manifest.features) {
+      if (seen.has(feature.id)) throw new Error(`duplicate feature id: ${feature.id}`)
+      seen.add(feature.id)
+      features.push({ ...feature, source, dsh: manifest.dsh, dir })
+    }
+  }
+  return features
+}
+
 /** Load every feature from packages/<name>/patch.json. */
 export function loadFeatures(repoRoot = ROOT): LoadedFeature[] {
   const dir = join(repoRoot, 'packages')
   if (!existsSync(dir)) return []
-  const features: LoadedFeature[] = []
-  const seen = new Set<string>()
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    if (!entry.isDirectory()) continue
-    const path = join(dir, entry.name, 'patch.json')
-    if (!existsSync(path)) continue
-    const manifest = validateManifest(entry.name, readJson<unknown>(path))
-    for (const feature of manifest.features) {
-      if (seen.has(feature.id)) throw new Error(`duplicate feature id: ${feature.id}`)
-      seen.add(feature.id)
-      features.push({ ...feature, source: entry.name, dsh: manifest.dsh })
-    }
-  }
-  return features
+  return loadFeaturesFromDirs(
+    readdirSync(dir, { withFileTypes: true })
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => join(dir, entry.name)),
+  )
 }
 
 function dshInstallDir(): string {
@@ -183,8 +194,14 @@ function editsForFile(features: LoadedFeature[], packageName: string, path: stri
   )
 }
 
-function recompute(stateFile: string, install: string, repoRoot: string, previous: string[], enabled: string[]): void {
-  const all = loadFeatures(repoRoot)
+function recompute(
+  stateFile: string,
+  install: string,
+  repoRoot: string,
+  all: LoadedFeature[],
+  previous: string[],
+  enabled: string[],
+): void {
   const active = all.filter((feature) => enabled.includes(feature.id))
   const previousFeatures = all.filter((feature) => previous.includes(feature.id))
   const keys = new Set(
@@ -202,8 +219,9 @@ function recompute(stateFile: string, install: string, repoRoot: string, previou
       edits.length === 0
         ? base
         : composeEdits(base, edits, (edit) => {
-            const source = active.find((item) => item.edits.includes(edit))?.source ?? ''
-            const content = readFileSync(join(repoRoot, 'packages', source, edit.artifact))
+            const owner = active.find((item) => item.edits.includes(edit))
+            const featureDir = owner?.dir ?? join(repoRoot, 'packages', owner?.source ?? '')
+            const content = readFileSync(join(featureDir, edit.artifact))
             if (sha256(content) !== edit.sha256) throw new Error(`artifact hash mismatch for ${edit.artifact}`)
             return content
           })
@@ -217,9 +235,9 @@ function recompute(stateFile: string, install: string, repoRoot: string, previou
 
 export function enableFeature(
   featureId: string,
-  options: { installDir?: string; state?: string; repoRoot?: string } = {},
+  options: { installDir?: string; state?: string; repoRoot?: string; features?: LoadedFeature[] } = {},
 ): void {
-  const all = loadFeatures(options.repoRoot)
+  const all = options.features ?? loadFeatures(options.repoRoot)
   const feature = all.find((item) => item.id === featureId)
   if (feature === undefined) throw new Error(`unknown feature: ${featureId}`)
   const stateFile = options.state ?? statePath()
@@ -230,23 +248,34 @@ export function enableFeature(
   const install = options.installDir ?? dshInstallDir()
   if (dshVersion(install) !== feature.dsh) throw new Error(`${featureId}: DSH version mismatch`)
   const enabled = [...state.enabled, featureId]
-  recompute(stateFile, install, options.repoRoot ?? ROOT, state.enabled, enabled)
+  recompute(stateFile, install, options.repoRoot ?? ROOT, all, state.enabled, enabled)
   state.enabled = enabled
   writeState(state, stateFile)
 }
 
 export function disableFeature(
   featureId: string,
-  options: { installDir?: string; state?: string; repoRoot?: string } = {},
+  options: { installDir?: string; state?: string; repoRoot?: string; features?: LoadedFeature[] } = {},
 ): void {
   const stateFile = options.state ?? statePath()
   const state = readState(stateFile)
   if (!state.enabled.includes(featureId)) throw new Error(`${featureId}: not enabled`)
   const install = options.installDir ?? dshInstallDir()
   const enabled = state.enabled.filter((id) => id !== featureId)
-  recompute(stateFile, install, options.repoRoot ?? ROOT, state.enabled, enabled)
+  const all = options.features ?? loadFeatures(options.repoRoot)
+  recompute(stateFile, install, options.repoRoot ?? ROOT, all, state.enabled, enabled)
   state.enabled = enabled
   writeState(state, stateFile)
+}
+
+/** The feature list and enabled state the control plane renders. */
+export function featureStatuses(features = loadFeatures()): { id: string; title?: string; enabled: boolean }[] {
+  const state = readState()
+  return features.map((feature) => ({
+    id: feature.id,
+    ...(feature.title === undefined ? {} : { title: feature.title }),
+    enabled: state.enabled.includes(feature.id),
+  }))
 }
 
 /** Print the DSH version and every feature switch. */

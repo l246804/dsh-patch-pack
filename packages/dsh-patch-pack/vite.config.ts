@@ -15,7 +15,7 @@ export default defineConfig({
       clean: true,
     },
     {
-      entry: { client: 'src/client/index.ts' },
+      entry: { client: 'src/client/index.tsx' },
       outDir: 'lib',
       format: ['cjs'],
       inputOptions: { platform: 'browser' },
@@ -27,7 +27,7 @@ export default defineConfig({
       clean: false,
       deps: { neverBundle: [...DSH_CLIENT_BASELINE_EXTERNALS] },
       css: { fileName: 'client.css' },
-      ...dshClientBundle({ id: '@dsh-patch-pack/main' }),
+      ...dshClientBundle({ id: 'dsh-patch-pack' }),
     },
   ],
 })
