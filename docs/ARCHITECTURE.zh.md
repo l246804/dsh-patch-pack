@@ -141,7 +141,7 @@ export interface PatchManifest {
 
 ## 7. 主包控制面契约
 
-主包 `@dsh-patch-pack/main` 是唯一的 DSH 插件：`cordis.patch.yml` 只 `insert` 自己的行，不覆盖任何官方行。它的 `dsh.client` 在 `plugins.bundle.config` slot 注册自定义配置面板：
+主包 `dsh-patch-pack` 是唯一的 DSH 插件：`cordis.patch.yml` 只 `insert` 自己的行，不覆盖任何官方行。它的 `dsh.client` 在 `plugins.bundle.config` slot 注册自定义配置面板：
 
 - **安装补丁包** 按钮：对 `patch.json` 的 DSH 版本、原始基线哈希逐文件预检，备份基线，写入 `$DSH_HOME/dsh-patch-pack/state.json`；不改官方文件。
 - **功能开关**：列出所有 `PatchFeature` 的 `title`，默认全部关闭。打开调用 `enableFeature(id)`，关闭调用 `disableFeature(id)`；state 只记 `enabledFeatures`。

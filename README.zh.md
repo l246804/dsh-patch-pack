@@ -42,13 +42,13 @@ DeepSeek Harness 的内置插件以 TypeScript 源码随包发布，社区可以
 ## 怎么用
 
 1. 构建工作区得到主包与补丁包的 `lib/` 产物。
-2. 在插件页安装主包 `@dsh-patch-pack/main`，打开它的配置页。
+2. 在插件页安装主包 `dsh-patch-pack`，打开它的配置页。
 3. 点击**安装补丁包**，确认 DSH 版本与基线哈希；默认所有开关关闭。
 4. 打开需要的功能，重启 DSH 后生效；关闭会从基线重算并恢复原文件。
 
 ### 手动启动 playground
 
-`vp run playground:setup` 会创建隔离的 `playground/.home`，安装 `@dsh-patch-pack/main` 并用 `--from-default-profile web` 生成 playground profile。然后运行 `vp run playground:start -- --port 0`，终端会打印带 token 的 URL；用 agent-browser 打开并按 `playground/README.zh.md` 的检查单验证。playground 只支持 web profile，依赖 Electron 的 Desktop 专用补丁不能在这里验证。
+`vp run playground:setup` 会创建隔离的 `playground/.home`，安装 `dsh-patch-pack` 并用 `--from-default-profile web` 生成 playground profile。然后运行 `vp run playground:start -- --port 0`，终端会打印带 token 的 URL；用项目内 `./node_modules/.bin/agent-browser` 打开并按 `playground/README.zh.md` 的检查单验证。playground 只支持 web profile，依赖 Electron 的 Desktop 专用补丁不能在这里验证。
 
 ## 仓库状态
 

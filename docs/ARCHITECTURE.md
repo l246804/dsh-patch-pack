@@ -141,7 +141,7 @@ The repository's patch packages currently have one feature each, with whole-file
 
 ## 7. Main package control plane contract
 
-The main package `@dsh-patch-pack/main` is the only DSH plugin: its `cordis.patch.yml` only `insert`s its own row and overrides no official row. Its `dsh.client` registers a custom config panel in the `plugins.bundle.config` slot:
+The main package `dsh-patch-pack` is the only DSH plugin: its `cordis.patch.yml` only `insert`s its own row and overrides no official row. Its `dsh.client` registers a custom config panel in the `plugins.bundle.config` slot:
 
 - **Install patches** button: preflight the DSH version and every original baseline hash from `patch.json`, back up baselines, write `$DSH_HOME/dsh-patch-pack/state.json`; it does not change official files.
 - **Feature switches**: list every `PatchFeature` title, all off by default. Turning one on calls `enableFeature(id)`, off calls `disableFeature(id)`; the state records only `enabledFeatures`.

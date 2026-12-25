@@ -42,13 +42,13 @@ See the [architecture guide](docs/ARCHITECTURE.md) for same-file rules and the f
 ## How to use
 
 1. Build the workspace to get the `lib/` output of the main package and patch packages.
-2. Install the main package `@dsh-patch-pack/main` on the Plugins page and open its config page.
+2. Install the main package `dsh-patch-pack` on the Plugins page and open its config page.
 3. Click **Install patches** to confirm the DSH version and baseline hashes; all switches are off by default.
 4. Turn on the features you need; after a DSH restart they take effect. Turning one off recomputes from the baseline and restores the original file.
 
 ### Start the playground manually
 
-`vp run playground:setup` creates the isolated `playground/.home`, installs `@dsh-patch-pack/main` and creates the playground profile from the shipped web template. Then run `vp run playground:start -- --port 0`; the terminal prints a URL with a token. Open it with agent-browser and follow the checklist in `playground/README.md`. The playground supports the web profile only and cannot verify Electron-dependent Desktop patches.
+`vp run playground:setup` creates the isolated `playground/.home`, installs `dsh-patch-pack` and creates the playground profile from the shipped web template. Then run `vp run playground:start -- --port 0`; the terminal prints a URL with a token. Open it with the project-local `./node_modules/.bin/agent-browser` and follow the checklist in `playground/README.md`. The playground supports the web profile only and cannot verify Electron-dependent Desktop patches.
 
 ## Repository status
 

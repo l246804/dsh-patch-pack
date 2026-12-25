@@ -7,7 +7,7 @@
 - 修改模块边界、目录结构、补丁包契约或构建分发方式前，先读[架构指南](docs/ARCHITECTURE.zh.md)。
 - 任务开始时按[领域文档阅读指南](docs/agents/domain.zh.md)查找相关术语与决策；完成前检查是否有新的或变化的设计取舍需要记录为 ADR。
 - 文档、插件说明与界面文案遵循[国际化规范](docs/i18n/README.zh.md)。多语言术语以 `docs/i18n/terminology.md` 为准。
-- 浏览器手动验证先读 `.agents/skills/agent-browser/SKILL.md`，场地见 `playground/README.zh.md`（只支持 web profile）。
+- 浏览器手动验证用项目内 `./node_modules/.bin/agent-browser`（不要全局），先读 `.agents/skills/agent-browser/SKILL.md`，场地见 `playground/README.zh.md`（只支持 web profile）。
 
 ## 不可协商
 
