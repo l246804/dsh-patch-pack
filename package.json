@@ -13,6 +13,7 @@
   },
   "devDependencies": {
     "@types/node": "catalog:",
+    "agent-browser": "0.45.1",
     "immer": "^10.1.1",
     "typescript": "catalog:",
     "vite-plus": "^1.11.1",
