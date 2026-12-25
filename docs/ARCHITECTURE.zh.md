@@ -46,10 +46,13 @@
 
 ```text
 .
+├── .agents/skills/agent-browser/
+├── .github/workflows/            # CI and Release workflows
 ├── README.md
 ├── AGENTS.md
 ├── docs/
 │   ├── ARCHITECTURE.md
+│   ├── RELEASING.md
 │   ├── adr/
 │   │   ├── 0001-install-file-replacement.md
 │   │   └── 0002-feature-edits-and-main-package.md
@@ -67,12 +70,17 @@
 │       ├── upstream.json
 │       ├── src/
 │       └── tests/
+├── playground/
+│   ├── README.md
+│   └── README.zh.md
 ├── tools/
 │   ├── file-patch.ts               # feature switch controller
 │   ├── verify-patches.ts           # baseline, range and conflict checks
 │   ├── client-bundle.ts
 │   ├── doctor.ts
-│   └── i18n.ts
+│   ├── i18n.ts
+│   ├── playground.ts
+│   └── release.ts
 ├── package.json
 ├── pnpm-workspace.yaml
 ├── pnpm-lock.yaml

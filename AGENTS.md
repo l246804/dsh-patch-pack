@@ -31,17 +31,21 @@ vp check
 vp fmt
 vp run -r test
 vp run -r build
-vp run ready
-vpx tools/doctor.ts
-vpx tools/file-patch.ts status
-vpx tools/file-patch.ts enable <feature-id>
-vpx tools/file-patch.ts disable <feature-id>
-vpx tools/verify-patches.ts
-vpx tools/playground.ts setup
-vpx tools/playground.ts start --port 0
-vpx tools/i18n.ts verify
-vpx tools/i18n.ts sync
-vpx tools/i18n.ts confirm
+vp run verify
+vp run doctor
+vp run verify:patches
+vp run i18n:verify
+vp run i18n:sync
+vp run i18n:confirm
+vp run patch:status
+vp run patch:enable -- <feature-id>
+vp run patch:disable -- <feature-id>
+vp run playground:setup
+vp run playground:start -- --port 0
+vp run playground:reset
+vp run release:check
+vp run release:plan
+vp run release:pack
 ```
 
 ## 提交前

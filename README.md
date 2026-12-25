@@ -46,6 +46,10 @@ See the [architecture guide](docs/ARCHITECTURE.md) for same-file rules and the f
 3. Click **Install patches** to confirm the DSH version and baseline hashes; all switches are off by default.
 4. Turn on the features you need; after a DSH restart they take effect. Turning one off recomputes from the baseline and restores the original file.
 
+### Start the playground manually
+
+`vp run playground:setup` creates the isolated `playground/.home`, installs `@dsh-patch-pack/main` and creates the playground profile from the shipped web template. Then run `vp run playground:start -- --port 0`; the terminal prints a URL with a token. Open it with agent-browser and follow the checklist in `playground/README.md`. The playground supports the web profile only and cannot verify Electron-dependent Desktop patches.
+
 ## Repository status
 
 The repository currently includes the `packages/dsh-patch-pack` main package and four feature patch packages: `@dsh-patch-pack/dsh-client-ui-chat`, `@dsh-patch-pack/dsh-client-ui-sidebar-files`, `@dsh-patch-pack/dsh-client-ui-workspace` and `@dsh-patch-pack/dsh-exec-host`.
@@ -56,39 +60,56 @@ The current DSH version is `0.4.0-alpha.1`. After a DSH upgrade, revalidate each
 
 Requires Node.js 24.22.3 and the global `vp` command (Vite+ CLI). The root `package.json` pins the runtime with `devEngines.runtime` and `vp` selects it automatically.
 
-| Command                                        | Purpose                                                   |
-| ---------------------------------------------- | --------------------------------------------------------- |
-| `vp install`                                   | Install workspace dependencies                            |
-| `vp check`                                     | Check format, lint and types                              |
-| `vp fmt`                                       | Auto-format                                               |
-| `vp run -r test`                               | Run all patch package tests                               |
-| `vp run -r build`                              | Build all patch packages to their `lib/`                  |
-| `vp run ready`                                 | Run `vp check`, tests and build in order                  |
-| `vpx tools/doctor.ts`                          | Print the local toolchain and DSH environment             |
-| `vpx tools/file-patch.ts status`               | Show the DSH version and feature switches                 |
-| `vpx tools/file-patch.ts enable <feature-id>`  | Turn on one feature and recompute files from the baseline |
-| `vpx tools/file-patch.ts disable <feature-id>` | Turn off one feature and return to the baseline           |
-| `vpx tools/verify-patches.ts`                  | Check baselines, ranges and conflicts                     |
-| `vpx tools/i18n.ts verify`                     | Verify localized docs, switchers, links and records       |
+| Command                                | Purpose                                                    |
+| -------------------------------------- | ---------------------------------------------------------- |
+| `vp install`                           | Install workspace dependencies                             |
+| `vp check`                             | Check format, lint and types                               |
+| `vp fmt`                               | Auto-format                                                |
+| `vp run -r test`                       | Run all patch package tests                                |
+| `vp run -r build`                      | Build all patch packages to their `lib/`                   |
+| `vp run ready`                         | Same as `vp run verify`                                    |
+| `vp run verify`                        | Run all checks, tests and builds in one command            |
+| `vp run doctor`                        | Print the local toolchain and DSH environment              |
+| `vp run verify:patches`                | Check baselines, ranges and conflicts                      |
+| `vp run i18n:verify`                   | Verify localized docs, switchers, links and records        |
+| `vp run i18n:sync`                     | Refresh language switchers                                 |
+| `vp run i18n:confirm`                  | Update translation records                                 |
+| `vp run patch:status`                  | Show the DSH version and feature switches                  |
+| `vp run patch:enable -- <feature-id>`  | Turn on one feature and recompute files from the baseline  |
+| `vp run patch:disable -- <feature-id>` | Turn off one feature and return to the baseline            |
+| `vp run playground:setup`              | Initialize the web playground and install the main package |
+| `vp run playground:start -- --port 0`  | Start the playground Web UI                                |
+| `vp run playground:reset`              | Clear the playground isolated DSH_HOME                     |
+| `vp run release:check`                 | Check publishable package metadata                         |
+| `vp run release:plan`                  | Print the packages to publish                              |
+| `vp run release:pack`                  | Build and pack tarballs to `dist/release/`                 |
 
 ## Directory layout
 
 ```text
 dsh-patch-pack/
+├── .agents/skills/agent-browser/
+├── .github/workflows/       # CI and Release workflows
 ├── docs/
 │   ├── ARCHITECTURE.md
+│   ├── RELEASING.md
 │   ├── adr/
 │   ├── agents/
 │   └── i18n/
 ├── packages/
 │   ├── dsh-patch-pack/        # main package: DSH plugin control plane
 │   └── <upstream>/            # feature patch data packages
+├── playground/
+│   ├── README.md
+│   └── README.zh.md
 ├── tools/
-│   ├── file-patch.ts
-│   ├── verify-patches.ts
 │   ├── client-bundle.ts
 │   ├── doctor.ts
-│   └── i18n.ts
+│   ├── file-patch.ts
+│   ├── i18n.ts
+│   ├── playground.ts
+│   ├── release.ts
+│   └── verify-patches.ts
 ├── AGENTS.md
 ├── pnpm-workspace.yaml
 ├── vite.config.ts
@@ -111,6 +132,7 @@ See the [architecture guide](docs/ARCHITECTURE.md) for the patch package layout 
 - [Architecture guide](docs/ARCHITECTURE.md)
 - [Domain reading guide](docs/agents/domain.md)
 - [Internationalization rules](docs/i18n/README.md)
+- [Releasing](docs/RELEASING.md)
 - [AGENTS.md](AGENTS.md)
 
 ## Disclaimer

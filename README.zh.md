@@ -46,6 +46,10 @@ DeepSeek Harness 的内置插件以 TypeScript 源码随包发布，社区可以
 3. 点击**安装补丁包**，确认 DSH 版本与基线哈希；默认所有开关关闭。
 4. 打开需要的功能，重启 DSH 后生效；关闭会从基线重算并恢复原文件。
 
+### 手动启动 playground
+
+`vp run playground:setup` 会创建隔离的 `playground/.home`，安装 `@dsh-patch-pack/main` 并用 `--from-default-profile web` 生成 playground profile。然后运行 `vp run playground:start -- --port 0`，终端会打印带 token 的 URL；用 agent-browser 打开并按 `playground/README.zh.md` 的检查单验证。playground 只支持 web profile，依赖 Electron 的 Desktop 专用补丁不能在这里验证。
+
 ## 仓库状态
 
 仓库当前包括 `packages/dsh-patch-pack` 主包，以及 `@dsh-patch-pack/dsh-client-ui-chat`、`@dsh-patch-pack/dsh-client-ui-sidebar-files`、`@dsh-patch-pack/dsh-client-ui-workspace`、`@dsh-patch-pack/dsh-exec-host` 四个功能补丁包。
@@ -56,39 +60,56 @@ DeepSeek Harness 的内置插件以 TypeScript 源码随包发布，社区可以
 
 需要 Node.js 24.22.3，以及全局 `vp` 命令（Vite+ CLI）。根 `package.json` 通过 `devEngines.runtime` 固定该运行时，`vp` 会自动选择它。
 
-| 命令                                           | 作用                                       |
-| ---------------------------------------------- | ------------------------------------------ |
-| `vp install`                                   | 安装 workspace 依赖                        |
-| `vp check`                                     | 检查格式、lint 与类型                      |
-| `vp fmt`                                       | 自动格式化                                 |
-| `vp run -r test`                               | 运行所有补丁包的测试                       |
-| `vp run -r build`                              | 构建所有补丁包到各自的 `lib/`              |
-| `vp run ready`                                 | 依次执行 `vp check`、测试和构建            |
-| `vpx tools/doctor.ts`                          | 打印本地工具链与当前 DSH 环境              |
-| `vpx tools/file-patch.ts status`               | 查看 DSH 版本与功能开关                    |
-| `vpx tools/file-patch.ts enable <feature-id>`  | 打开一个功能并从基线重算文件               |
-| `vpx tools/file-patch.ts disable <feature-id>` | 关闭一个功能并回到基线                     |
-| `vpx tools/verify-patches.ts`                  | 校验基线、区间与冲突                       |
-| `vpx tools/i18n.ts verify`                     | 校验多语言文档、语言切换块、链接与翻译记录 |
+| 命令                                   | 作用                                       |
+| -------------------------------------- | ------------------------------------------ |
+| `vp install`                           | 安装 workspace 依赖                        |
+| `vp check`                             | 检查格式、lint 与类型                      |
+| `vp fmt`                               | 自动格式化                                 |
+| `vp run -r test`                       | 运行所有补丁包的测试                       |
+| `vp run -r build`                      | 构建所有补丁包到各自的 `lib/`              |
+| `vp run ready`                         | 同 `vp run verify`                         |
+| `vp run verify`                        | 一次跑完全部检查、测试和构建               |
+| `vp run doctor`                        | 打印本地工具链与当前 DSH 环境              |
+| `vp run verify:patches`                | 校验基线、区间与冲突                       |
+| `vp run i18n:verify`                   | 校验多语言文档、语言切换块、链接与翻译记录 |
+| `vp run i18n:sync`                     | 刷新语言切换块                             |
+| `vp run i18n:confirm`                  | 更新翻译记录                               |
+| `vp run patch:status`                  | 查看 DSH 版本与功能开关                    |
+| `vp run patch:enable -- <feature-id>`  | 打开一个功能并从基线重算文件               |
+| `vp run patch:disable -- <feature-id>` | 关闭一个功能并回到基线                     |
+| `vp run playground:setup`              | 初始化 web playground 并安装主包           |
+| `vp run playground:start -- --port 0`  | 启动 playground Web 界面                   |
+| `vp run playground:reset`              | 清空 playground 的隔离 DSH_HOME            |
+| `vp run release:check`                 | 检查可发布包的元数据                       |
+| `vp run release:plan`                  | 打印待发版包清单                           |
+| `vp run release:pack`                  | 构建并打包 tarball 到 `dist/release/`      |
 
 ## 目录结构
 
 ```text
 dsh-patch-pack/
+├── .agents/skills/agent-browser/
+├── .github/workflows/       # CI and Release workflows
 ├── docs/
 │   ├── ARCHITECTURE.md
+│   ├── RELEASING.md
 │   ├── adr/
 │   ├── agents/
 │   └── i18n/
 ├── packages/
 │   ├── dsh-patch-pack/        # main package: DSH plugin control plane
 │   └── <upstream>/            # feature patch data packages
+├── playground/
+│   ├── README.md
+│   └── README.zh.md
 ├── tools/
-│   ├── file-patch.ts
-│   ├── verify-patches.ts
 │   ├── client-bundle.ts
 │   ├── doctor.ts
-│   └── i18n.ts
+│   ├── file-patch.ts
+│   ├── i18n.ts
+│   ├── playground.ts
+│   ├── release.ts
+│   └── verify-patches.ts
 ├── AGENTS.md
 ├── pnpm-workspace.yaml
 ├── vite.config.ts
@@ -111,6 +132,7 @@ dsh-patch-pack/
 - [架构规范](docs/ARCHITECTURE.zh.md)
 - [领域文档阅读指南](docs/agents/domain.zh.md)
 - [国际化规范](docs/i18n/README.zh.md)
+- [发版流程](docs/RELEASING.zh.md)
 - [AGENTS.md](AGENTS.md)
 
 ## 免责声明
