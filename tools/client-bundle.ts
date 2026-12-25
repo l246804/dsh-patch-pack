@@ -1,12 +1,10 @@
 /**
- * Shared build adapter for DSH client plugin bundles.
+ * Shared build adapter for DSH client module bundles.
  *
  * Wraps a CJS browser bundle into the `window.__ModuleLoader__.load({ id, factory, meta })`
  * registration the DSH Client module system expects, and moves the emitted CSS into the
  * deferred stylesheet metadata factory so the renderer installs it with the plugin.
  */
-import { readFileSync } from 'node:fs'
-
 /** Placeholder replaced in the emitted chunk by the generated stylesheet metadata. */
 const META_PLACEHOLDER = '__DSH_CLIENT_STYLESHEETS__'
 
@@ -14,9 +12,16 @@ const META_PLACEHOLDER = '__DSH_CLIENT_STYLESHEETS__'
 export const DSH_CLIENT_BASELINE_EXTERNALS = [
   'react',
   'react/jsx-runtime',
+  'react-dom',
+  'react-dom/client',
   '@deepseek-ai/cordis',
+  'zod',
+  '@tanstack/react-virtual',
   '@deepseek-ai/dsh-client-store',
+  '@deepseek-ai/dsh-client-ui-slots',
+  '@deepseek-ai/dsh-client-ui-primitives',
   '@deepseek-ai/dsh-client-ui-primitives/client',
+  '@deepseek-ai/dsh-client-ui-dockkit',
 ] as const
 
 interface BundleChunk {
@@ -37,19 +42,6 @@ export interface DshClientBundleOptions {
   readonly id: string
   /** Package-relative stylesheet key used in the deferred metadata factory. */
   readonly stylesheetPath?: string
-}
-
-/**
- * Read the package name from its manifest.
- * @param manifestUrl - `new URL('./package.json', import.meta.url)` of the package config.
- * @returns the package name stamped into the client module registration.
- */
-export function packageNameOf(manifestUrl: URL): string {
-  const manifest = JSON.parse(readFileSync(manifestUrl, 'utf8')) as { name?: unknown }
-  if (typeof manifest.name !== 'string' || manifest.name === '') {
-    throw new Error(`${manifestUrl.pathname}: package.json has no name`)
-  }
-  return manifest.name
 }
 
 /**

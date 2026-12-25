@@ -58,6 +58,10 @@ const rootManifest = manifestAt(join(root, 'package.json'))
 const requiredFiles = ['package.json', 'pnpm-workspace.yaml', 'vite.config.ts', 'tsconfig.json']
 const missingFiles = requiredFiles.filter((file) => !existsSync(join(root, file)))
 const packages = listPatchPackages()
+const missingPatchManifests = listPatchPackages()
+  .filter((pkg) => pkg.name !== '@dsh-patch-pack/main')
+  .map((pkg) => pkg.name?.replace('@dsh-patch-pack/', '') ?? '')
+  .filter((name) => !existsSync(join(root, 'packages', name, 'patch.json')))
 const dsh = findDshInstall()
 const profile = process.env.DSH_PROFILE
 
@@ -69,6 +73,9 @@ console.log(`  packages    ${packages.length}`)
 for (const pkg of packages) {
   console.log(`    - ${pkg.name ?? '(unnamed)'}@${pkg.version ?? '0.0.0'}`)
 }
+console.log(
+  `  patch.json  ${missingPatchManifests.length === 0 ? 'ok' : `missing for ${missingPatchManifests.join(', ')}`}`,
+)
 
 if (dsh === undefined) {
   console.log('  dsh         DSH_INSTALL_DIR is not set; run inside a DSH session to inspect the installation')
@@ -78,4 +85,4 @@ if (dsh === undefined) {
   console.log(`              ${dsh.dir}`)
 }
 
-if (missingFiles.length > 0) process.exitCode = 1
+if (missingFiles.length > 0 || missingPatchManifests.length > 0) process.exitCode = 1
