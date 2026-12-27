@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "DSH Patch Pack",
+    "description": "Shows the patch list in the plugin page settings. Install a patch to fix a DeepSeek Harness built-in plugin file, or restore it to the original baseline."
+  }
+}

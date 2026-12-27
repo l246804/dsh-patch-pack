@@ -3,7 +3,10 @@
   "features": [
     {
       "id": "dsh-client-ui-workspace",
-      "title": "Workspace menu Move to top",
+      "title": {
+        "en": "Workspace menu Move to top",
+        "zh": "工作区菜单移至顶部"
+      },
       "conflictsWith": [],
       "edits": [
         {
@@ -25,7 +28,10 @@
           "sha256": "8740992c7fe811db1350efe1bdc7c1f56b8a66cd8d601c1f762737a821de2a76"
         }
       ],
-      "description": "Adds a Move to top action to the Workspace menu."
+      "description": {
+        "en": "Adds a Move to top action to the Workspace menu.",
+        "zh": "为工作区菜单增加移至顶部操作。"
+      }
     }
   ]
 }

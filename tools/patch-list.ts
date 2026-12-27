@@ -8,7 +8,7 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import type { PatchListEntry, PatchManifest } from '../packages/dsh-patch-pack/src/patch-types.ts'
+import type { LocalizedText, PatchListEntry, PatchManifest } from '../packages/dsh-patch-pack/src/patch-types.ts'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 export const PATCH_LIST_PATH = 'packages/dsh-patch-pack/src/patch-list.generated.ts'
@@ -52,7 +52,7 @@ export function buildPatchList(root = ROOT): PatchListEntry[] {
         packageName: pkg.name,
         dsh: pkg.manifest.dsh,
         title: feature.title,
-        description: feature.description ?? '',
+        description: feature.description,
         targets: [...new Set(feature.edits.map((edit) => edit.package))].sort(),
         conflictsWith: feature.conflictsWith ?? [],
         edits: feature.edits,
@@ -64,6 +64,12 @@ export function buildPatchList(root = ROOT): PatchListEntry[] {
 
 function stringLiteral(value: string): string {
   return `'${value.replaceAll('\\', '\\\\').replaceAll("'", "\\'")}'`
+}
+
+function localizedLiteral(value: LocalizedText): string {
+  if (typeof value === 'string') return stringLiteral(value)
+  const entries = Object.entries(value).map(([locale, text]) => `${locale}: ${stringLiteral(text)}`)
+  return `{ ${entries.join(', ')} }`
 }
 
 /** Render the generated TypeScript module the main package imports. */
@@ -79,8 +85,8 @@ export function renderPatchList(entries: PatchListEntry[]): string {
     lines.push(`    id: ${stringLiteral(entry.id)},`)
     lines.push(`    packageName: ${stringLiteral(entry.packageName)},`)
     lines.push(`    dsh: ${stringLiteral(entry.dsh)},`)
-    lines.push(`    title: ${stringLiteral(entry.title)},`)
-    lines.push(`    description: ${stringLiteral(entry.description)},`)
+    lines.push(`    title: ${localizedLiteral(entry.title)},`)
+    lines.push(`    description: ${localizedLiteral(entry.description)},`)
     lines.push(`    targets: [${entry.targets.map(stringLiteral).join(', ')}],`)
     lines.push(`    conflictsWith: [${entry.conflictsWith.map(stringLiteral).join(', ')}],`)
     lines.push('    edits: [')

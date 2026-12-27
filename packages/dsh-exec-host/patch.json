@@ -3,7 +3,10 @@
   "features": [
     {
       "id": "dsh-exec-host",
-      "title": "Execution host SSH compatibility",
+      "title": {
+        "en": "Execution host SSH compatibility",
+        "zh": "执行主机 SSH 兼容性"
+      },
       "conflictsWith": [],
       "edits": [
         {
@@ -88,7 +91,10 @@
           "sha256": "319efd9681ff517268707888f0d8eebc55e33d7bbe36afcc0533a64fc9589458"
         }
       ],
-      "description": "Replaces the V8 wire serialization on execution hosts with a portable binary codec."
+      "description": {
+        "en": "Replaces the V8 wire serialization on execution hosts with a portable binary codec.",
+        "zh": "用可移植二进制编解码替换执行主机上的 V8 线协议序列化。"
+      }
     }
   ]
 }

@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "DSH 补丁包",
+    "description": "在插件页设置里展示补丁列表。安装补丁来修复 DeepSeek Harness 内置插件文件，或还原到原始基线。"
+  }
+}

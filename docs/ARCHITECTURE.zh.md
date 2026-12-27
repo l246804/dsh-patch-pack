@@ -39,10 +39,12 @@ export interface PatchEdit {
   sha256: string
 }
 
+export type LocalizedText = string | { en: string; [locale: string]: string }
+
 export interface PatchFeature {
   id: string
-  title: string
-  description: string
+  title: LocalizedText
+  description: LocalizedText
   conflictsWith?: string[]
   edits: PatchEdit[]
 }
@@ -77,7 +79,7 @@ export interface PatchManifest {
 
 ## 6. 主包插件页
 
-主包暴露三个路由：`GET /api/dsh-patch-pack/state` 返回补丁列表与安装状态，`POST /api/dsh-patch-pack/install?id=<id>` 和 `POST /api/dsh-patch-pack/restore?id=<id>` 修改一个补丁。客户端面板列出每个补丁的标题、描述、安装状态，以及 **安装** 或 **还原** 按钮。因为 Node 已缓存旧模块，页面在修改后提示用户重启 DSH。
+主包暴露三个路由：`GET /api/dsh-patch-pack/state` 返回补丁列表与安装状态，`POST /api/dsh-patch-pack/install?id=<id>` 和 `POST /api/dsh-patch-pack/restore?id=<id>` 修改一个补丁。客户端面板列出每个补丁的标题、描述、安装状态，以及 **安装** 或 **还原** 按钮。因为 Node 已缓存旧模块，页面在修改后提示用户重启 DSH。客户端文案使用 `packages/dsh-patch-pack/src/client/locales.ts` 的语言字典，插件标题和描述使用 `packages/dsh-patch-pack/locale/<code>.json`。
 
 ## 7. 构建与验证
 

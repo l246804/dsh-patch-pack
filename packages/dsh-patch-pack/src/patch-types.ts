@@ -17,10 +17,12 @@ export interface PatchEdit {
 }
 
 /** One named patch and the edits it contributes. */
+export type LocalizedText = string | { en: string; [locale: string]: string }
+
 export interface PatchFeature {
   id: string
-  title: string
-  description: string
+  title: LocalizedText
+  description: LocalizedText
   conflictsWith?: string[]
   edits: PatchEdit[]
 }
@@ -36,8 +38,8 @@ export interface PatchListEntry {
   id: string
   packageName: string
   dsh: string
-  title: string
-  description: string
+  title: LocalizedText
+  description: LocalizedText
   targets: readonly string[]
   conflictsWith: readonly string[]
   edits: readonly PatchEdit[]

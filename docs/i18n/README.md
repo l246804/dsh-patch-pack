@@ -70,6 +70,10 @@ Do not edit the block by hand. Run `vpx tools/i18n.ts sync` after changing the l
 
 The verifier checks locale completeness, switcher content, structural parity, localized links, and translation records. A passing verifier confirms consistency at the recorded contents. It cannot judge translation quality, which still needs review.
 
+## Client UI copy
+
+Client UI strings stay in `packages/dsh-patch-pack/src/client/locales.ts` and register through the DSH client locale service. Add the same keys to every dictionary. The plugin title and description for the Plugins page live in `packages/dsh-patch-pack/locale/<code>.json` under `meta`.
+
 ## Excluded files
 
 - `AGENTS.md` is a single-language instruction file for coding agents. It does not participate in document localization.

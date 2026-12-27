@@ -39,10 +39,12 @@ export interface PatchEdit {
   sha256: string
 }
 
+export type LocalizedText = string | { en: string; [locale: string]: string }
+
 export interface PatchFeature {
   id: string
-  title: string
-  description: string
+  title: LocalizedText
+  description: LocalizedText
   conflictsWith?: string[]
   edits: PatchEdit[]
 }
@@ -77,7 +79,7 @@ The main package `build` script runs the generator before the package build, and
 
 ## 6. Main package plugin page
 
-The main package exposes three routes: `GET /api/dsh-patch-pack/state` returns the patch list and install state, and `POST /api/dsh-patch-pack/install?id=<id>` and `POST /api/dsh-patch-pack/restore?id=<id>` change one patch. The client panel lists every patch with its title, description, install state, and an **Install** or **Restore** button. The page tells the user to restart DSH after a change because Node has already cached the old module.
+The main package exposes three routes: `GET /api/dsh-patch-pack/state` returns the patch list and install state, and `POST /api/dsh-patch-pack/install?id=<id>` and `POST /api/dsh-patch-pack/restore?id=<id>` change one patch. The client panel lists every patch with its title, description, install state, and an **Install** or **Restore** button. The page tells the user to restart DSH after a change because Node has already cached the old module. Client strings use the locale dictionaries in `packages/dsh-patch-pack/src/client/locales.ts`, and the plugin title and description use `packages/dsh-patch-pack/locale/<code>.json`.
 
 ## 7. Build and verification
 

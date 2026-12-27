@@ -1,0 +1,29 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { describe, expect, it } from 'vite-plus/test'
+import { dictionaries } from '../src/client/locales.ts'
+
+describe('client locale dictionaries', () => {
+  it('keeps the same non-empty keys for every configured locale', () => {
+    const en = Object.keys(dictionaries.en).sort()
+    const zh = Object.keys(dictionaries.zh).sort()
+    expect(zh).toEqual(en)
+    for (const dictionary of Object.values(dictionaries)) {
+      for (const value of Object.values(dictionary)) expect(value.length).toBeGreaterThan(0)
+    }
+  })
+
+  it('keeps the plugin page metadata localized in every locale file', () => {
+    const read = (locale: string) =>
+      JSON.parse(readFileSync(join(import.meta.dirname, `../locale/${locale}.json`), 'utf8')) as {
+        meta: { title: string; description: string }
+      }
+    const en = read('en')
+    const zh = read('zh')
+    expect(Object.keys(en.meta).sort()).toEqual(Object.keys(zh.meta).sort())
+    expect(en.meta.title.length).toBeGreaterThan(0)
+    expect(zh.meta.title.length).toBeGreaterThan(0)
+    expect(en.meta.description.length).toBeGreaterThan(0)
+    expect(zh.meta.description.length).toBeGreaterThan(0)
+  })
+})

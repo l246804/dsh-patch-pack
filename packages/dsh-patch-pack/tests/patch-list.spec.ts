@@ -3,6 +3,11 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vite-plus/test'
 import { buildPatchList, generate } from '../../../tools/patch-list.ts'
 import { PATCH_LIST } from '../src/patch-list.generated.ts'
+import type { LocalizedText } from '../src/patch-types.ts'
+
+function textLength(value: LocalizedText): number {
+  return typeof value === 'string' ? value.length : Object.values(value).join('').length
+}
 
 describe('generated patch list', () => {
   it('covers every patch manifest in one list', () => {
@@ -14,8 +19,10 @@ describe('generated patch list', () => {
       'dsh-exec-host',
     ])
     for (const entry of entries) {
-      expect(entry.title.length).toBeGreaterThan(0)
-      expect(entry.description.length).toBeGreaterThan(0)
+      expect(textLength(entry.title)).toBeGreaterThan(0)
+      expect(textLength(entry.description)).toBeGreaterThan(0)
+      expect(typeof entry.title === 'string' ? '' : Object.keys(entry.title)).toEqual(['en', 'zh'])
+      expect(typeof entry.description === 'string' ? '' : Object.keys(entry.description)).toEqual(['en', 'zh'])
       expect(entry.targets.length).toBeGreaterThan(0)
       expect(entry.edits.length).toBeGreaterThan(0)
     }

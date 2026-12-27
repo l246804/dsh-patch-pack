@@ -10,3 +10,8 @@ ts	phase	decision	why	evidence	result
 2026-12-27T05:55:59Z	verify	在临时 DSH 安装目录用真实 dsh-client-ui-chat lib/index.js 做 install→restore 往返	复核指出只有合成 fixture，补一次真实官方文件往返	.tmp-roundtrip.ts 输出 ROUNDTRIP OK dsh-client-ui-chat lib/index.js 3704 bytes	pass
 2026-12-27T05:55:59Z	verify	记录 DSH 0.4.0-alpha.2 与 manifest 0.4.0-alpha.1 的版本差：verify-patches 跳过基线检查，安装会在版本门禁失败	trail reviewer 指出这是当前环境最重风险，不隐藏	.verify.log:50	open risk
 2026-12-27T05:55:59Z	review	收到 trail-reviewer 7 条 flag 并补记版本差、基线跳过与真实往返的证据	复核意见需要可追溯，不删原行只追加更正行	decisions.tsv	addressed in later rows
+2026-12-27T06:05:12Z	start	响应用户的国际化反馈，补齐 dsh-patch-pack 的客户端文案与插件元数据本地化	用户指出 dsh-patch-pack 国际化没做好；上一段记录 ts 2026-12-27T05:49:18Z 至 05:55:59Z 属上一轮	session-0e2d49ec-008f-482d-ac31-70921547d319	开始
+2026-12-27T06:05:12Z	i18n	主包客户端文案迁到 src/client/locales.ts，经 ctx.locale.register 注册并用 bind 的 t 渲染	界面文案不能硬编码中文，DSH 客户端语言服务提供当前语言	packages/dsh-patch-pack/src/client/locales.ts; src/client/index.tsx	en/zh 字典同键测试通过
+2026-12-27T06:05:12Z	i18n	补回 packages/dsh-patch-pack/locale/en.json 和 zh.json 的插件页 meta 标题描述并在 package.json 导出 locale	Plugins 页在未激活时也读 locale JSON 的 meta	packages/dsh-patch-pack/locale/*.json; package.json exports	meta 本地化测试通过
+2026-12-27T06:05:12Z	i18n	补丁列表的 title 和 description 改为 LocalizedText，四份 patch.json 补 zh 文案	补丁列表在中文界面显示英文标题也是国际化缺口	packages/*/patch.json; src/patch-types.ts	生成器同步更新
+2026-12-27T06:05:12Z	verify	重跑 vp run verify	改完 i18n 必须确认全量检查和测试	.verify.log	16/16 successful; 11 tests in main package

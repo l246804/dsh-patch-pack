@@ -4,13 +4,13 @@ import { createRequire } from 'node:module'
 import { homedir } from 'node:os'
 import { dirname, join, resolve, sep } from 'node:path'
 import { PATCH_LIST } from './patch-list.generated.ts'
-import type { PatchEdit, PatchListEntry, PatchState } from './patch-types.ts'
+import type { LocalizedText, PatchEdit, PatchListEntry, PatchState } from './patch-types.ts'
 
 /** One row of the plugin page patch list. */
 export interface PatchStatus {
   id: string
-  title: string
-  description: string
+  title: LocalizedText
+  description: LocalizedText
   dsh: string
   targets: readonly string[]
   installed: boolean

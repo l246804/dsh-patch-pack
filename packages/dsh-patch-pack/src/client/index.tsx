@@ -1,6 +1,8 @@
 import { Button } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { useEffect, useState } from 'react'
 import css from './patch-panel.module.css'
+import { dictionaries } from './locales.ts'
+import type { LocalizedText } from '../patch-types.ts'
 
 interface PatchStatus {
   id: string
@@ -16,6 +18,20 @@ interface SlotsService {
   register(options: { name: string; key: string }, component: (props: { view?: string }) => unknown): void
 }
 
+interface LocaleService {
+  register(namespace: string, locale: string, dictionary: Record<string, string>): () => void
+  bind(namespace: string): (key: string, params?: Record<string, unknown>) => string
+  resolveText(text: LocalizedText): string
+}
+
+interface ClientContext {
+  slots: SlotsService
+  locale: LocaleService
+  effect(callback: () => (() => void) | void, label?: string): void
+}
+
+type Translate = (key: string, params?: Record<string, unknown>) => string
+
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
   const response = await fetch(url, { credentials: 'same-origin', ...init })
   const text = await response.text()
@@ -23,7 +39,15 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
   return JSON.parse(text) as T
 }
 
-function PatchListPanel({ view }: { view?: string }) {
+function PatchListPanel({
+  view,
+  t,
+  localize,
+}: {
+  view?: string
+  t: Translate
+  localize: (text: LocalizedText) => string
+}) {
   const [patches, setPatches] = useState<PatchStatus[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [status, setStatus] = useState<string | null>(null)
@@ -44,9 +68,7 @@ function PatchListPanel({ view }: { view?: string }) {
       setPatches(
         await request<PatchStatus[]>(`/api/dsh-patch-pack/${action}?id=${encodeURIComponent(id)}`, { method: 'POST' }),
       )
-      setStatus(
-        action === 'install' ? `已安装「${title}」，重启 DSH 后生效。` : `已还原「${title}」，官方文件回到原始基线。`,
-      )
+      setStatus(t(action === 'install' ? 'installedStatus' : 'restoredStatus', { title }))
       setError(null)
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : String(cause))
@@ -63,11 +85,9 @@ function PatchListPanel({ view }: { view?: string }) {
   return (
     <section className={css.root} aria-label="DSH Patch Pack">
       <div className={css.header}>
-        <h3 className={css.title}>DSH Patch Pack 补丁列表</h3>
+        <h3 className={css.title}>{t('title')}</h3>
       </div>
-      <p className={css.description}>
-        每个补丁可以独立安装和还原。安装后重启 DSH 生效，还原会把官方文件恢复到原始基线。
-      </p>
+      <p className={css.description}>{t('intro')}</p>
       {status === null ? null : (
         <p className={css.status} role="status">
           {status}
@@ -75,19 +95,19 @@ function PatchListPanel({ view }: { view?: string }) {
       )}
       {error === null ? null : (
         <p className={css.status} role="alert">
-          <span className={css.failure}>操作失败: {error}</span>
+          <span className={css.failure}>{t('failed', { error })}</span>
         </p>
       )}
       {patches === null ? (
-        <p className={css.status}>正在读取补丁列表…</p>
+        <p className={css.status}>{t('loading')}</p>
       ) : (
         <ul className={css.list}>
           {patches.map((patch) => (
             <li className={css.item} key={patch.id}>
               <div className={css.body}>
-                <span className={css.name}>{patch.title}</span>
-                <span className={css.description}>{patch.description}</span>
-                <span className={css.state}>{patch.installed ? '已安装' : '未安装'}</span>
+                <span className={css.name}>{localize(patch.title)}</span>
+                <span className={css.description}>{localize(patch.description)}</span>
+                <span className={css.state}>{patch.installed ? t('installed') : t('notInstalled')}</span>
               </div>
               <Button
                 variant={patch.installed ? 'outline' : 'primary'}
@@ -95,7 +115,7 @@ function PatchListPanel({ view }: { view?: string }) {
                 disabled={busy !== null}
                 onClick={() => void act(patch.id, patch.installed ? 'restore' : 'install', patch.title)}
               >
-                {patch.installed ? '还原' : '安装'}
+                {patch.installed ? t('restore') : t('install')}
               </Button>
             </li>
           ))}
@@ -106,11 +126,17 @@ function PatchListPanel({ view }: { view?: string }) {
 }
 
 export const name = 'dsh-patch-pack-client'
-export const inject = ['slots']
+export const inject = ['slots', 'locale']
 
 export function apply(ctx: unknown): void {
-  const slots = (ctx as { slots: SlotsService }).slots
-  slots.inject('plugins.bundle.config', () =>
-    slots.register({ name: 'plugins.bundle.config', key: 'dsh-patch-pack' }, PatchListPanel),
+  const client = ctx as ClientContext
+  client.effect(() => client.locale.register('dsh-patch-pack', 'en', dictionaries.en), 'dsh-patch-pack: en labels')
+  client.effect(() => client.locale.register('dsh-patch-pack', 'zh', dictionaries.zh), 'dsh-patch-pack: zh labels')
+  const t = client.locale.bind('dsh-patch-pack')
+  const localize = (text: LocalizedText): string => client.locale.resolveText(text)
+  client.slots.inject('plugins.bundle.config', () =>
+    client.slots.register({ name: 'plugins.bundle.config', key: 'dsh-patch-pack' }, (props) => (
+      <PatchListPanel {...props} t={t} localize={localize} />
+    )),
   )
 }

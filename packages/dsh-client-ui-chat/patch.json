@@ -3,7 +3,10 @@
   "features": [
     {
       "id": "dsh-client-ui-chat",
-      "title": "File link quote selection",
+      "title": {
+        "en": "File link quote selection",
+        "zh": "文件链接引用选择"
+      },
       "conflictsWith": [],
       "edits": [
         {
@@ -25,7 +28,10 @@
           "sha256": "2c74f397975ca74878f055dfc37c8c6b499ee860f0cd7ed0b6e25cee3aea540e"
         }
       ],
-      "description": "Lets a text selection that starts in a Markdown file link quote the whole line."
+      "description": {
+        "en": "Lets a text selection that starts in a Markdown file link quote the whole line.",
+        "zh": "让从 Markdown 文件链接开始的选区也能引用整行文字。"
+      }
     }
   ]
 }
