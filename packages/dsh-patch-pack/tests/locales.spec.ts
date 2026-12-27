@@ -13,6 +13,11 @@ describe('client locale dictionaries', () => {
     }
   })
 
+  it('fills the localized title placeholder in status messages', () => {
+    expect(dictionaries.en.installedStatus.replace('{title}', 'Demo')).toBe('Installed "Demo". Restart DSH to apply.')
+    expect(dictionaries.zh.restoredStatus.replace('{title}', '演示')).toBe('已还原「演示」，官方文件回到原始基线。')
+  })
+
   it('keeps the plugin page metadata localized in every locale file', () => {
     const read = (locale: string) =>
       JSON.parse(readFileSync(join(import.meta.dirname, `../locale/${locale}.json`), 'utf8')) as {

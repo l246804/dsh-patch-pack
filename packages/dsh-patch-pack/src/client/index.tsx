@@ -6,8 +6,8 @@ import type { LocalizedText } from '../patch-types.ts'
 
 interface PatchStatus {
   id: string
-  title: string
-  description: string
+  title: LocalizedText
+  description: LocalizedText
   dsh: string
   targets: readonly string[]
   installed: boolean
@@ -113,7 +113,7 @@ function PatchListPanel({
                 variant={patch.installed ? 'outline' : 'primary'}
                 size="sm"
                 disabled={busy !== null}
-                onClick={() => void act(patch.id, patch.installed ? 'restore' : 'install', patch.title)}
+                onClick={() => void act(patch.id, patch.installed ? 'restore' : 'install', localize(patch.title))}
               >
                 {patch.installed ? t('restore') : t('install')}
               </Button>
