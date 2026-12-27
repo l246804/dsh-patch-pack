@@ -1,9 +1,12 @@
 // @vitest-environment jsdom
 import { cleanup, render } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
-import { MarkdownDelegateProvider } from '@deepseek-ai/dsh-client-ui-primitives/src/client/markdown/MarkdownDelegate.tsx'
+import {
+  MarkdownDelegateProvider,
+  type MarkdownDelegateProviderProps,
+} from '@deepseek-ai/dsh-client-ui-primitives/src/client/markdown/MarkdownDelegate.tsx'
 import { MarkdownText } from '@deepseek-ai/dsh-client-ui-primitives/src/client/markdown/MarkdownText.tsx'
-import { readTextSelection, selectedText } from '../src/client/chat/text-selection.ts'
+import { readTextSelection, selectedText, type ReadMarkdown } from '../src/client/chat/text-selection.ts'
 import {
   TEXT_INTERACTION_CONTENT_ATTRIBUTE,
   withTextInteractionContent,
@@ -13,6 +16,8 @@ const labels = {
   code: { copyLabel: 'Copy', copiedLabel: 'Copied' },
   footnotes: 'Footnotes',
 }
+const selectionRef: NonNullable<MarkdownDelegateProviderProps['selectionRef']> = { current: null }
+const readMarkdown: ReadMarkdown = (source, range) => selectionRef.current!.readText(source, range)
 
 afterEach(cleanup)
 
@@ -31,6 +36,7 @@ describe('file link text selection', () => {
           <MarkdownDelegateProvider
             openFile={() => {}}
             getTriggerProps={(target) => withTextInteractionContent(target, { tabIndex: 0 })}
+            selectionRef={selectionRef}
           >
             <MarkdownText
               text={'[verify/verify.mjs](dsh-plugin-sidebar-tweaks/verify/verify.mjs) 62/62 通过'}
@@ -54,8 +60,10 @@ describe('file link text selection', () => {
     selection.removeAllRanges()
     selection.addRange(range)
 
-    const selected = readTextSelection(view.container, selection)
+    const selected = readTextSelection(view.container, selection, readMarkdown)
     expect(selected).not.toBeNull()
-    expect(selectedText(selected!)).toBe('verify/verify.mjs 62/62 通过')
+    expect(selectedText(selected!, readMarkdown)).toBe(
+      '[verify/verify.mjs](dsh-plugin-sidebar-tweaks/verify/verify.mjs) 62/62 通过',
+    )
   })
 })

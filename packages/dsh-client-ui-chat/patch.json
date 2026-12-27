@@ -1,5 +1,5 @@
 {
-  "dsh": "0.4.0-alpha.1",
+  "dsh": "0.4.0-rc.1",
   "features": [
     {
       "id": "dsh-client-ui-chat",
@@ -21,11 +21,11 @@
         {
           "package": "@deepseek-ai/dsh-client-ui-chat",
           "path": "lib/client.js",
-          "beforeSha256": "e60b18e60ff588cc374791e76ee329b238c4450b43a3af5adf6bf211eac410d5",
+          "beforeSha256": "06e144a1cec8444a52e6ecf34089c5d969e9e89e19f75074c6129c7ef31026ef",
           "start": 0,
-          "end": 522252,
+          "end": 540465,
           "artifact": "lib/client.js",
-          "sha256": "2c74f397975ca74878f055dfc37c8c6b499ee860f0cd7ed0b6e25cee3aea540e"
+          "sha256": "9a7e864a34610c9f40abd4d15ba985e182aee4d7078116fb59f0318ac3fd0385"
         }
       ],
       "description": {

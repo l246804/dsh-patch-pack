@@ -52,7 +52,7 @@ The patch list is generated from the patch packages when the main package builds
 
 ## Repository status
 
-The current DeepSeek Harness version is `0.4.0-alpha.1`. The list contains four patches.
+The current DeepSeek Harness version is `0.4.0-rc.1`. The list contains four patches.
 
 ## Documentation
 
@@ -63,7 +63,7 @@ The current DeepSeek Harness version is `0.4.0-alpha.1`. The list contains four 
 
 ## Disclaimer
 
-`dsh-patch-pack` is a community project and is not affiliated with DeepSeek. The patches are based on the internal plugin source and interfaces of DSH `0.4.0-alpha.1`; later DSH versions may change these interfaces. Before upgrading DSH, check the compatibility range of the patch package and verify in a test installation before using it in daily work.
+`dsh-patch-pack` is a community project and is not affiliated with DeepSeek. The patches are based on the internal plugin source and interfaces of DSH `0.4.0-rc.1`; later DSH versions may change these interfaces. Before upgrading DSH, check the compatibility range of the patch package and verify in a test installation before using it in daily work.
 
 ## License
 

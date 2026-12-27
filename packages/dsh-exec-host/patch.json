@@ -1,5 +1,5 @@
 {
-  "dsh": "0.4.0-alpha.1",
+  "dsh": "0.4.0-rc.1",
   "features": [
     {
       "id": "dsh-exec-host",
@@ -21,11 +21,11 @@
         {
           "package": "@deepseek-ai/dsh-exec-host",
           "path": "lib/daemon.js",
-          "beforeSha256": "9bde92a62d040f1da6385744a2eafb0b8ee06770274cbe4f11f2133d057e7795",
+          "beforeSha256": "97ed4aec044a7ea4f191676445762bf76ee0df80a0cd0885a17efb0268a7a1d2",
           "start": 0,
-          "end": 334421,
+          "end": 335700,
           "artifact": "lib/daemon.js",
-          "sha256": "8f63da8e0148d98a181ed85057133b117bf69b7b49381d77b5c63037a9c03bfc"
+          "sha256": "7be34da379c2238a5304815bddb6973602a9edf7427636a68437a1089039ee55"
         },
         {
           "package": "@deepseek-ai/dsh-exec-host",

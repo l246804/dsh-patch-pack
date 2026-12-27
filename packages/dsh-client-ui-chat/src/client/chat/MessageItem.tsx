@@ -246,7 +246,6 @@ function UserStyleBubble({
   actions,
   pending = false,
   echo = false,
-  batchStart = false,
   referenceLabels,
   skillNames,
   previewAttachments,
@@ -265,8 +264,6 @@ function UserStyleBubble({
   pending?: boolean
   /** Whether this is a local submission echo (invisible marker; the echo renders exactly like its durable replacement). */
   echo?: boolean
-  /** Whether this admitted steering row starts its claim's batch and keeps the Turn tail slot above it. */
-  batchStart?: boolean
   /** Exact session mention labels associated by the adjacent recall node. */
   referenceLabels?: readonly string[]
   /** Skill names the step's `skill-invocation` injections loaded for this message. */
@@ -296,12 +293,7 @@ function UserStyleBubble({
     [inputFacts, referenceLabels, skillNames],
   )
   return (
-    <div
-      className={css.userRow}
-      data-pending-steering={pending || undefined}
-      data-submission-echo={echo || undefined}
-      data-chat-steering-batch={batchStart ? 'start' : undefined}
-    >
+    <div className={css.userRow} data-pending-steering={pending || undefined} data-submission-echo={echo || undefined}>
       {renderSlotChain(
         'conversation.chat.user.before',
         { source: node.data.source, kind: node.kind },
@@ -460,7 +452,6 @@ export const UserMessageNodeView = memo(function UserMessageNodeView({
       interactive
       renderFactorySlot={renderFactorySlot}
       loadImage={loadImage}
-      batchStart={node.kind === 'steering' && node.data.batchStart === true}
       {...(data.referenceLabels === undefined ? {} : { referenceLabels: data.referenceLabels })}
       {...(data.skillNames === undefined ? {} : { skillNames: data.skillNames })}
       actions={renderActions}

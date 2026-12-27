@@ -11,7 +11,7 @@
 
 ## 问题与原因
 
-在 DeepSeek Harness `0.4.0-alpha.1` 中，助手消息的一行以 Markdown 文件链接开头时，从链接文字开始选中整行不会出现「引用文本」操作。Markdown 文件链接渲染成 `<button class="...fileLink">`，而 `text-selection.ts` 的 `excluded()` 把所有 `<button>`（`<code>` 内的行内引用按钮除外）排除出可见文本投影。选区起点落在这个按钮的文本节点时，`projectedOffset` 返回 null，`selectedText` 返回 null，文本交互不会被派发。
+在 DeepSeek Harness `0.4.0-rc.1` 中，助手消息的一行以 Markdown 文件链接开头时，从链接文字开始选中整行不会出现「引用文本」操作。Markdown 文件链接渲染成 `<button class="...fileLink">`，而 `text-selection.ts` 的 `excluded()` 把所有 `<button>`（`<code>` 内的行内引用按钮除外）排除出可见文本投影。选区起点落在这个按钮的文本节点时，`projectedOffset` 返回 null，`selectedText` 返回 null，文本交互不会被派发。
 
 ## 补丁改动
 
@@ -34,7 +34,7 @@
 
 ## 与上游的差异
 
-本包从已安装的 DeepSeek Harness `0.4.0-alpha.1` 包同步，并尽量保持上游文件布局。
+本包从已安装的 DeepSeek Harness `0.4.0-rc.1` 包同步，并尽量保持上游文件布局。
 
 | 上游包                            | 本地文件                                       | 改动                                                   |
 | --------------------------------- | ---------------------------------------------- | ------------------------------------------------------ |
@@ -66,4 +66,4 @@ vp run -r build
 
 ## 上游来源与许可
 
-同步自 DeepSeek Harness `0.4.0-alpha.1` 的 `@deepseek-ai/dsh-client-ui-chat`，采用 MIT 许可。上游许可证保留在 `LICENSE`；`upstream.json` 记录来源版本和文件摘要。
+同步自 DeepSeek Harness `0.4.0-rc.1` 的 `@deepseek-ai/dsh-client-ui-chat`，采用 MIT 许可。上游许可证保留在 `LICENSE`；`upstream.json` 记录来源版本和文件摘要。

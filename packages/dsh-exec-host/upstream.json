@@ -1,9 +1,9 @@
 {
   "package": "@deepseek-ai/dsh-exec-host",
-  "version": "0.4.0-alpha.1",
-  "dsh": "0.4.0-alpha.1",
+  "version": "0.4.0-rc.1",
+  "dsh": "0.4.0-rc.1",
   "license": "MIT",
-  "syncedAt": "2026-12-24",
+  "syncedAt": "2026-12-27",
   "files": {
     "src/bootstrap-releases.ts": "210109ac24600312822e4328319b146bb87997ff0d627e22a3ff94f5b27b22ad",
     "src/byte-stream.ts": "2c4afb0dd49aa41b1ae832a57f6017547167f58bc1d3de439a9b540c593ce56a",
@@ -23,7 +23,7 @@
   "additionalUpstreams": [
     {
       "package": "@deepseek-ai/dsh-exec-host-ssh",
-      "version": "0.4.0-alpha.1",
+      "version": "0.4.0-rc.1",
       "license": "MIT",
       "localRoot": "src/ssh",
       "files": {
@@ -42,7 +42,7 @@
     },
     {
       "package": "@deepseek-ai/dsh-exec-host-ssh-config",
-      "version": "0.4.0-alpha.1",
+      "version": "0.4.0-rc.1",
       "license": "MIT",
       "localRoot": "src/ssh-config",
       "files": {

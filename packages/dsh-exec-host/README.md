@@ -11,7 +11,7 @@ Community patch for `@deepseek-ai/dsh-exec-host` and its SSH providers. It repla
 
 ## Issue and cause
 
-The desktop application embeds a Chromium V8 runtime that serializes structured-clone values differently from a plain Node.js daemon. In DeepSeek Harness `0.4.0-alpha.1`, Electron `44.11.5` embeds Node.js `24.22.3` with V8 `15.2.124.45`, while the managed remote Node.js `24.22.3` uses V8 `13.6.233.17`. Electron writes serialization version 16 as the byte `0xff10`, while the remote V8 accepts only version 15 as the byte `0xff0f`. Every execution-host frame fails during decoding:
+The desktop application embeds a Chromium V8 runtime that serializes structured-clone values differently from a plain Node.js daemon. In DeepSeek Harness `0.4.0-rc.1`, Electron `44.11.5` embeds Node.js `24.22.3` with V8 `15.2.124.45`, while the managed remote Node.js `24.22.3` uses V8 `13.6.233.17`. Electron writes serialization version 16 as the byte `0xff10`, while the remote V8 accepts only version 15 as the byte `0xff0f`. Every execution-host frame fails during decoding:
 
 ```text
 Error: Unable to deserialize cloned data due to invalid or unsupported version.
@@ -46,7 +46,7 @@ The official row's `Config` fields and defaults stay as they are, with no migrat
 
 ## Differences from upstream
 
-The package was synchronized from the installed DeepSeek Harness `0.4.0-alpha.1` packages and keeps the upstream file layout where practical.
+The package was synchronized from the installed DeepSeek Harness `0.4.0-rc.1` packages and keeps the upstream file layout where practical.
 
 | Upstream package                        | Local files                                                            | Change                                                                                                           |
 | --------------------------------------- | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
@@ -79,4 +79,4 @@ Verification covers install and restore, and no write on an original hash mismat
 
 ## Upstream provenance and license
 
-Synced from DeepSeek Harness `0.4.0-alpha.1` packages `@deepseek-ai/dsh-exec-host`, `@deepseek-ai/dsh-exec-host-ssh`, and `@deepseek-ai/dsh-exec-host-ssh-config`, all under the MIT license. The upstream license is retained in `LICENSE`; `upstream.json` records the source versions and file hashes.
+Synced from DeepSeek Harness `0.4.0-rc.1` packages `@deepseek-ai/dsh-exec-host`, `@deepseek-ai/dsh-exec-host-ssh`, and `@deepseek-ai/dsh-exec-host-ssh-config`, all under the MIT license. The upstream license is retained in `LICENSE`; `upstream.json` records the source versions and file hashes.

@@ -11,7 +11,7 @@ Community patch for `@deepseek-ai/dsh-client-ui-sidebar-files`. It shows the fil
 
 ## Issue and cause
 
-In DeepSeek Harness `0.4.0-alpha.1`, the files page opens with its search bar collapsed, while the navigator beside a preview always shows its search bar. Opening a file from the files page also opens a new tab and leaves the files page in place, while the guide page replaces itself with the chosen entry. When a file tab is activated, its row is scrolled into the tree list only far enough to become visible, which leaves it at the bottom edge.
+In DeepSeek Harness `0.4.0-rc.1`, the files page opens with its search bar collapsed, while the navigator beside a preview always shows its search bar. Opening a file from the files page also opens a new tab and leaves the files page in place, while the guide page replaces itself with the chosen entry. When a file tab is activated, its row is scrolled into the tree list only far enough to become visible, which leaves it at the bottom edge.
 
 ## What the patch changes
 
@@ -36,7 +36,7 @@ The official row's `Config` fields and defaults stay as they are, with no migrat
 
 ## Differences from upstream
 
-This package is synchronized from the installed DeepSeek Harness `0.4.0-alpha.1` package and keeps the upstream file layout where possible.
+This package is synchronized from the installed DeepSeek Harness `0.4.0-rc.1` package and keeps the upstream file layout where possible.
 
 | Upstream package                           | Local files                               | Change                                            |
 | ------------------------------------------ | ----------------------------------------- | ------------------------------------------------- |
@@ -70,4 +70,4 @@ Verification covers install and restore, and no write on an original hash mismat
 
 ## Upstream provenance and license
 
-Synchronized from DeepSeek Harness `0.4.0-alpha.1` `@deepseek-ai/dsh-client-ui-sidebar-files`, licensed under MIT. The upstream license is kept in `LICENSE`; `upstream.json` records the source version and file hashes.
+Synchronized from DeepSeek Harness `0.4.0-rc.1` `@deepseek-ai/dsh-client-ui-sidebar-files`, licensed under MIT. The upstream license is kept in `LICENSE`; `upstream.json` records the source version and file hashes.

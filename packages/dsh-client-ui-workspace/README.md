@@ -11,7 +11,7 @@ Community patch for `@deepseek-ai/dsh-client-ui-workspace`. It adds **Move to to
 
 ## Issue and cause
 
-In DeepSeek Harness `0.4.0-alpha.1`, Workspaces are ordered on the Host and reordered by dragging a row in the sidebar. A Workspace at the bottom of a long list needs a long drag to reach the top. The Workspace menu offers Edit, reveal, archive all sessions, and Delete, but no direct reorder action.
+In DeepSeek Harness `0.4.0-rc.1`, Workspaces are ordered on the Host and reordered by dragging a row in the sidebar. A Workspace at the bottom of a long list needs a long drag to reach the top. The Workspace menu offers Edit, reveal, archive all sessions, and Delete, but no direct reorder action.
 
 ## What the patch changes
 
@@ -36,7 +36,7 @@ The official row's `Config` fields and defaults stay as they are, with no migrat
 
 ## Differences from upstream
 
-This package is synchronized from the installed DeepSeek Harness `0.4.0-alpha.1` package and keeps the upstream file layout where possible.
+This package is synchronized from the installed DeepSeek Harness `0.4.0-rc.1` package and keeps the upstream file layout where possible.
 
 | Upstream package                       | Local files                       | Change                                                             |
 | -------------------------------------- | --------------------------------- | ------------------------------------------------------------------ |
@@ -69,4 +69,4 @@ Verification covers install and restore, and no write on an original hash mismat
 
 ## Upstream provenance and license
 
-Synchronized from DeepSeek Harness `0.4.0-alpha.1` `@deepseek-ai/dsh-client-ui-workspace`, licensed under MIT. The upstream license is kept in `LICENSE`; `upstream.json` records the source version and file hashes.
+Synchronized from DeepSeek Harness `0.4.0-rc.1` `@deepseek-ai/dsh-client-ui-workspace`, licensed under MIT. The upstream license is kept in `LICENSE`; `upstream.json` records the source version and file hashes.

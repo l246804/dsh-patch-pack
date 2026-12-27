@@ -1,5 +1,5 @@
 {
-  "dsh": "0.4.0-alpha.1",
+  "dsh": "0.4.0-rc.1",
   "features": [
     {
       "id": "dsh-client-ui-workspace",
@@ -12,20 +12,20 @@
         {
           "package": "@deepseek-ai/dsh-client-ui-workspace",
           "path": "lib/index.js",
-          "beforeSha256": "0726de941726bb12c4f59adadbe0256cb8346a523b5325b7f5987262db98a8ac",
+          "beforeSha256": "5b4db66c5d71ab47853d533a8529673dfc170b8288e961de0846886cfe1de2ae",
           "start": 0,
-          "end": 638,
+          "end": 784,
           "artifact": "lib/index.js",
-          "sha256": "47c5a68452210d1c59d768c64876cd80c9f94234d107f2f298ebbb161c7d5774"
+          "sha256": "d1fe82e81af4986616dce4d74db8656a578a2f580af67c4c1cdce49e99dbb4f4"
         },
         {
           "package": "@deepseek-ai/dsh-client-ui-workspace",
           "path": "lib/client.js",
-          "beforeSha256": "4b73504dc86cca46eead9047aa3358f8fd9412fee5f9439a7271dfa5f7cb7f57",
+          "beforeSha256": "d101ea70769432e33c76cf24d3d6592d712356b53fdfe313ae06e185309661fc",
           "start": 0,
-          "end": 291856,
+          "end": 302007,
           "artifact": "lib/client.js",
-          "sha256": "8740992c7fe811db1350efe1bdc7c1f56b8a66cd8d601c1f762737a821de2a76"
+          "sha256": "58fb589ae50779f4ec9574c815a52602f48b4142c713195f746f894abe58722b"
         }
       ],
       "description": {

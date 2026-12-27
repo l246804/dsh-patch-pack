@@ -11,7 +11,7 @@
 
 ## 问题与原因
 
-桌面应用内置的 Chromium V8 运行时与普通 Node.js 守护进程的结构化克隆序列化格式不同。在 DeepSeek Harness `0.4.0-alpha.1` 中，Electron `44.11.5` 内置 Node.js `24.22.3` 与 V8 `15.2.124.45`，而受管理的远端 Node.js `24.22.3` 使用 V8 `13.6.233.17`。Electron 把序列化版本 16 写为字节 `0xff10`，远端 V8 只接受版本 15 的字节 `0xff0f`。每个执行主机帧都会在解码时失败：
+桌面应用内置的 Chromium V8 运行时与普通 Node.js 守护进程的结构化克隆序列化格式不同。在 DeepSeek Harness `0.4.0-rc.1` 中，Electron `44.11.5` 内置 Node.js `24.22.3` 与 V8 `15.2.124.45`，而受管理的远端 Node.js `24.22.3` 使用 V8 `13.6.233.17`。Electron 把序列化版本 16 写为字节 `0xff10`，远端 V8 只接受版本 15 的字节 `0xff0f`。每个执行主机帧都会在解码时失败：
 
 ```text
 Error: Unable to deserialize cloned data due to invalid or unsupported version.
@@ -46,7 +46,7 @@ Error: Unable to deserialize cloned data due to invalid or unsupported version.
 
 ## 与上游的差异
 
-本包从已安装的 DeepSeek Harness `0.4.0-alpha.1` 包同步，并尽量保持上游文件布局。
+本包从已安装的 DeepSeek Harness `0.4.0-rc.1` 包同步，并尽量保持上游文件布局。
 
 | 上游包                                  | 本地文件                                                              | 改动                                                                  |
 | --------------------------------------- | --------------------------------------------------------------------- | --------------------------------------------------------------------- |
@@ -79,4 +79,4 @@ vp run -r build
 
 ## 上游来源与许可
 
-同步自 DeepSeek Harness `0.4.0-alpha.1` 的 `@deepseek-ai/dsh-exec-host`、`@deepseek-ai/dsh-exec-host-ssh` 和 `@deepseek-ai/dsh-exec-host-ssh-config` 包，均采用 MIT 许可。上游许可证保留在 `LICENSE`；`upstream.json` 记录来源版本和文件哈希。
+同步自 DeepSeek Harness `0.4.0-rc.1` 的 `@deepseek-ai/dsh-exec-host`、`@deepseek-ai/dsh-exec-host-ssh` 和 `@deepseek-ai/dsh-exec-host-ssh-config` 包，均采用 MIT 许可。上游许可证保留在 `LICENSE`；`upstream.json` 记录来源版本和文件哈希。

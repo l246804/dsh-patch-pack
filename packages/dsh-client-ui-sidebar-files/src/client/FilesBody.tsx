@@ -7,6 +7,7 @@
  * this page's tab with the file (`FileNavigator`).
  */
 import { resolveWorkingDirectory, resolveWorkspacePath } from '@deepseek-ai/dsh-util-workspace-path'
+import type {} from '@deepseek-ai/dsh-working-directory/types'
 import { useCallback, useEffect } from 'react'
 import type { ReactNode } from 'react'
 import type {} from '@deepseek-ai/dsh-client-ui-context-menu/client'
@@ -81,10 +82,11 @@ export function FilesBody(props: FilesBodyProps): ReactNode {
       }),
     [tab.actions, panel.id, refresh],
   )
-  const cwd = resolveWorkingDirectory(
-    useProjection('workingDirectory'),
-    useSession((s) => s.cwd),
-  )
+  const execHost = useProjection('workingDirectoryHost') ?? undefined
+  const projectedCwd = useProjection('workingDirectory')
+  const sessionCwd = useSession((s) => s.cwd)
+  const hostId = execHost?.id
+  const cwd = execHost?.cwd ?? resolveWorkingDirectory(projectedCwd, sessionCwd)
   // A directory link opens this page at that directory: the pane's tree expands
   // to it, marks its row, and scrolls it into view once, as a file tab's own
   // file is revealed once; another directory named later is revealed in turn.
@@ -95,7 +97,7 @@ export function FilesBody(props: FilesBodyProps): ReactNode {
   // The setting belongs to a listed tree, so there is nothing to set before one.
   const autoRefresh = useStore((store) => {
     const tree = store.byPane[panel.id]?.tree
-    return tree?.root === cwd ? tree?.autoRefresh : undefined
+    return tree?.root === cwd && tree?.hostId === hostId ? tree?.autoRefresh : undefined
   })
   const searchBarOpen = useStore((store) => store.byPane[panel.id]?.searchBarOpen) === true
   useEffect(() => (cwd === undefined ? undefined : placeBeside(tab.id)), [cwd, placeBeside, tab.id])
@@ -116,7 +118,10 @@ export function FilesBody(props: FilesBodyProps): ReactNode {
           path={cwd}
           className={css.path}
           data-files-path
-          {...getTriggerProps({ kind: 'directory', value: { sessionId, path: cwd } })}
+          {...getTriggerProps({
+            kind: 'directory',
+            value: { sessionId, path: cwd, ...(hostId === undefined ? {} : { hostId }) },
+          })}
         />
         <span hidden>
           <button
@@ -166,7 +171,10 @@ export function FilesBody(props: FilesBodyProps): ReactNode {
           </button>
         </Tooltip>
         <div className={css.externalActions}>
-          {renderSlot('sidebar.right.tab.files.actions', { absolutePath: cwd })}
+          {renderSlot('sidebar.right.tab.files.actions', {
+            absolutePath: cwd,
+            ...(hostId === undefined ? {} : { hostId }),
+          })}
         </div>
       </div>
       <div className={css.content} data-files-content>

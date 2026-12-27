@@ -11,7 +11,7 @@ Community patch for `@deepseek-ai/dsh-client-ui-chat`. It lets a text selection 
 
 ## Issue and cause
 
-In DeepSeek Harness `0.4.0-alpha.1`, when an assistant message line starts with a Markdown file link, selecting the whole line from the link text does not show the Quote text action. A Markdown file link renders as `<button class="...fileLink">`, and `excluded()` in `text-selection.ts` excludes every `<button>` (except the inline-code reference buttons inside `<code>`) from the visible-text projection. When the selection starts in the text node of this button, `projectedOffset` returns null, `selectedText` returns null, and no text interaction is dispatched.
+In DeepSeek Harness `0.4.0-rc.1`, when an assistant message line starts with a Markdown file link, selecting the whole line from the link text does not show the Quote text action. A Markdown file link renders as `<button class="...fileLink">`, and `excluded()` in `text-selection.ts` excludes every `<button>` (except the inline-code reference buttons inside `<code>`) from the visible-text projection. When the selection starts in the text node of this button, `projectedOffset` returns null, `selectedText` returns null, and no text interaction is dispatched.
 
 ## What the patch changes
 
@@ -34,7 +34,7 @@ The official row's `Config` fields and defaults stay as they are, with no migrat
 
 ## Differences from upstream
 
-This package is synchronized from the installed DeepSeek Harness `0.4.0-alpha.1` package and keeps the upstream file layout as much as possible.
+This package is synchronized from the installed DeepSeek Harness `0.4.0-rc.1` package and keeps the upstream file layout as much as possible.
 
 | Upstream package                  | Local file                                     | Change                                                              |
 | --------------------------------- | ---------------------------------------------- | ------------------------------------------------------------------- |
@@ -66,4 +66,4 @@ Verification covers install and restore, and no write on an original hash mismat
 
 ## Upstream source and license
 
-Synchronized from `@deepseek-ai/dsh-client-ui-chat` of DeepSeek Harness `0.4.0-alpha.1`, under the MIT license. The upstream license is retained in `LICENSE`; `upstream.json` records the source version and file digests.
+Synchronized from `@deepseek-ai/dsh-client-ui-chat` of DeepSeek Harness `0.4.0-rc.1`, under the MIT license. The upstream license is retained in `LICENSE`; `upstream.json` records the source version and file digests.

@@ -44,15 +44,15 @@
     "@dsh-patch-pack/dsh-exec-host": "workspace:*"
   },
   "devDependencies": {
-    "@deepseek-ai/cordis": "~4.2.2-alpha.3",
-    "@deepseek-ai/dsh-client-ui-primitives": "0.4.0-alpha.1",
+    "@deepseek-ai/cordis": "~4.3.0",
+    "@deepseek-ai/dsh-client-ui-primitives": "0.4.0-rc.1",
     "@types/react": "~19.3.2",
     "@types/react-dom": "~19.3.0",
     "react": "^19.3.1",
     "vite-plus": "^1.11.1"
   },
   "engines": {
-    "dsh": "0.4.0-alpha.1"
+    "dsh": "0.4.0-rc.1"
   },
   "dsh": {
     "bundle": {
