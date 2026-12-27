@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { homedir } from 'node:os'
 import { dirname, join, resolve, sep } from 'node:path'
@@ -190,7 +190,7 @@ function applyState(previous: readonly string[], next: readonly string[], option
     .filter((patch): patch is PatchListEntry => patch !== undefined)
   const keys = new Set(involved.flatMap((patch) => patch.edits.map(fileKey)))
 
-  const writes: { path: string; bytes: Buffer }[] = []
+  const writes: { path: string; bytes: Buffer | null }[] = []
   for (const key of keys) {
     const activeEdits = next.flatMap((id) => editsFor(byId.get(id) as PatchListEntry, key))
     const previousEdits = previous.flatMap((id) => editsFor(byId.get(id) as PatchListEntry, key))
@@ -202,7 +202,9 @@ function applyState(previous: readonly string[], next: readonly string[], option
     const readArtifact = artifactReader(options)
     const bytes =
       activeEdits.length === 0
-        ? base
+        ? reference.beforeSha256 === null
+          ? null
+          : base
         : composeEdits(base, activeEdits, (edit) => {
             const owner = involved.find((patch) => patch.edits.includes(edit))
             if (owner === undefined) throw new Error(`no patch owns edit in ${key.replace('\0', '/')}`)
@@ -214,6 +216,10 @@ function applyState(previous: readonly string[], next: readonly string[], option
   }
 
   for (const write of writes) {
+    if (write.bytes === null) {
+      rmSync(write.path, { force: true })
+      continue
+    }
     mkdirSync(dirname(write.path), { recursive: true })
     const temp = `${write.path}.dsh-patch.tmp`
     writeFileSync(temp, write.bytes)

@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vite-plus/test'
@@ -27,12 +27,12 @@ function fixture() {
   const install = join(root, 'install')
   const stateDir = join(root, 'home', 'dsh-patch-pack')
   mkdirSync(join(install, 'node_modules/@deepseek-ai/dsh-demo/lib'), { recursive: true })
-  writeFileSync(join(install, 'package.json'), JSON.stringify({ name: '@deepseek-ai/dsh', version: '0.4.0-alpha.1' }))
+  writeFileSync(join(install, 'package.json'), JSON.stringify({ name: '@deepseek-ai/dsh', version: '0.4.0-rc.1' }))
   writeFileSync(join(install, 'node_modules/@deepseek-ai/dsh-demo/lib/index.js'), 'abcdef')
   const patch: PatchListEntry = {
     id: 'demo',
     packageName: '@dsh-patch-pack/demo',
-    dsh: '0.4.0-alpha.1',
+    dsh: '0.4.0-rc.1',
     title: 'Demo patch',
     description: 'Changes the demo file.',
     targets: ['@deepseek-ai/dsh-demo'],
@@ -69,6 +69,20 @@ describe('patch store', () => {
     expect(readPatchState(f.stateDir).installedPatches).toEqual([])
   })
 
+  it('removes a file whose baseline did not exist when the patch is restored', () => {
+    const f = fixture()
+    rmSync(f.target)
+    const patch = {
+      ...f.patch,
+      edits: [{ ...f.patch.edits[0], beforeSha256: null, start: 0, end: 0 }],
+    }
+    installPatch('demo', { ...f, patches: [patch] })
+    expect(readFileSync(f.target, 'utf8')).toBe('XYZ')
+
+    restorePatch('demo', { ...f, patches: [patch] })
+    expect(existsSync(f.target)).toBe(false)
+  })
+
   it('rejects a DSH version mismatch before writing', () => {
     const f = fixture()
     writeFileSync(join(f.installDir, 'package.json'), JSON.stringify({ version: '9.9.9' }))
@@ -100,7 +114,7 @@ describe('patch store', () => {
         id: 'demo',
         title: 'Demo patch',
         description: 'Changes the demo file.',
-        dsh: '0.4.0-alpha.1',
+        dsh: '0.4.0-rc.1',
         targets: ['@deepseek-ai/dsh-demo'],
         installed: true,
       },
