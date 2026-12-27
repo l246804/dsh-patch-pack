@@ -31,26 +31,29 @@
 
 需要 Node.js 24.22.3 和全局 `vp` 命令（Vite+ CLI）。根 `package.json` 通过 `devEngines.runtime` 固定运行时，`vp` 会自动选择它。
 
-| 命令                                 | 用途                                  |
-| ------------------------------------ | ------------------------------------- |
-| `vp install`                         | 安装工作区依赖                        |
-| `vp check`                           | 检查格式、lint 与类型                 |
-| `vp fmt`                             | 格式化工作区                          |
-| `vp run -r test`                     | 运行所有包测试                        |
-| `vp run -r build`                    | 生成补丁列表并构建所有包              |
-| `vp run verify`                      | 运行全部检查、测试与构建              |
-| `vp run patch:list`                  | 重新生成补丁列表元信息                |
-| `vp run patch:status`                | 查看补丁列表与安装状态                |
-| `vp run patch:install -- <patch-id>` | 安装一个补丁                          |
-| `vp run patch:restore -- <patch-id>` | 还原一个补丁                          |
-| `vp run verify:patches`              | 检查基线、区间与冲突                  |
-| `vp run i18n:verify`                 | 校验多语言文档与翻译记录              |
-| `vp run i18n:sync`                   | 刷新语言切换块                        |
-| `vp run i18n:confirm`                | 更新翻译记录                          |
-| `vp run release:check`               | 检查可发布包元数据                    |
-| `vp run release:plan`                | 打印待发布包列表                      |
-| `vp run release:pack`                | 构建并打包 tarball 到 `dist/release/` |
-| `vp run doctor`                      | 打印本地工具链与 DSH 环境             |
+| 命令                                     | 用途                                  |
+| ---------------------------------------- | ------------------------------------- |
+| `vp install`                             | 安装工作区依赖                        |
+| `vp check`                               | 检查格式、lint 与类型                 |
+| `vp fmt`                                 | 格式化工作区                          |
+| `vp run -r test`                         | 运行所有包测试                        |
+| `vp run -r build`                        | 生成补丁列表并构建所有包              |
+| `vp run verify`                          | 运行全部检查、测试与构建              |
+| `vp run patch:list`                      | 重新生成补丁列表元信息                |
+| `vp run patch:status`                    | 查看补丁列表与安装状态                |
+| `vp run patch:install -- <patch-id>`     | 安装一个补丁                          |
+| `vp run patch:restore -- <patch-id>`     | 还原一个补丁                          |
+| `vp run verify:patches`                  | 检查基线、区间与冲突                  |
+| `vp run i18n:verify`                     | 校验多语言文档与翻译记录              |
+| `vp run i18n:sync`                       | 刷新语言切换块                        |
+| `vp run i18n:confirm`                    | 更新翻译记录                          |
+| `vp run release:check`                   | 检查可发布包元数据                    |
+| `vp run release:verify`                  | 校验版本基线并执行发布 tag 门禁       |
+| `vp run release:version -- <request>`    | 写入下一版本并提交                    |
+| `vp run release:plan`                    | 打印待发布包列表                      |
+| `vp run release:pack`                    | 构建并打包 tarball 到 `dist/release/` |
+| `vp run release:publish -- --from <dir>` | 发布已打包的 tarball                  |
+| `vp run doctor`                          | 打印本地工具链与 DSH 环境             |
 
 ## 定位原因
 

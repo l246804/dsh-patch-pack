@@ -1,13 +1,15 @@
+# Verify and pack the release family on every pull request and main push.
+# Publication is a manual workflow_dispatch of release-publish.yml from a tag.
 name: Release
 
 on:
+  pull_request:
   push:
-    tags: ['v*']
+    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
-  id-token: write
 
 jobs:
   verify:
@@ -22,7 +24,7 @@ jobs:
           node-version: 24.22.3
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec vpx tools/release.ts check
+      - run: pnpm exec vpx tools/release.ts verify
       - run: pnpm run verify
 
   pack:
@@ -43,22 +45,5 @@ jobs:
         with:
           name: dsh-patch-pack-tarballs
           path: dist/release/*.tgz
-
-  publish:
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: pack
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 11.28.5
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24.22.3
-          registry-url: https://registry.npmjs.org
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm exec vpx tools/release.ts pack
-      - run: pnpm -r publish --access public --no-git-checks --provenance
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          if-no-files-found: error
+          retention-days: 7

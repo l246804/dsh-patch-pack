@@ -21,6 +21,9 @@
     "patch:restore": "vpx tools/patch.ts restore",
     "verify:patches": "vpx tools/verify-patches.ts",
     "release:check": "vpx tools/release.ts check",
+    "release:verify": "vpx tools/release.ts verify",
+    "release:version": "vpx tools/release.ts bump",
+    "release:publish": "vpx tools/release.ts publish",
     "release:plan": "vpx tools/release.ts plan",
     "release:pack": "vpx tools/release.ts pack"
   },

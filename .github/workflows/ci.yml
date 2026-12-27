@@ -18,5 +18,5 @@ jobs:
           node-version: 24.22.3
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec vpx tools/release.ts check
+      - run: pnpm exec vpx tools/release.ts verify
       - run: pnpm run verify
