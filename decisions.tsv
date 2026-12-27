@@ -18,3 +18,10 @@ ts	phase	decision	why	evidence	result
 2026-12-27T06:21:43Z	review	复核发现 status 消息把 LocalizedText 对象当 title 参数会显示 [object Object]；已改为 localize(patch.title) 并把客户端 PatchStatus 字段类型改为 LocalizedText	i18n 不能只换文案键，还要沿 LocalizedText 值传对	packages/dsh-patch-pack/src/client/index.tsx	fixed
 2026-12-27T06:21:43Z	review	复核称 DSH 有 ja/es 等八种内置语言；查 dsh-client-locale 的 LOCALE_IDS 仅 ['zh','en']，不属于缺口	以安装版本的源码为准，不凭复核转述	dsh-client-locale/lib/types/locale-settings.d.ts:10	no change
 2026-12-27T06:21:43Z	verify	修正后重跑 vp run verify	需要确认补上的标题插值修正无害	.verify.log	16/16 successful; main tests 12
+2026-12-27T06:52:32Z	start	开始发版前检查	用户说准备发版，要求看看还有啥需要修改的	前一轮 2026-12-27T06:05:12Z~06:21:43Z 未写的行；session-0d4a7cbb-e3fc-4776-9c4f-b93cee4faf89	开始
+2026-12-27T06:52:32Z	verify	按发布指南跑完 vp run verify 16/16、release.ts check 5 packages valid、plan 5 个包、pack 5 个 tgz	先确认发布前命令本身是否通过	vp run verify 16/16; release: 5 packages valid; dist/release	全绿，但基线门禁未运行（见下）
+2026-12-27T06:52:32Z	verify	逐文件比对发现 15 个 edit 只有 5 个 beforeSha256 匹配，5 个 DIFF、5 个 MISSING；本机 DSH 是 0.4.0-alpha.2，manifest 是 0.4.0-alpha.1，verify-patches 只打印 skipping baseline checks 仍退出 0	16/16 不是基线通过证据，这是最重的发版阻断	.verify.log:50; tools/verify-patches.ts:25-33	blocked: 基线需按 alpha.2 重同步
+2026-12-27T06:52:32Z	verify	确认 patch-store 的版本门禁会在写文件前抛 DSH version mismatch，当前 DSH 下四个补丁都装不上	要确认版本差不是只影响 verify 而是会让用户安装失败	packages/dsh-patch-pack/src/patch-store.ts:182-186	blocked
+2026-12-27T06:52:32Z	metadata	5 个包 package.json 都没有 repository；release.yml 用 pnpm -r publish --provenance，而 npm 要求 package.json 有匹配的 public repository	provenance 会在发布时失败，属于可在本地修的元数据缺口	.github/workflows/release.yml:62; https://docs.npmjs.com/generating-provenance-statements	fixed: 5 个包加 repository，release.ts check 新增缺字段/type 拦截
+2026-12-27T06:52:32Z	metadata	5 个包版本还是 0.0.0，release.ts check 也接受，git tag 为空	占位版本不能直接发，发版前要 release.ts version <next-version> 再打 v<version> tag	packages/*/package.json:3; vpx tools/release.ts plan	open: 等发版人定版本号
+2026-12-27T06:52:32Z	verify	改完 repository 与 release.ts 后重跑 vp run verify 16/16 与 release.ts check 5 packages valid	确认元数据修改没有回归	.verify.log 末尾	16/16 successful

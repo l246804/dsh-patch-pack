@@ -14,7 +14,7 @@ Every package under `packages/` shares one semver version and is released togeth
 ## Before release
 
 1. Run `vp run verify`: it runs `vp check`, `vpx tools/i18n.ts verify`, `vpx tools/patch-list.ts --check`, `vpx tools/verify-patches.ts`, `vp run -r test` and `vp run -r build`.
-2. Run `vpx tools/release.ts check`: it checks the package scope, the shared version, `license`, `publishConfig.access`, `files`, and the main package's `dsh.bundle.patch`.
+2. Run `vpx tools/release.ts check`: it checks the package scope, the shared version, `license`, `repository`, `publishConfig.access`, `files`, and the main package's `dsh.bundle.patch`.
 3. Run `vpx tools/release.ts plan`: it prints the `name@version` list to publish.
 
 ## Pack

@@ -14,7 +14,7 @@
 ## 发布前
 
 1. 运行 `vp run verify`：它会运行 `vp check`、`vpx tools/i18n.ts verify`、`vpx tools/patch-list.ts --check`、`vpx tools/verify-patches.ts`、`vp run -r test` 和 `vp run -r build`。
-2. 运行 `vpx tools/release.ts check`：检查包作用域、共享版本、`license`、`publishConfig.access`、`files` 与主包的 `dsh.bundle.patch`。
+2. 运行 `vpx tools/release.ts check`：检查包作用域、共享版本、`license`、`repository`、`publishConfig.access`、`files` 与主包的 `dsh.bundle.patch`。
 3. 运行 `vpx tools/release.ts plan`：打印待发布的 `name@version` 列表。
 
 ## 打包

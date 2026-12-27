@@ -3,6 +3,11 @@
   "version": "0.0.0",
   "description": "DSH Patch Pack main package: shows the patch list in the plugin page settings and installs or restores each patch",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/l246804/dsh-patch-pack.git",
+    "directory": "packages/dsh-patch-pack"
+  },
   "files": [
     "lib",
     "src",

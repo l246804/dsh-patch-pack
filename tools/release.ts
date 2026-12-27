@@ -24,6 +24,7 @@ interface Manifest {
   files?: string[]
   scripts?: Record<string, string>
   publishConfig?: { access?: string }
+  repository?: { type?: string; url?: string; directory?: string }
   dependencies?: Record<string, string>
   engines?: { dsh?: string }
   dsh?: { bundle?: { patch?: string } }
@@ -56,6 +57,8 @@ function check(): string[] {
     if (manifest.private === true) issues.push(`${manifest.name}: private package cannot be published`)
     if (manifest.publishConfig?.access !== 'public')
       issues.push(`${manifest.name}: publishConfig.access must be public`)
+    if (manifest.repository?.type !== 'git' || manifest.repository.url === undefined)
+      issues.push(`${manifest.name}: missing repository`)
     if (!manifest.files?.includes('lib') || !manifest.files.includes('package.json'))
       issues.push(`${manifest.name}: files must include lib and package.json`)
     for (const script of ['build', 'test'])

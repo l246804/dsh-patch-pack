@@ -3,6 +3,11 @@
   "version": "0.0.0",
   "description": "Replaces the V8 wire serialization on execution hosts with a portable binary codec.",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/l246804/dsh-patch-pack.git",
+    "directory": "packages/dsh-exec-host"
+  },
   "files": [
     "lib",
     "src",

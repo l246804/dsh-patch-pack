@@ -3,6 +3,11 @@
   "version": "0.0.0",
   "description": "Shows the files page search bar by default, replaces the page tab when a file opens, and centers the current file row in the tree.",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/l246804/dsh-patch-pack.git",
+    "directory": "packages/dsh-client-ui-sidebar-files"
+  },
   "files": [
     "lib",
     "src",
