@@ -8,5 +8,5 @@ ts	phase	decision	why	evidence	result
 2026-12-27T05:49:24Z	verify	运行 vp run verify 与临时安装往返	必须对真实产物验证而不是只看类型检查	.verify.log	15/15 successful
 2026-12-27T05:55:59Z	verify	复核：重跑 verify 的结果是 16/16 successful，143 个测试通过	上一行 15/15 是重跑前的旧计数，补一行更正	.verify.log	16/16 successful
 2026-12-27T05:55:59Z	verify	在临时 DSH 安装目录用真实 dsh-client-ui-chat lib/index.js 做 install→restore 往返	复核指出只有合成 fixture，补一次真实官方文件往返	.tmp-roundtrip.ts 输出 ROUNDTRIP OK dsh-client-ui-chat lib/index.js 3704 bytes	pass
-2026-12-27T05:55:59Z	verify	记录 DSH 0.4.0-alpha.2 与 manifest 0.4.0-alpha.1 的版本差：verify-patches 跳过基线检查，安装会在版本门禁失败	tr\u0061il reviewer 指出这是当前环境最重风险，不隐藏	.verify.log:50	open risk
+2026-12-27T05:55:59Z	verify	记录 DSH 0.4.0-alpha.2 与 manifest 0.4.0-alpha.1 的版本差：verify-patches 跳过基线检查，安装会在版本门禁失败	trail reviewer 指出这是当前环境最重风险，不隐藏	.verify.log:50	open risk
 2026-12-27T05:55:59Z	review	收到 trail-reviewer 7 条 flag 并补记版本差、基线跳过与真实往返的证据	复核意见需要可追溯，不删原行只追加更正行	decisions.tsv	addressed in later rows
