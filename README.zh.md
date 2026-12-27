@@ -7,9 +7,9 @@
 [English](README.md) | 简体中文
 <!-- /i18n:switcher -->
 
-**官方更新慢半拍？社区痛点，先修为敬。**
+**官方发版慢，社区修复先行。**
 
-DeepSeek Harness 内置插件的社区功能级文件补丁集合。主包作为普通 DSH 插件提供「安装补丁包」和功能开关，默认全部关闭；打开的功能按原始基线合成字节片段，写回安装目录里的官方文件。
+面向 DeepSeek Harness 内置插件的社区补丁集合。主包是一个普通 DSH 插件，插件页设置里展示补丁列表，每个补丁都可以安装和还原。
 
 [![Built with Vite+](https://img.shields.io/badge/Built%20with%20Vite%2B-646CFF?style=flat-square)](https://viteplus.dev)
 [![TypeScript](https://img.shields.io/badge/Code-TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org)
@@ -18,127 +18,53 @@ DeepSeek Harness 内置插件的社区功能级文件补丁集合。主包作为
 
 </div>
 
-> 不等发版，不赌排期。装主包，开开关。
+> 不用等发版，装上补丁，打开开关。
 
-## 为什么会有这个仓库
+## 仓库存在的原因
 
-DeepSeek Harness 的内置插件以 TypeScript 源码随包发布，社区可以修复等不及官方排期的问题。`dsh-patch-pack` 把修复做成主包控制面和多个普通 npm 依赖的补丁包：主包在插件页提供安装按钮和功能开关，补丁包只是被主包读取的 `patch.json` 数据。
+DeepSeek Harness 随包发布内置插件的源码，所以社区可以修复那些等不到官方发版的问题。`dsh-patch-pack` 把这些修复变成插件页设置里的补丁列表。每个补丁都建立在一份精确的官方文件原始基线上，安装即应用补丁，还原即写回原始字节。
 
 ## 核心特性
 
-- **主包控制面**：主包是普通 DSH 插件，在 `plugins.bundle.config` 显示安装按钮和全部功能开关。
-- **功能级开关**：每个 `PatchFeature` 可独立开关，默认全部关闭；state 只记 `enabledFeatures`。
-- **统一基线**：所有 `PatchEdit` 的 `beforeSha256` 都指向同一份未改的官方原文件。
-- **片段合成**：同一文件不同区间的功能可以合成；重叠区间必须合并成同一功能或 `conflictsWith`。
-- **安全回退**：每次切换从基线备份重算并原子写入，关闭即恢复原字节。
-- **全 TypeScript + Vite+**：源码、配置、脚本统一用 TypeScript。
+- **插件页设置里的补丁列表**：主包展示每个可用补丁及其当前状态。
+- **按补丁安装与还原**：安装应用一个补丁，还原恢复官方文件的原始字节。
+- **共用一份原始基线**：每个补丁片段都指向同一份未修改的官方文件，所以可以按字节区间合成。
+- **补丁记录在 `$DSH_HOME/dsh-patch-pack`**：安装状态和原文件备份都在这里。
+- **构建期生成补丁列表元信息**：主包构建时从补丁包清单生成列表。
+- **全程 TypeScript 与 Vite+**：源码、配置和脚本都是 TypeScript。
 
-## 补丁怎么工作
+## 补丁列表
 
-`patch.json` 的 `features[].edits[]` 用 `{ package, path, beforeSha256, start, end, artifact, sha256 }` 描述字节区间。`tools/file-patch.ts` 的 `enableFeature`/`disableFeature` 从 `$DSH_HOME/dsh-patch-pack/baseline` 的原始字节和当前启用功能重算整个文件，写回 `$DSH_INSTALL_DIR/node_modules/@deepseek-ai/<package>/`。
+补丁列表在主包构建时由补丁包生成。
 
-同文件多补丁规则和全部契约见[架构规范](docs/ARCHITECTURE.zh.md)。
+| 补丁                     | 官方包                                     | 改动                                                                         |
+| ------------------------ | ------------------------------------------ | ---------------------------------------------------------------------------- |
+| 文件链接引用选择         | `@deepseek-ai/dsh-client-ui-chat`          | 让从 Markdown 文件链接开始选区时也能引用整行文字。                           |
+| 文件页搜索栏、标签与滚动 | `@deepseek-ai/dsh-client-ui-sidebar-files` | 文件页默认显示搜索栏，打开文件时替换页面标签，并让当前文件行在文件树中居中。 |
+| 工作区菜单移至顶部       | `@deepseek-ai/dsh-client-ui-workspace`     | 为工作区菜单增加移至顶部操作。                                               |
+| 执行主机 SSH 兼容性      | `@deepseek-ai/dsh-exec-host`               | 用可移植二进制编解码替换执行主机上的 V8 线协议序列化。                       |
 
-## 怎么用
+## 使用方法
 
-1. 构建工作区得到主包与补丁包的 `lib/` 产物。
-2. 在插件页安装主包 `dsh-patch-pack`，打开它的配置页。
-3. 点击**安装补丁包**，确认 DSH 版本与基线哈希；默认所有开关关闭。
-4. 打开需要的功能，重启 DSH 后生效；关闭会从基线重算并恢复原文件。
-
-### 手动启动 playground
-
-`vp run playground:setup` 会创建隔离的 `playground/.home`，安装 `dsh-patch-pack` 并用 `--from-default-profile web` 生成 playground profile。然后运行 `vp run playground:start -- --port 0`，终端会打印带 token 的 URL；用项目内 `./node_modules/.bin/agent-browser` 打开并按 `playground/README.zh.md` 的检查单验证。playground 只支持 web profile，依赖 Electron 的 Desktop 专用补丁不能在这里验证。
+1. 从插件页安装 `dsh-patch-pack` 并打开其设置页。
+2. 在补丁列表中找到需要的补丁并点击 **安装**，重启 DSH 后生效。
+3. 点击 **还原** 把官方文件恢复为原始字节。
 
 ## 仓库状态
 
-仓库当前包括 `packages/dsh-patch-pack` 主包，以及 `@dsh-patch-pack/dsh-client-ui-chat`、`@dsh-patch-pack/dsh-client-ui-sidebar-files`、`@dsh-patch-pack/dsh-client-ui-workspace`、`@dsh-patch-pack/dsh-exec-host` 四个功能补丁包。
-
-当前对齐的 DSH 版本是 `0.4.0-alpha.1`。DSH 升级后，各补丁包需要按自身的 `patch.json` 和上游同步记录重新验证。
-
-## 开发
-
-需要 Node.js 24.22.3，以及全局 `vp` 命令（Vite+ CLI）。根 `package.json` 通过 `devEngines.runtime` 固定该运行时，`vp` 会自动选择它。
-
-| 命令                                   | 作用                                       |
-| -------------------------------------- | ------------------------------------------ |
-| `vp install`                           | 安装 workspace 依赖                        |
-| `vp check`                             | 检查格式、lint 与类型                      |
-| `vp fmt`                               | 自动格式化                                 |
-| `vp run -r test`                       | 运行所有补丁包的测试                       |
-| `vp run -r build`                      | 构建所有补丁包到各自的 `lib/`              |
-| `vp run ready`                         | 同 `vp run verify`                         |
-| `vp run verify`                        | 一次跑完全部检查、测试和构建               |
-| `vp run doctor`                        | 打印本地工具链与当前 DSH 环境              |
-| `vp run verify:patches`                | 校验基线、区间与冲突                       |
-| `vp run i18n:verify`                   | 校验多语言文档、语言切换块、链接与翻译记录 |
-| `vp run i18n:sync`                     | 刷新语言切换块                             |
-| `vp run i18n:confirm`                  | 更新翻译记录                               |
-| `vp run patch:status`                  | 查看 DSH 版本与功能开关                    |
-| `vp run patch:enable -- <feature-id>`  | 打开一个功能并从基线重算文件               |
-| `vp run patch:disable -- <feature-id>` | 关闭一个功能并回到基线                     |
-| `vp run playground:setup`              | 初始化 web playground 并安装主包           |
-| `vp run playground:start -- --port 0`  | 启动 playground Web 界面                   |
-| `vp run playground:reset`              | 清空 playground 的隔离 DSH_HOME            |
-| `vp run release:check`                 | 检查可发布包的元数据                       |
-| `vp run release:plan`                  | 打印待发版包清单                           |
-| `vp run release:pack`                  | 构建并打包 tarball 到 `dist/release/`      |
-
-## 目录结构
-
-```text
-dsh-patch-pack/
-├── .agents/skills/agent-browser/
-├── .github/workflows/       # CI and Release workflows
-├── docs/
-│   ├── ARCHITECTURE.md
-│   ├── RELEASING.md
-│   ├── adr/
-│   ├── agents/
-│   └── i18n/
-├── packages/
-│   ├── dsh-patch-pack/        # main package: DSH plugin control plane
-│   └── <upstream>/            # feature patch data packages
-├── playground/
-│   ├── README.md
-│   └── README.zh.md
-├── tools/
-│   ├── client-bundle.ts
-│   ├── doctor.ts
-│   ├── file-patch.ts
-│   ├── i18n.ts
-│   ├── playground.ts
-│   ├── release.ts
-│   └── verify-patches.ts
-├── AGENTS.md
-├── pnpm-workspace.yaml
-├── vite.config.ts
-└── tsconfig.json
-```
-
-补丁包内部布局和 `patch.json` 契约见[架构规范](docs/ARCHITECTURE.zh.md)。
-
-## 设计底线
-
-- 只做小范围修复与优化，不借补丁之名重写官方插件。
-- 所有补丁对齐同一份官方原文件基线，片段区间重叠必须合并或 `conflictsWith`。
-- 只有主包是 DSH 插件；补丁包是主包的普通 npm dependencies。
-- 不冒充官方，不使用 `@deepseek-ai` 名称发布，保留上游 LICENSE 与署名。
-- 手写代码、配置和脚本全部使用 TypeScript。
-- 文档、插件说明与界面文案遵循国际化规范。
+当前 DeepSeek Harness 版本为 `0.4.0-alpha.1`，列表包含四个补丁。
 
 ## 文档
 
-- [架构规范](docs/ARCHITECTURE.zh.md)
-- [领域文档阅读指南](docs/agents/domain.zh.md)
-- [国际化规范](docs/i18n/README.zh.md)
-- [发版流程](docs/RELEASING.zh.md)
-- [AGENTS.md](AGENTS.md)
+- [贡献指南](CONTRIBUTING.zh.md)
+- [架构参考](docs/ARCHITECTURE.zh.md)
+- [国际化指南](docs/i18n/README.zh.md)
+- [发布指南](docs/RELEASING.zh.md)
 
 ## 免责声明
 
-`dsh-patch-pack` 是社区项目，与 DeepSeek 官方无关。补丁基于 DSH `0.4.0-alpha.1` 的内部插件源码与接口，后续 DSH 版本可能改变这些接口。升级 DSH 前请先确认对应补丁包的兼容范围，并在测试安装上验证后再用于日常工作环境。
+`dsh-patch-pack` 是社区项目，与 DeepSeek 无关。补丁基于 DSH `0.4.0-alpha.1` 的内置插件源码与接口，后续 DSH 版本可能改变这些接口。升级 DSH 前请检查补丁包的兼容范围，并在测试安装中验证后再用于日常工作。
 
-## License
+## 许可证
 
-[MIT](./LICENSE)。基于官方插件源码派生的补丁包同时保留上游的 LICENSE 与版权声明。
+[MIT](./LICENSE)。从官方插件源码派生的补丁包同时保留上游 LICENSE 和版权声明。

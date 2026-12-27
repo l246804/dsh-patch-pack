@@ -3,7 +3,7 @@
   "features": [
     {
       "id": "dsh-client-ui-workspace",
-      "title": "Community patch for @deepseek-ai/dsh-client-ui-workspace: adds a Move to top action to the Workspace menu",
+      "title": "Workspace menu Move to top",
       "conflictsWith": [],
       "edits": [
         {
@@ -24,7 +24,8 @@
           "artifact": "lib/client.js",
           "sha256": "8740992c7fe811db1350efe1bdc7c1f56b8a66cd8d601c1f762737a821de2a76"
         }
-      ]
+      ],
+      "description": "Adds a Move to top action to the Workspace menu."
     }
   ]
 }

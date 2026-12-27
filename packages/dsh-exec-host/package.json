@@ -1,14 +1,11 @@
 {
   "name": "@dsh-patch-pack/dsh-exec-host",
   "version": "0.0.0",
-  "description": "Community patch for @deepseek-ai/dsh-exec-host and @deepseek-ai/dsh-exec-host-ssh-config: a portable wire codec for SSH execution hosts",
+  "description": "Replaces the V8 wire serialization on execution hosts with a portable binary codec.",
   "license": "MIT",
   "files": [
     "lib",
     "src",
-    "locale",
-    "docs",
-    "icon.svg",
     "patch.json",
     "upstream.json",
     "README*.md",
@@ -29,8 +26,6 @@
     },
     "./daemon.js": "./lib/daemon.js",
     "./src/*": "./src/*",
-    "./locale/*.json": "./locale/*.json",
-    "./icon": "./icon.svg",
     "./package.json": "./package.json"
   },
   "publishConfig": {
@@ -63,7 +58,6 @@
     "@deepseek-ai/dsh-llm": "0.4.0-alpha.1",
     "@deepseek-ai/dsh-subprocess": "0.4.0-alpha.1"
   },
-  "icon": "./icon.svg",
   "engines": {
     "dsh": "0.4.0-alpha.1",
     "node": "^24.22.3 || >=26.13.1"

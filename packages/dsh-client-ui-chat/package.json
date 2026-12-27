@@ -1,14 +1,11 @@
 {
   "name": "@dsh-patch-pack/dsh-client-ui-chat",
   "version": "0.0.0",
-  "description": "Community patch for @deepseek-ai/dsh-client-ui-chat: lets a text selection that starts in a Markdown file link quote the whole line",
+  "description": "Lets a text selection that starts in a Markdown file link quote the whole line.",
   "license": "MIT",
   "files": [
     "lib",
     "src",
-    "locale",
-    "docs",
-    "icon.svg",
     "patch.json",
     "upstream.json",
     "README*.md",
@@ -28,8 +25,6 @@
     },
     "./assets/*": "./lib/assets/*",
     "./src/*": "./src/*",
-    "./locale/*.json": "./locale/*.json",
-    "./icon": "./icon.svg",
     "./package.json": "./package.json"
   },
   "publishConfig": {
@@ -117,7 +112,6 @@
   "peerDependencies": {
     "@deepseek-ai/cordis": "~4.2.2-alpha.3"
   },
-  "icon": "./icon.svg",
   "engines": {
     "dsh": "0.4.0-alpha.1"
   }

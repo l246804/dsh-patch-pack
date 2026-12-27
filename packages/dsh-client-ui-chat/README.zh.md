@@ -22,9 +22,11 @@
 ## 安装与启用
 
 1. 运行 `vp run -r build` 构建本补丁包。
-2. 运行 `vpx tools/file-patch.ts enable dsh-client-ui-chat`。安装器先比对 DSH 版本和 `patch.json` 的原样哈希，通过后备份原文件并写入 `lib` 产物。
-3. 重启 DSH，修复后的实现生效。
-4. 运行 `vpx tools/file-patch.ts disable dsh-client-ui-chat` 恢复原文件。
+2. 打开 DSH 插件页，进入 DSH Patch Pack 设置，在补丁列表中找到本补丁。
+3. 点击 **安装**，然后重启 DSH。
+4. 点击 **还原**，把官方文件恢复到原始字节。
+
+`vpx tools/patch.ts install dsh-client-ui-chat` 和 `vpx tools/patch.ts restore dsh-client-ui-chat` 在命令行提供相同操作。
 
 ## 配置
 
@@ -49,11 +51,13 @@
 ```sh
 vp check
 vpx tools/i18n.ts verify
+vpx tools/patch-list.ts --check
+vpx tools/verify-patches.ts
 vp run -r test
 vp run -r build
 ```
 
-验证覆盖 apply 与 revert，以及原文件哈希不匹配时不写入。
+验证覆盖安装与还原，以及原文件哈希不匹配时不写入。
 
 ## 已知限制
 

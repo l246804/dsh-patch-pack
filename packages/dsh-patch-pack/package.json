@@ -1,7 +1,7 @@
 {
   "name": "dsh-patch-pack",
   "version": "0.0.0",
-  "description": "DSH Patch Pack control plane: installs file patches from the Plugins page and exposes feature switches",
+  "description": "DSH Patch Pack main package: shows the patch list in the plugin page settings and installs or restores each patch",
   "license": "MIT",
   "files": [
     "lib",
@@ -28,7 +28,7 @@
   },
   "scripts": {
     "test": "vp test run",
-    "build": "vp pack"
+    "build": "vpx ../../tools/patch-list.ts && vp pack"
   },
   "dependencies": {
     "@dsh-patch-pack/dsh-client-ui-chat": "workspace:*",

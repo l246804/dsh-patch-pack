@@ -10,7 +10,7 @@ import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { loadFeatures } from './file-patch.ts'
+import { buildPatchList } from './patch-list.ts'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const packagesDir = join(root, 'packages')
@@ -24,6 +24,8 @@ interface Manifest {
   files?: string[]
   scripts?: Record<string, string>
   publishConfig?: { access?: string }
+  dependencies?: Record<string, string>
+  engines?: { dsh?: string }
   dsh?: { bundle?: { patch?: string } }
 }
 
@@ -39,12 +41,15 @@ function readManifests(): { dir: string; manifest: Manifest }[] {
 
 function check(): string[] {
   const issues: string[] = []
+  const entries = readManifests()
   const names = new Set<string>()
-  for (const { dir, manifest } of readManifests()) {
+  const versions = new Set<string>()
+  for (const { dir, manifest } of entries) {
     if (manifest.name !== 'dsh-patch-pack' && !manifest.name.startsWith('@dsh-patch-pack/'))
       issues.push(`${manifest.name}: wrong package scope`)
     if (names.has(manifest.name)) issues.push(`${manifest.name}: duplicate package name`)
     names.add(manifest.name)
+    versions.add(manifest.version)
     if (!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(manifest.version))
       issues.push(`${manifest.name}: no semver version`)
     if (manifest.license !== 'MIT') issues.push(`${manifest.name}: missing MIT license`)
@@ -55,6 +60,7 @@ function check(): string[] {
       issues.push(`${manifest.name}: files must include lib and package.json`)
     for (const script of ['build', 'test'])
       if (manifest.scripts?.[script] === undefined) issues.push(`${manifest.name}: missing ${script} script`)
+    if (manifest.engines?.dsh === undefined) issues.push(`${manifest.name}: missing engines.dsh`)
     if (manifest.name === 'dsh-patch-pack') {
       if (manifest.dsh?.bundle?.patch === undefined || !existsSync(join(dir, manifest.dsh.bundle.patch)))
         issues.push(`${manifest.name}: main package needs dsh.bundle.patch`)
@@ -62,8 +68,17 @@ function check(): string[] {
       issues.push(`${manifest.name}: files must include patch.json`)
     }
   }
+  if (versions.size > 1) issues.push(`all packages must share one version: ${[...versions].join(', ')}`)
+  const main = entries.find((entry) => entry.manifest.name === 'dsh-patch-pack')
+  if (main !== undefined) {
+    for (const { manifest } of entries) {
+      if (manifest.name === 'dsh-patch-pack') continue
+      if (main.manifest.dependencies?.[manifest.name] === undefined)
+        issues.push(`${manifest.name}: missing from dsh-patch-pack dependencies`)
+    }
+  }
   try {
-    if (loadFeatures().length === 0) issues.push('no patch features found')
+    if (buildPatchList().length === 0) issues.push('no patches found')
   } catch (error) {
     issues.push(`patch manifests: ${(error as Error).message}`)
   }

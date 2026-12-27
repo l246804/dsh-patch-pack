@@ -34,9 +34,11 @@ The reverse direction, from the remote Node.js daemon to Electron, succeeds. Bot
 ## Install and enable
 
 1. Run `vp run -r build` to build this patch package.
-2. Run `vpx tools/file-patch.ts enable dsh-exec-host`. It checks the DSH version and the original hashes in `patch.json`, then backs up the original files and writes the `lib` output.
-3. Restart DSH and the fixed implementation takes effect.
-4. Run `vpx tools/file-patch.ts disable dsh-exec-host` to restore the original files.
+2. Open the DSH Plugins page, open the DSH Patch Pack settings, and find this patch in the patch list.
+3. Click **Install**, then restart DSH.
+4. Click **Restore** to return the official files to the original bytes.
+
+`vpx tools/patch.ts install dsh-exec-host` and `vpx tools/patch.ts restore dsh-exec-host` do the same from the command line.
 
 ## Configuration
 
@@ -56,16 +58,18 @@ The `patch.json` manifest and client bundle wrapper are new community metadata. 
 
 ## Verification
 
-The repository checks and tests are:
+Run the repository checks:
 
 ```sh
 vp check
 vpx tools/i18n.ts verify
+vpx tools/patch-list.ts --check
+vpx tools/verify-patches.ts
 vp run -r test
 vp run -r build
 ```
 
-Verification covers apply and revert, and no write on an original hash mismatch.
+Verification covers install and restore, and no write on an original hash mismatch.
 
 ## Known limitations
 

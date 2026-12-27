@@ -1,14 +1,15 @@
-/** Check every feature's baseline, artifact hash, edit ranges and pairwise conflicts.
+/**
+ * Check every patch's baseline, artifact hash, edit range and pairwise conflict.
  *
  * Run with: vpx tools/verify-patches.ts
  */
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
-import { composeEdits, loadFeatures, type PatchEdit } from './file-patch.ts'
+import { join } from 'node:path'
+import { buildPatchList, readPatchPackages } from './patch-list.ts'
+import { composeEdits } from '../packages/dsh-patch-pack/src/patch-store.ts'
+import type { PatchEdit, PatchListEntry } from '../packages/dsh-patch-pack/src/patch-types.ts'
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const install = process.env.DSH_INSTALL_DIR
 
 function sha256(value: Buffer | string): string {
@@ -19,64 +20,81 @@ function overlaps(a: PatchEdit, b: PatchEdit): boolean {
   return a.start < b.end && b.start < a.end
 }
 
-function pathOf(edit: PatchEdit): string {
-  return join(install ?? '', 'node_modules', edit.package, edit.path)
-}
-
-const features = loadFeatures()
+const entries = buildPatchList()
+const dirByPackage = new Map(readPatchPackages().map((pkg) => [pkg.name, pkg.dir]))
+const installedVersion =
+  install !== undefined
+    ? (JSON.parse(readFileSync(join(install, 'package.json'), 'utf8')) as { version?: string }).version
+    : undefined
+const baselineCheck = install !== undefined && installedVersion === entries[0]?.dsh
+if (install !== undefined && !baselineCheck)
+  console.warn(
+    `verify-patches: DSH ${installedVersion ?? 'unknown'} does not match ${entries[0]?.dsh ?? 'no manifest'}; skipping baseline checks`,
+  )
 let errors = 0
-let warnings = 0
-const report = (message: string): void => {
+
+function report(message: string): void {
   console.error(`- ${message}`)
   errors += 1
 }
 
-for (const feature of features) {
-  for (const edit of feature.edits) {
-    if (install === undefined) {
-      console.warn('DSH_INSTALL_DIR is not set; skipping baseline checks')
-      break
-    }
-    const file = pathOf(edit)
+function target(edit: PatchEdit): string {
+  return join(install ?? '', 'node_modules', edit.package, edit.path)
+}
+
+for (const entry of entries) {
+  const packageDir = dirByPackage.get(entry.packageName)
+  if (packageDir === undefined) {
+    report(`${entry.id}: patch package directory missing for ${entry.packageName}`)
+    continue
+  }
+  for (const edit of entry.edits) {
+    const artifact = join(packageDir, edit.artifact)
+    if (!existsSync(artifact) || sha256(readFileSync(artifact)) !== edit.sha256)
+      report(`${entry.id}: artifact hash mismatch for ${edit.artifact}`)
+    if (edit.end < edit.start) report(`${entry.id}: invalid range for ${edit.path}`)
+    if (!baselineCheck) continue
+    const file = target(edit)
     const exists = existsSync(file)
     if (edit.beforeSha256 === null) {
-      if (exists) report(`${feature.id}: expected missing baseline ${edit.package}/${edit.path}`)
+      if (exists) report(`${entry.id}: expected missing baseline ${edit.package}/${edit.path}`)
     } else if (!exists || sha256(readFileSync(file)) !== edit.beforeSha256) {
-      report(`${feature.id}: baseline hash mismatch for ${edit.package}/${edit.path}`)
+      report(`${entry.id}: baseline hash mismatch for ${edit.package}/${edit.path}`)
+    } else if (edit.end > readFileSync(file).length) {
+      report(`${entry.id}: edit range exceeds baseline for ${edit.path}`)
     }
-    const artifact = join(ROOT, 'packages', feature.source, edit.artifact)
-    if (!existsSync(artifact) || sha256(readFileSync(artifact)) !== edit.sha256) {
-      report(`${feature.id}: artifact hash mismatch for ${edit.artifact}`)
-    }
-    if (edit.end < edit.start) report(`${feature.id}: invalid range for ${edit.path}`)
   }
 }
 
-const grouped = new Map<string, { feature: string; edit: PatchEdit }[]>()
-for (const feature of features) {
-  for (const edit of feature.edits) {
+const grouped = new Map<string, { entry: PatchListEntry; edit: PatchEdit }[]>()
+for (const entry of entries) {
+  for (const edit of entry.edits) {
     const key = `${edit.package}\0${edit.path}`
-    grouped.set(key, [...(grouped.get(key) ?? []), { feature: feature.id, edit }])
+    grouped.set(key, [...(grouped.get(key) ?? []), { entry, edit }])
   }
 }
 
 for (const [key, items] of grouped) {
-  const ids = [...new Set(items.map((item) => item.feature))]
+  const beforeHashes = new Set(items.map((item) => item.edit.beforeSha256))
+  if (beforeHashes.size > 1) report(`baseline disagreement in ${key.replace('\0', '/')}`)
+  const ids = [...new Set(items.map((item) => item.entry.id))]
   for (let i = 0; i < ids.length; i += 1) {
     for (let j = i + 1; j < ids.length; j += 1) {
-      const a = items.filter((item) => item.feature === ids[i]).map((item) => item.edit)
-      const b = items.filter((item) => item.feature === ids[j]).map((item) => item.edit)
+      const a = items.filter((item) => item.entry.id === ids[i]).map((item) => item.edit)
+      const b = items.filter((item) => item.entry.id === ids[j]).map((item) => item.edit)
       const clash = a.some((left) => b.some((right) => overlaps(left, right)))
       if (clash) {
-        const declared = features.find((f) => f.id === ids[i])?.conflictsWith?.includes(ids[j]) === true
+        const declared =
+          entries.find((entry) => entry.id === ids[i])?.conflictsWith.includes(ids[j]) === true ||
+          entries.find((entry) => entry.id === ids[j])?.conflictsWith.includes(ids[i]) === true
         if (!declared) report(`undeclared overlap in ${key.replace('\0', '/')}: ${ids[i]} vs ${ids[j]}`)
-      } else if (install !== undefined) {
-        const file = pathOf(a[0])
+      } else if (baselineCheck) {
+        const file = target(a[0])
         if (existsSync(file)) {
           try {
-            const source = features.find((feature) => feature.id === ids[i])?.source
+            const owner = items.find((item) => item.entry.id === ids[i])?.entry
             composeEdits(readFileSync(file), [...a, ...b], (edit) =>
-              readFileSync(join(ROOT, 'packages', source ?? '', edit.artifact)),
+              readFileSync(join(dirByPackage.get(owner?.packageName ?? '') ?? '', edit.artifact)),
             )
           } catch (error) {
             report(`cannot compose ${ids[i]} with ${ids[j]} in ${key.replace('\0', '/')}: ${String(error)}`)
@@ -87,10 +105,9 @@ for (const [key, items] of grouped) {
   }
 }
 
-if (warnings > 0) console.log(`verify-patches: ${warnings} warning(s)`)
 if (errors > 0) {
   console.error(`verify-patches: ${errors} error(s)`)
   process.exitCode = 1
 } else {
-  console.log(`verify-patches: ${features.length} feature(s), ${grouped.size} target file(s), no conflicts`)
+  console.log(`verify-patches: ${entries.length} patch(es), ${grouped.size} target file(s), no conflicts`)
 }

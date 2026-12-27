@@ -1,6 +1,0 @@
-{
-  "meta": {
-    "title": "文件链接行首的引用选择（社区补丁）",
-    "description": "面向 @deepseek-ai/dsh-client-ui-chat 的社区补丁。让从 Markdown 文件链接文字开始的选区也能出现「引用文本」操作。"
-  }
-}

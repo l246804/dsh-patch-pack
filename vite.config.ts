@@ -24,5 +24,6 @@ export default defineConfig({
     singleQuote: true,
     semi: false,
     printWidth: 120,
+    ignorePatterns: ['packages/dsh-patch-pack/src/patch-list.generated.ts'],
   },
 })

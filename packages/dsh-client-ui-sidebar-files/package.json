@@ -1,14 +1,11 @@
 {
   "name": "@dsh-patch-pack/dsh-client-ui-sidebar-files",
   "version": "0.0.0",
-  "description": "Community patch for @deepseek-ai/dsh-client-ui-sidebar-files: shows the files page search bar by default, replaces the page tab when a file opens, and centers the current file row in the tree",
+  "description": "Shows the files page search bar by default, replaces the page tab when a file opens, and centers the current file row in the tree.",
   "license": "MIT",
   "files": [
     "lib",
     "src",
-    "locale",
-    "docs",
-    "icon.svg",
     "patch.json",
     "upstream.json",
     "README*.md",
@@ -27,8 +24,6 @@
       "default": "./lib/client.js"
     },
     "./src/*": "./src/*",
-    "./locale/*.json": "./locale/*.json",
-    "./icon": "./icon.svg",
     "./package.json": "./package.json"
   },
   "publishConfig": {
@@ -68,7 +63,6 @@
   "peerDependencies": {
     "@deepseek-ai/cordis": "~4.2.2-alpha.3"
   },
-  "icon": "./icon.svg",
   "engines": {
     "dsh": "0.4.0-alpha.1"
   }

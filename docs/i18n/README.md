@@ -70,14 +70,6 @@ Do not edit the block by hand. Run `vpx tools/i18n.ts sync` after changing the l
 
 The verifier checks locale completeness, switcher content, structural parity, localized links, and translation records. A passing verifier confirms consistency at the recorded contents. It cannot judge translation quality, which still needs review.
 
-## Plugin and tool copy
-
-- Patch packages keep localized README files (`README.md` plus locale files) under the same rules. Package metadata lives in `locale/<code>.json` for every locale in the catalog and includes complete `meta.title`, `meta.description`, and optional `meta.detail`.
-- Detail documents are selected per locale through `meta.detail`, such as `docs/DETAIL.md` for the default locale and `docs/DETAIL.<code>.md` for other locales. They stay outside the localized-document flow: no in-document switcher, no record, but every locale file exists, keeps the same structure, and stays aligned in content.
-- Client UI copy uses the DSH client locale service. User-facing strings live in locale resources, not in components.
-- Model-facing tool names, tool descriptions, parameter descriptions, and prompts are part of the model interface. Keep one canonical source version for the model interface and do not duplicate them into `locale/*.json`. Localized plugin docs explain the tools for users.
-- Localized preview images are optional. When a preview contains text, provide a locale-specific image referenced by that locale's detail document; a text-free image may be shared.
-
 ## Excluded files
 
 - `AGENTS.md` is a single-language instruction file for coding agents. It does not participate in document localization.

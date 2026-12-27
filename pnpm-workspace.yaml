@@ -11,9 +11,6 @@ catalog:
 runtimeOnFail: ignore
 pmOnFail: ignore
 
-allowBuilds:
-  agent-browser: true
-
 # DSH 0.4.0-alpha.1 packages were published within pnpm's default 24-hour minimumReleaseAge window
 # when the patch packages were synchronized. Exempt only the exact synchronized versions needed by
 # their dependencies; do not widen this list to all releases of a package.
