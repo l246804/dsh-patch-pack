@@ -1,6 +1,8 @@
 <div align="center">
 
-# ⚡ DSH Patch Pack
+<img src="icon.svg" width="96" alt="dsh-patch-pack logo" />
+
+# DSH Patch Pack
 
 <!-- i18n:switcher -->
 
