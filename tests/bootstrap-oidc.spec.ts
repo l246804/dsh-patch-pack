@@ -30,12 +30,12 @@ describe('OIDC bootstrap', () => {
     )
   })
 
-  it('builds a placeholder manifest pinned to the bootstrap dist-tag version and public access', () => {
+  it('builds a placeholder manifest pinned to the given bootstrap version and public access', () => {
     const entry = collectPackages()[0]
-    const placeholder = placeholderManifest(entry)
+    const placeholder = placeholderManifest(entry, '0.0.0-bootstrap.12345')
     expect(placeholder).toMatchObject({
       name: entry.manifest.name,
-      version: '0.0.0-bootstrap',
+      version: '0.0.0-bootstrap.12345',
       publishConfig: { access: 'public' },
     })
     expect(placeholder.dependencies).toBeUndefined()
@@ -43,9 +43,9 @@ describe('OIDC bootstrap', () => {
 
   it('creates placeholder manifests without dependencies so no unpublished package blocks placeholder publish', () => {
     for (const entry of collectPackages()) {
-      const placeholder = placeholderManifest(entry)
+      const placeholder = placeholderManifest(entry, '0.0.0-bootstrap.12345')
       expect(placeholder.dependencies).toBeUndefined()
-      expect(placeholder.version).toBe('0.0.0-bootstrap')
+      expect(placeholder.version).toBe('0.0.0-bootstrap.12345')
     }
   })
 })

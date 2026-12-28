@@ -27,7 +27,6 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const REGISTRY = 'https://registry.npmjs.org'
 const REPOSITORY = 'l246804/dsh-patch-pack'
 const WORKFLOW = 'release.yml'
-const PLACEHOLDER_VERSION = '0.0.0-bootstrap'
 const PLACEHOLDER_TAG = 'bootstrap'
 
 interface Manifest {
@@ -67,10 +66,10 @@ export async function packageExistsOnNpm(name: string, fetchImpl = fetch): Promi
   throw new Error(`registry check for ${name} failed with HTTP ${response.status}`)
 }
 
-export function placeholderManifest(entry: PackageEntry): Record<string, unknown> {
+export function placeholderManifest(entry: PackageEntry, version: string): Record<string, unknown> {
   return {
     name: entry.manifest.name,
-    version: PLACEHOLDER_VERSION,
+    version,
     description: `Temporary OIDC bootstrap placeholder for ${entry.manifest.name}`,
     license: entry.manifest.license ?? 'MIT',
     ...(entry.manifest.repository ? { repository: entry.manifest.repository } : {}),
@@ -85,25 +84,16 @@ type FlatOptions = Record<string, unknown> & {
   authType?: string
 }
 
-interface NpaSpec {
-  name: string
-  escapedName: string
-  type: string
-  rawSpec: string
-  fetchSpec: string
-  subSpec?: unknown
-}
-
 interface NpmApi {
   flatOptions: FlatOptions
-  npa: (spec: string, where?: string) => NpaSpec
   fetch: (
     url: string,
-    opts: FlatOptions & { method?: string; body?: unknown; spec?: NpaSpec },
+    opts: FlatOptions & { method?: string; body?: unknown },
   ) => Promise<{ status: number; json: () => Promise<unknown> }>
-  fetchJson: (url: string, opts: FlatOptions & { method?: string; body?: unknown; spec?: NpaSpec }) => Promise<unknown>
-  pack: (spec: NpaSpec, opts: FlatOptions) => Promise<Buffer>
-  publish: (manifest: unknown, data: Buffer, opts: FlatOptions) => Promise<unknown>
+  fetchJson: (
+    url: string,
+    opts: FlatOptions & { method?: string; body?: unknown; query?: Record<string, string> },
+  ) => Promise<unknown>
   setMfa: (pkg: string, level: string, opts: FlatOptions) => Promise<unknown>
 }
 
@@ -118,21 +108,12 @@ async function loadNpmApi(cacheDir: string): Promise<NpmApi> {
   }
   const npm = new Npm({ cache: cacheDir, registry: REGISTRY })
   await npm.load()
-  const npmFetch = req('npm-registry-fetch') as {
-    (url: string, opts: FlatOptions): Promise<{ status: number; json: () => Promise<unknown> }>
-    json: (url: string, opts: FlatOptions) => Promise<unknown>
-  }
-  const libpub = req('libnpmpublish') as { publish: NpmApi['publish'] }
+  const npmFetch = req('npm-registry-fetch') as NpmApi['fetch'] & { json: NpmApi['fetchJson'] }
   const libaccess = req('libnpmaccess') as { setMfa: NpmApi['setMfa'] }
-  const pack = req('libnpmpack') as NpmApi['pack']
-  const npa = req('npm-package-arg') as NpmApi['npa']
   return {
     flatOptions: npm.flatOptions,
-    npa,
     fetch: npmFetch,
     fetchJson: npmFetch.json,
-    pack,
-    publish: libpub.publish,
     setMfa: libaccess.setMfa,
   }
 }
@@ -167,6 +148,51 @@ async function solveBrowserOtp(
     }
   }
   throw new Error('2FA confirmation timed out after 10 minutes')
+}
+
+function findEotpUrls(...streams: string[]): { authUrl?: string; doneUrl?: string } | undefined {
+  for (const s of streams) {
+    for (let i = 0; i < s.length; i += 1) {
+      if (s[i] !== '{') continue
+      try {
+        const j = JSON.parse(s.slice(i)) as { error?: { authUrl?: string; doneUrl?: string } }
+        if (j.error?.authUrl && j.error.doneUrl) return j.error
+      } catch {
+        // Not valid JSON starting at this brace.
+      }
+    }
+  }
+  return undefined
+}
+
+async function runNpmCli(
+  args: string[],
+  cwd: string,
+  api: NpmApi,
+  baseOpts: FlatOptions,
+  sleep: (ms: number) => Promise<void>,
+  log: (line: string) => void,
+): Promise<void> {
+  for (let round = 0; round < 4; round += 1) {
+    const cache = mkdtempSync(join(tmpdir(), 'dsh-patch-pack-cli-cache-'))
+    const flags = [`--registry=${REGISTRY}`, `--cache=${cache}`, '--json', ...args]
+    const res = spawnSync('npm', flags, { cwd, encoding: 'utf8' })
+    rmSync(cache, { recursive: true, force: true })
+    const text = `${res.stdout ?? ''}\n${res.stderr ?? ''}`
+    if (res.status === 0) return
+    if (!text.includes('EOTP')) throw new Error(text)
+    const urls = findEotpUrls(res.stdout ?? '', res.stderr ?? '')
+    if (!urls?.authUrl || !urls.doneUrl) throw new Error(`no 2FA URL in CLI output: ${text}`)
+    const otp = await solveBrowserOtp(urls.authUrl, urls.doneUrl, baseOpts, api, sleep, log)
+    const retryCache = mkdtempSync(join(tmpdir(), 'dsh-patch-pack-cli-cache-'))
+    const retryFlags = [`--registry=${REGISTRY}`, `--cache=${retryCache}`, '--json', `--otp=${otp}`, ...args]
+    const retry = spawnSync('npm', retryFlags, { cwd, encoding: 'utf8' })
+    rmSync(retryCache, { recursive: true, force: true })
+    if (retry.status === 0) return
+    const retryText = `${retry.stdout ?? ''}\n${retry.stderr ?? ''}`
+    if (!retryText.includes('EOTP')) throw new Error(retryText)
+  }
+  throw new Error('npm command failed after repeated 2FA challenges')
 }
 
 export async function bootstrapNewPackages(root = ROOT, options: RunnerOptions = {}): Promise<string[]> {
@@ -242,70 +268,11 @@ export async function bootstrapNewPackages(root = ROOT, options: RunnerOptions =
       if (!exists) {
         const pkgDir = join(workDir, name.replace('/', '-'))
         mkdirSync(pkgDir, { recursive: true })
-        const manifest = placeholderManifest(entry)
-        writeFileSync(join(pkgDir, 'package.json'), `${JSON.stringify(manifest, null, 2)}\n`)
-        writeFileSync(
-          join(pkgDir, 'README.md'),
-          `# ${name}\n\nTemporary placeholder used once to enable OIDC trusted publishing.\n`,
-        )
-        log(`registering ${name} on npm (initial placeholder publish)...`)
-        // Use the npm CLI for publish so user-agent, npm-command and auth headers
-        // match what the registry expects for new-package creation.
-        const runCliPublish = async (otp?: string): Promise<{ ok: boolean; text: string }> => {
-          const cliCache = mkdtempSync(join(tmpdir(), 'dsh-patch-pack-pub-cache-'))
-          const flags = [
-            `--registry=${REGISTRY}`,
-            `--cache=${cliCache}`,
-            '--access=public',
-            `--tag=${PLACEHOLDER_TAG}`,
-            '--auth-type=web',
-            ...(otp ? [`--otp=${otp}`] : []),
-          ]
-          const res = spawnSync('npm', ['publish', ...flags], { cwd: pkgDir, encoding: 'utf8' })
-          rmSync(cliCache, { recursive: true, force: true })
-          return { ok: res.status === 0, text: `${res.stdout ?? ''}\n${res.stderr ?? ''}` }
-        }
-        let pub = await runCliPublish()
-        if (!pub.ok && pub.text.includes('EOTP')) {
-          // Extract authUrl via one --json CLI call (text output redacts URLs to ***).
-          const cliCache = mkdtempSync(join(tmpdir(), 'dsh-patch-pack-pub-cache-'))
-          const probe = spawnSync(
-            'npm',
-            [
-              'publish',
-              `--registry=${REGISTRY}`,
-              `--cache=${cliCache}`,
-              '--access=public',
-              `--tag=${PLACEHOLDER_TAG}`,
-              '--json',
-            ],
-            { cwd: pkgDir, encoding: 'utf8' },
-          )
-          rmSync(cliCache, { recursive: true, force: true })
-          let parsed: { error?: { authUrl?: string; doneUrl?: string } } = {}
-          for (const s of [probe.stdout, probe.stderr]) {
-            const i = (s ?? '').indexOf('{')
-            if (i !== -1) {
-              try {
-                const j = JSON.parse(s!.slice(i)) as typeof parsed
-                if (j.error?.authUrl) {
-                  parsed = j
-                  break
-                }
-              } catch {
-                // ignore
-              }
-            }
-          }
-          if (!parsed.error?.authUrl || !parsed.error.doneUrl) {
-            throw new Error(`could not get 2FA URL for ${name}: ${pub.text}`)
-          }
-          const otp = await solveBrowserOtp(parsed.error.authUrl, parsed.error.doneUrl, baseOpts, api, sleep, log)
-          pub = await runCliPublish(otp)
-        }
-        if (!pub.ok) {
-          throw new Error(`npm publish failed for ${name}:\n${pub.text}`)
-        }
+        const version = `0.0.0-bootstrap.${Math.floor(Date.now() / 1000)}`
+        writeFileSync(join(pkgDir, 'package.json'), `${JSON.stringify(placeholderManifest(entry, version), null, 2)}\n`)
+        writeFileSync(join(pkgDir, 'README.md'), `# ${name}\n\nTemporary bootstrap placeholder.\n`)
+        log(`registering ${name} on npm (placeholder ${version} under tag ${PLACEHOLDER_TAG})...`)
+        await runNpmCli(['publish', `--tag=${PLACEHOLDER_TAG}`, '--access=public'], pkgDir, api, baseOpts, sleep, log)
         for (let attempt = 0; attempt < 30; attempt += 1) {
           if (await packageExistsOnNpm(name, fetchImpl)) break
           await sleep(2000)
@@ -316,18 +283,17 @@ export async function bootstrapNewPackages(root = ROOT, options: RunnerOptions =
       }
 
       log(`granting OIDC publish permission on ${name}...`)
-      const trustBody = [
-        {
-          type: 'github',
-          claims: { repository: REPOSITORY, workflow_ref: { file: WORKFLOW } },
-          permissions: ['createPackage', 'createStagedPackage'],
-        },
-      ]
       await with2fa((o) =>
         api.fetch(`/-/package/${name.replace('/', '%2f')}/trust`, {
           ...o,
           method: 'POST',
-          body: trustBody,
+          body: [
+            {
+              type: 'github',
+              claims: { repository: REPOSITORY, workflow_ref: { file: WORKFLOW } },
+              permissions: ['createPackage', 'createStagedPackage'],
+            },
+          ],
         }),
       )
 
@@ -335,8 +301,38 @@ export async function bootstrapNewPackages(root = ROOT, options: RunnerOptions =
       try {
         await with2fa((o) => api.setMfa(name, 'publish', { ...o }))
       } catch {
-        log(`note: mfa=publish setting skipped on ${name} (OIDC already active)`)
+        log(`note: mfa=publish setting skipped on ${name}`)
       }
+
+      // Clean up temporary bootstrap placeholders so only the real release
+      // versions from `vp run release` exist (and `latest` is never a placeholder).
+      const packument = (await api.fetchJson(`/${encodeURIComponent(name).replace(/^%40/, '@')}?write=true`, {
+        ...baseOpts,
+      })) as { versions?: Record<string, unknown>; 'dist-tags'?: Record<string, string> }
+      for (const v of Object.keys(packument.versions ?? {})) {
+        if (v.startsWith('0.0.0-')) {
+          log(`cleaning up temporary version ${name}@${v}...`)
+          try {
+            await runNpmCli(['unpublish', `${name}@${v}`, '--force=true'], root, api, baseOpts, sleep, log)
+          } catch (err) {
+            log(`note: could not unpublish ${name}@${v}: ${(err as Error).message}`)
+          }
+        }
+      }
+      try {
+        const after = (await api.fetchJson(`/${encodeURIComponent(name).replace(/^%40/, '@')}?write=true`, {
+          ...baseOpts,
+        })) as { 'dist-tags'?: Record<string, string> }
+        if (after['dist-tags']?.latest === undefined || after['dist-tags']?.latest.startsWith('0.0.0-')) {
+          await runNpmCli(['dist-tag', 'rm', name, 'latest'], root, api, baseOpts, sleep, log).catch(() => {})
+        }
+        if (after['dist-tags']?.[PLACEHOLDER_TAG] !== undefined) {
+          await runNpmCli(['dist-tag', 'rm', name, PLACEHOLDER_TAG], root, api, baseOpts, sleep, log).catch(() => {})
+        }
+      } catch {
+        // dist-tag cleanup is best effort
+      }
+
       bootstrapped.push(name)
       log(`BOOTSTRAP_READY=${name}`)
     }
