@@ -54,6 +54,7 @@
     "patch:restore": "vpx tools/patch.ts restore",
     "verify:patches": "vpx tools/verify-patches.ts",
     "release": "bumpp",
+    "release:bootstrap": "vpx tools/bootstrap-oidc.ts",
     "release:check": "vpx tools/release.ts check",
     "release:plan": "vpx tools/release.ts plan",
     "release:pack": "vpx tools/release.ts pack"

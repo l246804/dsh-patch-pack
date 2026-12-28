@@ -42,6 +42,7 @@ vp run patch:status
 vp run patch:install -- <patch-id>
 vp run patch:restore -- <patch-id>
 vp run release
+vp run release:bootstrap
 vp run release:check
 vp run release:plan
 vp run release:pack

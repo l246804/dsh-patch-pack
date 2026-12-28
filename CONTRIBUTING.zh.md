@@ -26,6 +26,7 @@
 │   ├── verify-patches.ts     # baseline, range and conflict checks
 │   ├── client-bundle.ts      # shared DSH client bundle build adapter
 │   ├── release.ts            # release checks and packing
+│   ├── bootstrap-oidc.ts     # first-time package + OIDC registration
 │   ├── release-meta.ts       # release metadata from the version tag
 │   ├── release-notes.ts      # release notes from the tag diff
 │   ├── doctor.ts             # local environment report
@@ -62,6 +63,7 @@
 | `vp run i18n:sync`                   | 刷新语言切换块                            |
 | `vp run i18n:confirm`                | 更新翻译记录                              |
 | `vp run release`                     | bumpp 升级根版本并同步子包版本            |
+| `vp run release:bootstrap`           | 为未上架新包发占位包并绑定 npm OIDC       |
 | `vp run release:check`               | 检查可发布包元数据                        |
 | `vp run release:plan`                | 打印待发布包列表                          |
 | `vp run release:pack`                | 构建并打包 tarball 到 `dist/release/`     |

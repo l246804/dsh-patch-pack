@@ -34,48 +34,19 @@ Use an explicit version such as `0.1.0-rc.1` or `0.1.0-beta.1` for a prerelease.
 Publishing uses npm trusted publishing over GitHub Actions OIDC. The workflow does not use `NPM_TOKEN`.
 
 1. Log in to npm on your machine with `npm login` using an account that is an owner of the `@dsh-patch-pack` npm organization and has 2FA enabled.
-2. Publish the packages once so they exist on npm, or create them with staged publishing (see the bootstrap section below). Trusted publisher entries are stored per package on npmjs.com.
-3. For each of `dsh-patch-pack`, `@dsh-patch-pack/dsh-client-ui-sidebar-files`, `@dsh-patch-pack/dsh-client-ui-workspace` and `@dsh-patch-pack/dsh-exec-host`, either open its **Settings -> Trusted Publisher** page on npmjs.com or run npm's CLI after logging in:
+2. Run `vp run release:bootstrap` once before a release that introduces packages not yet on npm (see the next section).
 
-   ```sh
-   for pkg in dsh-patch-pack @dsh-patch-pack/dsh-client-ui-sidebar-files @dsh-patch-pack/dsh-client-ui-workspace @dsh-patch-pack/dsh-exec-host; do
-     npm trust github "$pkg" --file release.yml --repo l246804/dsh-patch-pack --allow-publish --allow-stage-publish -y
-   done
-   ```
+npm cannot store trusted publisher settings for a package that does not exist yet, and npm's `@scope/*` trusted publisher feature is not available. `tools/bootstrap-oidc.ts` bridges that one-time gap without touching workspace versions:
 
-4. Confirm each entry points at repository `l246804/dsh-patch-pack` and workflow filename `release.yml` (the file name only, not a path) and allows `npm publish` (`--allow-publish`). New trusted publisher configurations created after 2026-09-03 default to `npm stage publish` only, so a configuration without `npm publish` permission cannot publish directly. Publishing with `--tag <npm_tag>` sets `beta`, `rc` or `latest` inside the publish request itself and does not need the separate `npm dist-tag` permission.
+1. It checks each publishable workspace package on `registry.npmjs.org` and skips any package that already exists (so it is safe to rerun after adding a new package under `packages/`).
+2. For each missing package it publishes a minimal `0.0.0-bootstrap` placeholder tarball under the `bootstrap` dist-tag. It never sets `latest` and never modifies `package.json` files in the checkout.
+3. It runs `npm trust github <pkg> --file release.yml --repo l246804/dsh-patch-pack --allow-publish --allow-stage-publish -y` to grant OIDC publishing for this repository's `release.yml`, then runs `npm access set mfa=publish <pkg>` to require 2FA and disallow token publishing, and marks the placeholder version deprecated.
 
-A newly created trusted publisher configuration must complete a successful publish within 2 days or it expires. Configure it close to the release.
+When npm returns a 2FA challenge (`EOTP`), the script prints a `https://www.npmjs.com/auth/cli/...` link and polls `doneUrl` every 2 seconds. Open that link in your browser and approve once; the script automatically continues with all remaining steps and packages without further input. New trusted publisher configurations must complete a successful publish within 2 days or expire, so run `vp run release` right after the script finishes.
 
-### Bootstrap packages that do not exist on npm yet
+### Prereleases and the `latest` tag
 
-npm stores trusted publisher settings on an existing package. When the 4 packages have never been published, create them once with staged publishing. Staging a new package publishes a placeholder `0.0.0-stage` version so its settings page exists, and queues the requested version for approval.
-
-Use a dedicated bootstrap version such as `0.1.0-beta.0` that you never pass to `vp run release` afterwards, because npm rejects publishing a version that already exists. Run the bootstrap in a temporary copy so the main checkout stays clean:
-
-```sh
-git clone --no-local . /tmp/dsh-patch-pack-bootstrap
-cd /tmp/dsh-patch-pack-bootstrap
-pnpm install
-python3 -c 'import json, glob
-for p in ["package.json"] + glob.glob("packages/*/package.json"):
-    data = json.load(open(p))
-    data["version"] = "0.1.0-beta.0"
-    open(p, "w").write(json.dumps(data, indent=2) + "\n")'
-vp run -r build
-vpx tools/sync-patch-hashes.ts
-pnpm -r stage publish --include-workspace-root --access public --no-git-checks --tag beta
-npm stage list
-```
-
-Use `pnpm -r stage publish` (not `npm stage publish`) because pnpm rewrites the `workspace:*` dependency ranges into exact versions in the staged tarballs.
-
-Then finish on npmjs.com and the CLI:
-
-1. Approve each staged `0.1.0-beta.0` version on npmjs.com (Account -> Staged Packages) with one batch 2FA confirmation, or run `npm stage approve <stage-id>` for each id.
-2. Run `npm dist-tag ls <pkg>` for each package and, if `latest` still points at `0.0.0-stage`, run `npm dist-tag rm <pkg> latest` so a bare `pkg` install never resolves to the placeholder.
-3. Run the `npm trust github` loop from the previous section to attach OIDC publishing to all 4 packages.
-4. Delete `/tmp/dsh-patch-pack-bootstrap`. Now run `vp run release` in the clean main checkout with the real version `0.1.0-beta.1`. This runs CI end to end, publishes `0.1.0-beta.1` under `beta`, and validates the new trusted publisher configurations within their 2-day window.
+Publishing a version such as `0.1.0-beta.1` with `--tag beta` only sets the `beta` dist-tag. npm and pnpm resolve a bare package name (`dsh-patch-pack` without `@version` or `@beta`) to the `latest` dist-tag. Before any stable release exists on npm, install a prerelease with its dist-tag (`dsh plugin --profile web add dsh-patch-pack@beta`). Once you publish a stable version (for example `0.1.0`, selected as `patch` or typed in `vp run release`), `latest` points at that version and `dsh plugin --profile web add dsh-patch-pack` works as written in the root README.
 
 ## Publish
 

@@ -34,48 +34,19 @@
 发布使用 GitHub Actions OIDC 的 npm Trusted Publishing，workflow 不使用 `NPM_TOKEN`。
 
 1. 在本机运行 `npm login`，登录对 `@dsh-patch-pack` npm 组织拥有 owner 权限且已开启 2FA 的账号。
-2. 先让 4 个包在 npm 上存在，或用暂存发布创建它们（见下方首次引导）。Trusted publisher 配置按包存放在 npmjs.com 上。
-3. 对 `dsh-patch-pack`、`@dsh-patch-pack/dsh-client-ui-sidebar-files`、`@dsh-patch-pack/dsh-client-ui-workspace` 和 `@dsh-patch-pack/dsh-exec-host` 这 4 个包，分别在 npmjs.com 的包页面打开 **Settings -> Trusted Publisher** 配置，或在登录后运行以下命令：
+2. 在包含 npm 上尚不存在的新包发版前，运行一次 `vp run release:bootstrap`（见下一节）。
 
-   ```sh
-   for pkg in dsh-patch-pack @dsh-patch-pack/dsh-client-ui-sidebar-files @dsh-patch-pack/dsh-client-ui-workspace @dsh-patch-pack/dsh-exec-host; do
-     npm trust github "$pkg" --file release.yml --repo l246804/dsh-patch-pack --allow-publish --allow-stage-publish -y
-   done
-   ```
+npm 不能给尚不存在的包保存 trusted publisher 配置，也还不支持 `@scope/*` 级别的 trusted publisher。`tools/bootstrap-oidc.ts` 只补这一次性引导，不修改仓库版本号：
 
-4. 确认每项配置指向仓库 `l246804/dsh-patch-pack` 和工作流文件名 `release.yml`（只填文件名，不带路径），并允许 `npm publish`（即 `--allow-publish`）。2026-09-03 之后新建的 trusted publisher 默认只允许 `npm stage publish`，没有 `npm publish` 权限就无法直接发布。带 `--tag <npm_tag>` 的发布会在发布请求里一并设置 `beta`、`rc` 或 `latest`，不需要单独的 `npm dist-tag` 权限。
+1. 逐个查询 `registry.npmjs.org`，跳过已经存在的包（所以在 `packages/` 下新增子包后重跑它也是安全的，只处理新包）。
+2. 为每个缺失的包发布一个最小的 `0.0.0-bootstrap` 占位包，使用 `bootstrap` dist-tag。它不会设置 `latest`，也不会改动检出的任何 `package.json`。
+3. 运行 `npm trust github <pkg> --file release.yml --repo l246804/dsh-patch-pack --allow-publish --allow-stage-publish -y`，为本仓库的 `release.yml` 授予 OIDC 发布权限；随后执行 `npm access set mfa=publish <pkg>` 要求 2FA 并禁止 token 发布，并把占位版本标记为 deprecated。
 
-新建的 trusted publisher 配置必须在 2 天内完成一次成功发布，否则失效。请在临近发布时再配置。
+当 npm 返回 2FA 挑战（`EOTP`）时，脚本会打印一个 `https://www.npmjs.com/auth/cli/...` 链接并每 2 秒轮询一次。你在浏览器打开该链接确认一次即可，脚本会自动拿到一次性口令并继续跑完剩余全部步骤和包。新建的 trusted publisher 配置必须在 2 天内完成一次成功发布，否则失效，所以脚本跑完后请紧接着执行 `vp run release`。
 
-### 首次引导尚未发布到 npm 的包
+### 预发版与 `latest` 标签
 
-npm 把 trusted publisher 配置挂在已存在的包上。当这 4 个包从未发布过时，先用暂存发布（staged publishing）创建一次。暂存一个新包会先在 registry 上发布占位版本 `0.0.0-stage`，让包的设置页存在，同时把请求的版本放入待审批队列。
-
-引导使用一个专用版本号（如 `0.1.0-beta.0`），之后绝不再把它传给 `vp run release`，因为 npm 不允许重发已存在的版本。在临时副本里执行引导，保持主检出干净：
-
-```sh
-git clone --no-local . /tmp/dsh-patch-pack-bootstrap
-cd /tmp/dsh-patch-pack-bootstrap
-pnpm install
-python3 -c 'import json, glob
-for p in ["package.json"] + glob.glob("packages/*/package.json"):
-    data = json.load(open(p))
-    data["version"] = "0.1.0-beta.0"
-    open(p, "w").write(json.dumps(data, indent=2) + "\n")'
-vp run -r build
-vpx tools/sync-patch-hashes.ts
-pnpm -r stage publish --include-workspace-root --access public --no-git-checks --tag beta
-npm stage list
-```
-
-这里必须用 `pnpm -r stage publish` 而不是 `npm stage publish`，因为 pnpm 会把 `workspace:*` 依赖改写成精确版本号写进暂存 tarball。
-
-然后在 npmjs.com 和命令行完成剩余步骤：
-
-1. 在 npmjs.com 的 **Account -> Staged Packages** 页面一次性批量审批这 4 个 `0.1.0-beta.0` 版本并确认一次 2FA（或对每个 id 执行 `npm stage approve <stage-id>`）。
-2. 对每个包运行 `npm dist-tag ls <pkg>`；如果 `latest` 仍指向 `0.0.0-stage`，执行 `npm dist-tag rm <pkg> latest`，避免不带 tag 安装时拿到占位包。
-3. 运行上一节中的 `npm trust github` 循环，为 4 个包绑定 OIDC 发布权限。
-4. 删除 `/tmp/dsh-patch-pack-bootstrap`，回到干净的主检出运行 `vp run release` 并选择正式目标版本 `0.1.0-beta.1`。这会端到端跑通 CI、把 `0.1.0-beta.1` 发布到 `beta`，并在 trusted publisher 配置的 2 天有效期内完成首次 OIDC 验证。
+发布 `0.1.0-beta.1` 这类版本时，`--tag beta` 只会设置 `beta` 标签。npm 和 pnpm 解析不带版本号的包名（如 `dsh-patch-pack`）时取的是 `latest` 标签。在首个稳定版发布到 npm 之前，请带 dist-tag 安装预发版（`dsh plugin --profile web add dsh-patch-pack@beta`）。当你发布稳定版（例如 `0.1.0`，在 `vp run release` 中选 `patch` 或直接输入）后，`latest` 会指向该版本，根 README 中的 `dsh plugin --profile web add dsh-patch-pack` 即可直接使用。
 
 ## 发布
 

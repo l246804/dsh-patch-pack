@@ -26,6 +26,7 @@ This guide covers the development workflow for `dsh-patch-pack`. Read the [archi
 │   ├── verify-patches.ts     # baseline, range and conflict checks
 │   ├── client-bundle.ts      # shared DSH client bundle build adapter
 │   ├── release.ts            # release checks and packing
+│   ├── bootstrap-oidc.ts     # first-time package + OIDC registration
 │   ├── release-meta.ts       # release metadata from the version tag
 │   ├── release-notes.ts      # release notes from the tag diff
 │   ├── doctor.ts             # local environment report
@@ -62,6 +63,7 @@ Dependency versions come from the named catalogs in `pnpm-workspace.yaml`. Add o
 | `vp run i18n:sync`                   | Refresh language switchers                                            |
 | `vp run i18n:confirm`                | Update translation records                                            |
 | `vp run release`                     | Bump the root version and sync package versions                       |
+| `vp run release:bootstrap`           | Publish missing packages' placeholders and attach npm OIDC            |
 | `vp run release:check`               | Check publishable package metadata                                    |
 | `vp run release:plan`                | Print the packages to publish                                         |
 | `vp run release:pack`                | Build and pack tarballs to `dist/release/`                            |
