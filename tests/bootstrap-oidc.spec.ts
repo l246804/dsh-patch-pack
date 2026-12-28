@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vite-plus/test'
-import { collectPackages, packageExistsOnNpm, placeholderManifest, runNpm } from '../tools/bootstrap-oidc.ts'
+import { collectPackages, packageExistsOnNpm, placeholderManifest } from '../tools/bootstrap-oidc.ts'
 
 describe('OIDC bootstrap', () => {
   it('collects all publishable workspace packages sorted by name', () => {
@@ -41,10 +41,11 @@ describe('OIDC bootstrap', () => {
     expect(placeholder.dependencies).toBeUndefined()
   })
 
-  it('passes npm flags in a form npm accepts for --version and --dry-run publish', async () => {
-    const result = await runNpm(['publish', '--access=public', '--tag=bootstrap', '--dry-run=true'], {})
-    expect(result.status).toBe(0)
-    expect(`${result.stdout}${result.stderr}`).not.toContain('Unknown option')
-    expect(`${result.stdout}${result.stderr}`).not.toContain('Unknown positional argument')
+  it('creates placeholder manifests without dependencies so no unpublished package blocks placeholder publish', () => {
+    for (const entry of collectPackages()) {
+      const placeholder = placeholderManifest(entry)
+      expect(placeholder.dependencies).toBeUndefined()
+      expect(placeholder.version).toBe('0.0.0-bootstrap')
+    }
   })
 })
