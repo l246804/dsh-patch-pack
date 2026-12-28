@@ -11,6 +11,7 @@
   "files": [
     "lib",
     "src",
+    "!src/tests",
     "patch.json",
     "upstream.json",
     "README*.md",

@@ -3,8 +3,8 @@ import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vite-plus/test'
-import { composeEdits, installPatch, readPatchState, restorePatch, patchStatuses } from '../src/patch-store.ts'
-import type { PatchEdit, PatchListEntry } from '../src/patch-types.ts'
+import { composeEdits, installPatch, readPatchState, restorePatch, patchStatuses } from '../patch-store.ts'
+import type { PatchEdit, PatchListEntry } from '../patch-types.ts'
 
 function sha(value: string | Buffer): string {
   return createHash('sha256').update(value).digest('hex')

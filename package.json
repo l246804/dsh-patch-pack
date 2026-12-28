@@ -11,6 +11,7 @@
   "files": [
     "lib",
     "src",
+    "!src/tests",
     "locale",
     "icon.svg",
     "cordis.patch.yml",
@@ -39,7 +40,7 @@
     "ready": "vp run verify",
     "check": "vp check",
     "fmt": "vp fmt",
-    "test": "vp test run --dir tests",
+    "test": "vp test run --dir src/tests && vp test run --dir tests",
     "build": "vpx tools/patch-list.ts && vp pack",
     "verify": "vp check && vpx tools/i18n.ts verify && vpx tools/patch-list.ts --check && vpx tools/verify-patches.ts && vp run -r build && vp run -r test",
     "doctor": "vpx tools/doctor.ts",

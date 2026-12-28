@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vite-plus/test'
-import { dictionaries } from '../src/client/locales.ts'
+import { dictionaries } from '../client/locales.ts'
 
 describe('client locale dictionaries', () => {
   it('keeps the same non-empty keys for every configured locale', () => {
@@ -20,7 +20,7 @@ describe('client locale dictionaries', () => {
 
   it('keeps the plugin page metadata localized in every locale file', () => {
     const read = (locale: string) =>
-      JSON.parse(readFileSync(join(import.meta.dirname, `../locale/${locale}.json`), 'utf8')) as {
+      JSON.parse(readFileSync(join(import.meta.dirname, `../../locale/${locale}.json`), 'utf8')) as {
         meta: { title: string; description: string }
       }
     const en = read('en')

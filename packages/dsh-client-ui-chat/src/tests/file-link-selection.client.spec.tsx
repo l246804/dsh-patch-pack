@@ -6,11 +6,11 @@ import {
   type MarkdownDelegateProviderProps,
 } from '@deepseek-ai/dsh-client-ui-primitives/src/client/markdown/MarkdownDelegate.tsx'
 import { MarkdownText } from '@deepseek-ai/dsh-client-ui-primitives/src/client/markdown/MarkdownText.tsx'
-import { readTextSelection, selectedText, type ReadMarkdown } from '../src/client/chat/text-selection.ts'
+import { readTextSelection, selectedText, type ReadMarkdown } from '../client/chat/text-selection.ts'
 import {
   TEXT_INTERACTION_CONTENT_ATTRIBUTE,
   withTextInteractionContent,
-} from '../src/client/patch/text-interaction-content.ts'
+} from '../client/patch/text-interaction-content.ts'
 
 const labels = {
   code: { copyLabel: 'Copy', copiedLabel: 'Copied' },

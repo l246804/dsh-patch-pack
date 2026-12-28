@@ -6,9 +6,9 @@ import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import type { PaneId, TabId } from '@deepseek-ai/dsh-client-ui-dockkit/client'
 import type { SidebarRightTabActions, SidebarRightTabInfo } from '@deepseek-ai/dsh-client-ui-sidebar-right/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import { createFilesStore } from '../src/client/store.ts'
-import { FilesBody, type FilesBodyProps } from '../src/client/FilesBody.tsx'
-import { zh } from '../src/client/locales.ts'
+import { createFilesStore } from '../client/store.ts'
+import { FilesBody, type FilesBodyProps } from '../client/FilesBody.tsx'
+import { zh } from '../client/locales.ts'
 
 vi.mock('@deepseek-ai/dsh-client-ui-primitives/client', () => {
   const Icon = () => null

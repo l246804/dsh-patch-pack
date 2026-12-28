@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from 'vite-plus/test'
 import type { ObservableSnapshot } from '@deepseek-ai/dsh-client-store'
 import type { EnvironmentId, WorkspaceId, WorkspaceView } from '@deepseek-ai/dsh-api-workspace-controller/client'
-import type {} from '../src/client/contract/slots.ts'
-import { moveToTopAnchor, moveToTopMenuContribution } from '../src/client/patch/move-to-top.ts'
-import { zh } from '../src/client/locales.ts'
-import type { SessionGroupBy } from '../src/client/stores.ts'
+import type {} from '../client/contract/slots.ts'
+import { moveToTopAnchor, moveToTopMenuContribution } from '../client/patch/move-to-top.ts'
+import { zh } from '../client/locales.ts'
+import type { SessionGroupBy } from '../client/stores.ts'
 
 const wid = (id: string) => id as WorkspaceId
 

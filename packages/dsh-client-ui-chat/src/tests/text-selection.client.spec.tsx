@@ -6,8 +6,8 @@ import {
   type MarkdownDelegateProviderProps,
 } from '@deepseek-ai/dsh-client-ui-primitives/src/client/markdown/MarkdownDelegate.tsx'
 import { MarkdownText } from '@deepseek-ai/dsh-client-ui-primitives/src/client/markdown/MarkdownText.tsx'
-import { readTextSelection as capture, selectedText as serializeSelection } from '../src/client/chat/text-selection.ts'
-import type { ReadMarkdown, TextSelection } from '../src/client/chat/text-selection.ts'
+import { readTextSelection as capture, selectedText as serializeSelection } from '../client/chat/text-selection.ts'
+import type { ReadMarkdown, TextSelection } from '../client/chat/text-selection.ts'
 
 const selectionRef: NonNullable<MarkdownDelegateProviderProps['selectionRef']> = { current: null }
 

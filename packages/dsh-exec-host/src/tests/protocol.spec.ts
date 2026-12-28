@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { PassThrough, Transform, Writable } from 'node:stream'
-import { encodeValue } from '../src/codec.ts'
+import { encodeValue } from '../codec.ts'
 import { describe, expect, it, vi } from 'vite-plus/test'
 import {
   asError,
@@ -13,7 +13,7 @@ import {
   RpcPeer,
   type RpcHandler,
   type RpcLimits,
-} from '../src/protocol.ts'
+} from '../protocol.ts'
 import { decodeFrames, frame, type WireFrame } from './fixtures/frames.ts'
 
 const limits: RpcLimits = { maxFrameBytes: 1024, maxMessageBytes: 8192, maxPending: 2, cancelGraceMs: 10_000 }
