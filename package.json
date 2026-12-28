@@ -64,17 +64,20 @@
     "@dsh-patch-pack/dsh-exec-host": "workspace:*"
   },
   "devDependencies": {
-    "@deepseek-ai/cordis": "~4.3.0",
-    "@deepseek-ai/dsh-client-ui-primitives": "0.4.0-rc.1",
-    "@types/node": "catalog:",
-    "@types/react": "~19.3.2",
-    "@types/react-dom": "~19.3.0",
-    "bumpp": "^12.3.0",
-    "immer": "^10.1.1",
-    "react": "^19.3.1",
-    "typescript": "catalog:",
-    "vite-plus": "^1.11.1",
-    "zustand": "~4.5.7"
+    "@deepseek-ai/cordis": "catalog:deepseek-ai",
+    "@deepseek-ai/dsh-client-ui-primitives": "catalog:deepseek-ai",
+    "@types/node": "catalog:tooling",
+    "@types/react": "catalog:react",
+    "@types/react-dom": "catalog:react",
+    "bumpp": "catalog:tooling",
+    "immer": "catalog:runtime",
+    "react": "catalog:react",
+    "typescript": "catalog:tooling",
+    "vite-plus": "catalog:tooling",
+    "zustand": "catalog:runtime"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "catalog:deepseek-ai"
   },
   "icon": "./icon.svg",
   "devEngines": {
