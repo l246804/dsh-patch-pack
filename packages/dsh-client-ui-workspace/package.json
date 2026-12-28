@@ -1,6 +1,6 @@
 {
   "name": "@dsh-patch-pack/dsh-client-ui-workspace",
-  "version": "0.2.0-beta.1",
+  "version": "0.2.0-beta.2",
   "description": "Adds a Move to top action to the Workspace menu.",
   "license": "MIT",
   "repository": {

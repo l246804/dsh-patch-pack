@@ -1,6 +1,6 @@
 {
   "name": "dsh-patch-pack",
-  "version": "0.2.0-beta.1",
+  "version": "0.2.0-beta.2",
   "description": "Community replacement plugins and plugin-manager UI for DeepSeek Harness.",
   "license": "MIT",
   "repository": {
