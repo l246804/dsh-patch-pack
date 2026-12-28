@@ -158,14 +158,15 @@ export async function runNpm(args: string[], options: NpmRunnerOptions = {}): Pr
   }
 }
 
-async function waitUntilPublished(name: string, version: string, fetchImpl = fetch): Promise<void> {
+async function waitUntilRegistered(name: string, fetchImpl = fetch): Promise<void> {
+  // npm's first publish of a brand-new package name may create an automatic
+  // `0.0.0-stage` placeholder rather than the exact placeholder version, so only
+  // wait until the package itself exists on the registry.
   for (let attempt = 0; attempt < 30; attempt += 1) {
-    const url = `${REGISTRY}/${name.replace('/', '%2f')}/${version}`
-    const response = await fetchImpl(url, { method: 'HEAD' })
-    if (response.status === 200) return
+    if (await packageExistsOnNpm(name, fetchImpl)) return
     await new Promise((resolvePromise) => setTimeout(resolvePromise, 2000))
   }
-  throw new Error(`${name}@${version} did not become available on npm within 60s`)
+  throw new Error(`${name} did not become available on npm within 60s`)
 }
 
 export function placeholderManifest(entry: PackageEntry): Record<string, unknown> {
@@ -179,40 +180,53 @@ export function placeholderManifest(entry: PackageEntry): Record<string, unknown
   }
 }
 
+async function hasOidcTrust(name: string, options: NpmRunnerOptions): Promise<boolean> {
+  const list = await runNpm(['trust', 'list', name], options)
+  if (list.status !== 0) return false
+  return list.stdout.includes('github') && list.stdout.includes(REPOSITORY)
+}
+
 export async function bootstrapNewPackages(root = ROOT, options: NpmRunnerOptions = {}): Promise<string[]> {
   const log = options.log ?? ((line: string) => process.stderr.write(`${line}\n`))
   const packages = collectPackages(root)
-  const missing: PackageEntry[] = []
+  const todo: { entry: PackageEntry; needsPublish: boolean }[] = []
   for (const entry of packages) {
-    if (await packageExistsOnNpm(entry.manifest.name, options.fetchImpl)) {
-      log(`skip ${entry.manifest.name}: already on npm`)
+    const exists = await packageExistsOnNpm(entry.manifest.name, options.fetchImpl)
+    const trusted = exists && (await hasOidcTrust(entry.manifest.name, options))
+    if (trusted) {
+      log(`skip ${entry.manifest.name}: already on npm with OIDC configured`)
     } else {
-      missing.push(entry)
+      todo.push({ entry, needsPublish: !exists })
     }
   }
-  if (missing.length === 0) {
-    log('All workspace packages already exist on npm. Nothing to bootstrap.')
+  if (todo.length === 0) {
+    log('All workspace packages already have OIDC configured.')
     return []
   }
 
   const workDir = mkdtempSync(join(tmpdir(), 'dsh-patch-pack-bootstrap-'))
   const bootstrapped: string[] = []
   try {
-    for (const entry of missing) {
-      const pkgDir = join(workDir, 'pkg')
-      mkdirSync(pkgDir, { recursive: true })
-      writeFileSync(join(pkgDir, 'package.json'), `${JSON.stringify(placeholderManifest(entry), null, 2)}\n`)
-      writeFileSync(
-        join(pkgDir, 'README.md'),
-        `# ${entry.manifest.name}\n\nTemporary placeholder used once to enable OIDC trusted publishing. Install a real release version instead.\n`,
-      )
+    for (const { entry, needsPublish } of todo) {
+      if (needsPublish) {
+        const pkgDir = join(workDir, entry.manifest.name.replace('/', '-'))
+        mkdirSync(pkgDir, { recursive: true })
+        writeFileSync(join(pkgDir, 'package.json'), `${JSON.stringify(placeholderManifest(entry), null, 2)}\n`)
+        writeFileSync(
+          join(pkgDir, 'README.md'),
+          `# ${entry.manifest.name}\n\nTemporary placeholder used once to enable OIDC trusted publishing. Install a real release version instead.\n`,
+        )
 
-      log(`publishing ${entry.manifest.name}@${PLACEHOLDER_VERSION} (--tag ${PLACEHOLDER_TAG})...`)
-      const pub = await runNpm(['publish', '--access=public', `--tag=${PLACEHOLDER_TAG}`], { ...options, cwd: pkgDir })
-      if (pub.status !== 0) {
-        throw new Error(`npm publish failed for ${entry.manifest.name}:\n${pub.stderr || pub.stdout}`)
+        log(`registering package ${entry.manifest.name} on npm (initial placeholder publish)...`)
+        const pub = await runNpm(['publish', '--access=public', `--tag=${PLACEHOLDER_TAG}`], {
+          ...options,
+          cwd: pkgDir,
+        })
+        if (pub.status !== 0) {
+          throw new Error(`npm publish failed for ${entry.manifest.name}:\n${pub.stderr || pub.stdout}`)
+        }
+        await waitUntilRegistered(entry.manifest.name, options.fetchImpl)
       }
-      await waitUntilPublished(entry.manifest.name, PLACEHOLDER_VERSION, options.fetchImpl)
 
       log(`attaching OIDC trusted publisher to ${entry.manifest.name}...`)
       const trust = await runNpm(
@@ -236,14 +250,16 @@ export async function bootstrapNewPackages(root = ROOT, options: NpmRunnerOption
       if (mfa.status !== 0) {
         log(`warning: could not set mfa=publish on ${entry.manifest.name} (OIDC is already configured)`)
       }
-      await runNpm(
-        [
-          'deprecate',
-          `${entry.manifest.name}@${PLACEHOLDER_VERSION}`,
-          'OIDC bootstrap placeholder. Install a release version instead.',
-        ],
-        options,
-      )
+      if (needsPublish) {
+        await runNpm(
+          [
+            'deprecate',
+            `${entry.manifest.name}@${PLACEHOLDER_VERSION}`,
+            'OIDC bootstrap placeholder. Install a release version instead.',
+          ],
+          options,
+        )
+      }
       bootstrapped.push(entry.manifest.name)
       log(`ready ${entry.manifest.name}`)
     }
