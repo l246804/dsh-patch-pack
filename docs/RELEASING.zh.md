@@ -38,11 +38,11 @@
 
 npm 不能给尚不存在的包保存 trusted publisher 配置，也还不支持 `@scope/*` 级别的 trusted publisher。`tools/bootstrap-oidc.ts` 只补这一次性引导，不修改仓库版本号：
 
-1. 逐个查询 `registry.npmjs.org`，跳过已经存在的包（所以在 `packages/` 下新增子包后重跑它也是安全的，只处理新包）。
-2. 为每个缺失的包发布一个最小的 `0.0.0-bootstrap` 占位包，使用 `bootstrap` dist-tag。它不会设置 `latest`，也不会改动检出的任何 `package.json`。
-3. 运行 `npm trust github <pkg> --file release.yml --repo l246804/dsh-patch-pack --allow-publish --allow-stage-publish -y`，为本仓库的 `release.yml` 授予 OIDC 发布权限；随后执行 `npm access set mfa=publish <pkg>` 要求 2FA 并禁止 token 发布，并把占位版本标记为 deprecated。
+1. 逐个查询 `registry.npmjs.org`，并在本地 `node_modules/.cache/dsh-patch-pack-bootstrap/done.json`（可用 `DSH_BOOTSTRAP_STATE_FILE` 覆盖）记录已引导完成的包，重跑时跳过（在 `packages/` 下新增子包后重跑会只处理新子包）。
+2. 为每个缺失的包发布一个最小的 `0.0.0-bootstrap.<时间戳>` 占位包，使用 `bootstrap` dist-tag，不改动检出的任何 `package.json`。npm 可能会另外自动建一个 `0.0.0-stage` 空壳；两者都是预发布版本号，脚本不删除它们（因为删掉包上最后一个版本会导致包名被锁定 24 小时）。
+3. 调用 npm 的 trusted publisher 接口，给 `l246804/dsh-patch-pack` 的 `release.yml` 授予 OIDC `npm publish` 和 `npm stage publish` 权限，尝试设置 `mfa=publish`（当前验证窗口允许时生效），并移除临时的 `bootstrap` dist-tag。后续 `release` 发布会把 `latest` 更新为正式版本。
 
-当 npm 返回 2FA 挑战（`EOTP`）时，脚本会打印一个 `https://www.npmjs.com/auth/cli/...` 链接并每 2 秒轮询一次。你在浏览器打开该链接确认一次即可，脚本会自动拿到一次性口令并继续跑完剩余全部步骤和包。新建的 trusted publisher 配置必须在 2 天内完成一次成功发布，否则失效，所以脚本跑完后请紧接着执行 `vp run release`。
+当 npm 返回 2FA 挑战（`EOTP`）时，脚本会打印 `BROWSER_OTP_URL=https://www.npmjs.com/auth/cli/...` 并每 2 秒轮询一次（每个链接有效期窗口 10 分钟）。在浏览器打开链接确认即可，脚本会自动继续。新建的 trusted publisher 配置必须在 2 天内完成一次成功发布，否则失效，所以脚本跑完后请紧接着执行 `vp run release`。
 
 ### 预发版与 `latest` 标签
 

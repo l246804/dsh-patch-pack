@@ -38,11 +38,11 @@ Publishing uses npm trusted publishing over GitHub Actions OIDC. The workflow do
 
 npm cannot store trusted publisher settings for a package that does not exist yet, and npm's `@scope/*` trusted publisher feature is not available. `tools/bootstrap-oidc.ts` bridges that one-time gap without touching workspace versions:
 
-1. It checks each publishable workspace package on `registry.npmjs.org` and skips any package that already exists (so it is safe to rerun after adding a new package under `packages/`).
-2. For each missing package it publishes a minimal `0.0.0-bootstrap` placeholder tarball under the `bootstrap` dist-tag. It never sets `latest` and never modifies `package.json` files in the checkout.
-3. It runs `npm trust github <pkg> --file release.yml --repo l246804/dsh-patch-pack --allow-publish --allow-stage-publish -y` to grant OIDC publishing for this repository's `release.yml`, then runs `npm access set mfa=publish <pkg>` to require 2FA and disallow token publishing, and marks the placeholder version deprecated.
+1. It checks each publishable workspace package on `registry.npmjs.org` and remembers packages already bootstrapped locally in `node_modules/.cache/dsh-patch-pack-bootstrap/done.json` so reruns skip them (override with `DSH_BOOTSTRAP_STATE_FILE`). A newly added package under `packages/` is picked up on the next run.
+2. For each missing package it publishes a minimal `0.0.0-bootstrap.<timestamp>` placeholder tarball under the `bootstrap` dist-tag. It never modifies `package.json` files in the checkout. npm may create its own `0.0.0-stage` stub as well; both are prerelease versions and are left in place because unpublishing a package's last version locks the name for 24 hours.
+3. It calls npm's trusted publisher API to grant OIDC `npm publish` and `npm stage publish` for `release.yml` in `l246804/dsh-patch-pack`, tries `mfa=publish` (if npm allows it in the current verification window), and removes the temporary `bootstrap` dist-tag. The later `release` publish moves `latest` to the real release version.
 
-When npm returns a 2FA challenge (`EOTP`), the script prints a `https://www.npmjs.com/auth/cli/...` link and polls `doneUrl` every 2 seconds. Open that link in your browser and approve once; the script automatically continues with all remaining steps and packages without further input. New trusted publisher configurations must complete a successful publish within 2 days or expire, so run `vp run release` right after the script finishes.
+When npm returns a 2FA challenge (`EOTP`), the script prints `BROWSER_OTP_URL=https://www.npmjs.com/auth/cli/...` and polls `doneUrl` every 2 seconds (10-minute window per link). Open each link in your browser and approve it; the script continues automatically. New trusted publisher configurations must complete a successful publish within 2 days or expire, so run `vp run release` right after the script finishes.
 
 ### Prereleases and the `latest` tag
 

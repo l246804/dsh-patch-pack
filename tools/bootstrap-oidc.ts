@@ -244,7 +244,10 @@ export async function bootstrapNewPackages(root = ROOT, options: RunnerOptions =
     throw new Error('too many consecutive OTP rejections')
   }
 
-  const doneFile = process.env.DSH_BOOTSTRAP_STATE_FILE ?? join(root, '.bootstrap-oidc-done.json')
+  const doneFile =
+    process.env.DSH_BOOTSTRAP_STATE_FILE ??
+    join(root, 'node_modules', '.cache', 'dsh-patch-pack-bootstrap', 'done.json')
+  mkdirSync(dirname(doneFile), { recursive: true })
   const doneNames = new Set<string>(
     existsSync(doneFile) ? (JSON.parse(readFileSync(doneFile, 'utf8')) as string[]) : [],
   )
