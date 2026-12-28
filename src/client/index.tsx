@@ -10,12 +10,20 @@ import {
   Tag,
   TextShimmer,
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
-import { useCallback, useEffect, useRef, useState } from 'react'
-import type { BundleInfo, ChangeResult, PluginInstallLogChunk } from '@deepseek-ai/dsh-plugin-manager/types'
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
+import type {
+  BundleInfo,
+  ChangeResult,
+  PluginInstallLogChunk,
+  PluginInstallProgress,
+  PluginInstallRequestId,
+} from '@deepseek-ai/dsh-plugin-manager/types'
 import type { LocalizedText } from '../catalog.ts'
-import { CATALOG } from '../catalog.ts'
+import { BUNDLE_VERSION, CATALOG } from '../catalog.ts'
 import css from './plugin-panel.module.css'
 import { dictionaries } from './locales.ts'
+import { InstallPluginModal } from './install-modal.tsx'
+import { INITIAL_INSTALL_STATE, installSpecOf, isInstallPending, reduceInstallState } from './install-state.ts'
 import {
   changeErrorMessage,
   failureMessage,
@@ -65,6 +73,10 @@ interface ConfirmUninstallState {
   title: string
 }
 
+interface InstallTarget {
+  feature: FeatureView
+}
+
 function localizeText(localeId: string, text: LocalizedText): string {
   const short = localeId.toLowerCase().split('-')[0]
   return short === 'zh' ? text.zh : text.en
@@ -101,7 +113,10 @@ export function PluginListPanel({ view, t, ctx }: { view?: string; t: Translate;
   const [busyMap, setBusyMap] = useState<Record<string, string>>({})
   const [checkingUpdates, setCheckingUpdates] = useState(false)
   const [confirmUninstall, setConfirmUninstall] = useState<ConfirmUninstallState | null>(null)
-  const [logs, setLogs] = useState('')
+  const [installTarget, setInstallTarget] = useState<InstallTarget | null>(null)
+  const [installState, dispatchInstall] = useReducer(reduceInstallState, INITIAL_INSTALL_STATE)
+  const installStateRef = useRef(installState)
+  installStateRef.current = installState
   const mounted = useRef(true)
   const versionsRef = useRef(versions)
   versionsRef.current = versions
@@ -163,14 +178,15 @@ export function PluginListPanel({ view, t, ctx }: { view?: string; t: Translate;
       void loadRef.current()
     })
     const offLog = ctx.remote.$on('plugin-manager/install-log', (chunk: unknown) => {
-      const c = chunk as PluginInstallLogChunk
-      if (typeof c?.text === 'string' && mounted.current) {
-        setLogs((prev) => (prev + c.text).slice(-12000))
-      }
+      if (mounted.current) dispatchInstall({ type: 'log', chunk: chunk as PluginInstallLogChunk })
+    })
+    const offState = ctx.remote.$on('plugin-manager/install-state', (progress: unknown) => {
+      if (mounted.current) dispatchInstall({ type: 'progress', progress: progress as PluginInstallProgress })
     })
     return () => {
       offChanged()
       offLog()
+      offState()
     }
   }, [view, ctx])
 
@@ -203,12 +219,13 @@ export function PluginListPanel({ view, t, ctx }: { view?: string; t: Translate;
     name: string,
     title: string,
     label: string,
-    call: () => Promise<Awaited<ReturnType<PluginManagerRemote['installBundle']>>>,
+    call: () => Promise<
+      { ok: true; value: ChangeResult } | { ok: false; error: { code: string; diagnostic?: string; message?: string } }
+    >,
     successMessage?: string,
   ): Promise<boolean> => {
     setBusy(name, label)
     setSuccessText(null)
-    setLogs('')
     try {
       const answer = await call()
       if (!mounted.current) return false
@@ -222,16 +239,94 @@ export function PluginListPanel({ view, t, ctx }: { view?: string; t: Translate;
     }
   }
 
-  const installFeature = async (feature: FeatureView): Promise<void> => {
+  const runInstall = async (feature: FeatureView, retry = false): Promise<void> => {
     if (pm === undefined) return
-    const title = localizeText(localeId, feature.title)
-    await runRemote(
-      feature.packageName,
-      title,
-      `${t('install')}…`,
-      () => pm.installBundle(feature.packageName, { saveExact: true }),
-      t('operationDoneApplied', { title }),
-    )
+    const requestId = crypto.randomUUID() as PluginInstallRequestId
+    const spec = installSpecOf(feature.packageName, BUNDLE_VERSION)
+    dispatchInstall({ type: retry ? 'retry' : 'open', requestId })
+    setBusy(feature.packageName, `${t('install')}…`)
+    setFeatureErrors((prev) => {
+      if (!(feature.packageName in prev)) return prev
+      const next = { ...prev }
+      delete next[feature.packageName]
+      return next
+    })
+    try {
+      const answer = await pm.installBundle(spec, {
+        saveExact: true,
+        enabled: true,
+        requestId,
+        expected: { name: feature.packageName, version: BUNDLE_VERSION },
+      })
+      if (!mounted.current) return
+      if (answer.ok) {
+        dispatchInstall({ type: 'settled', result: answer.value })
+        if (answer.value.application === 'failed') {
+          recordFailure(
+            feature.packageName,
+            localizeText(localeId, feature.title),
+            errorHintFor(answer.value.error?.code, t),
+            changeErrorMessage(answer.value),
+          )
+        }
+      } else {
+        dispatchInstall({ type: 'transport-error', message: failureMessage(answer.error) })
+        recordFailure(
+          feature.packageName,
+          localizeText(localeId, feature.title),
+          t('errorGenericHint'),
+          failureMessage(answer.error),
+        )
+      }
+      await loadRef.current()
+    } finally {
+      if (mounted.current) setBusy(feature.packageName, null)
+    }
+  }
+
+  const openInstall = (feature: FeatureView): void => {
+    setSuccessText(null)
+    setInstallTarget({ feature })
+    void runInstall(feature)
+  }
+
+  const closeInstall = (): void => {
+    const current = installStateRef.current
+    dispatchInstall({ type: 'close' })
+    setInstallTarget(null)
+    void loadRef.current()
+    if (!current.open || !isInstallPending(current.phase) || current.phase === 'applying') return
+    if (pm === undefined || current.requestId === undefined) return
+    void pm.cancelInstall(current.requestId).then((answer) => {
+      if (!mounted.current || answer.ok !== true) return
+      if (answer.value.status !== 'cancelled') {
+        dispatchInstall({
+          type: 'cancel-note',
+          status: answer.value.status === 'too-late' ? 'too-late' : 'not-running',
+        })
+      }
+      void loadRef.current()
+    })
+  }
+
+  const cancelInstallInDialog = (): void => {
+    const current = installStateRef.current
+    if (current.phase === 'failed' || current.phase === 'cancelled') {
+      closeInstall()
+      return
+    }
+    if (pm === undefined || current.requestId === undefined || current.phase === 'applying') return
+    dispatchInstall({ type: 'cancelling' })
+    void pm.cancelInstall(current.requestId).then((answer) => {
+      if (!mounted.current || !answer.ok) return
+      if (answer.value.status !== 'cancelled') {
+        dispatchInstall({
+          type: 'cancel-note',
+          status: answer.value.status === 'too-late' ? 'too-late' : 'not-running',
+        })
+      }
+      void loadRef.current()
+    })
   }
 
   const toggleFeature = async (feature: FeatureView): Promise<void> => {
@@ -266,7 +361,6 @@ export function PluginListPanel({ view, t, ctx }: { view?: string; t: Translate;
     const title = localizeText(localeId, feature.title)
     setBusy(feature.packageName, `${t('update')} ${target}…`)
     setSuccessText(null)
-    setLogs('')
     try {
       const registry = versions[feature.packageName]?.registry
       const answer = await pm.updateBundle(
@@ -430,12 +524,6 @@ export function PluginListPanel({ view, t, ctx }: { view?: string; t: Translate;
         </div>
       ) : null}
 
-      {logs.trim().length > 0 && anyBusy ? (
-        <pre className={css.logBox} data-plugin-logs>
-          {logs}
-        </pre>
-      ) : null}
-
       <div className={css.sectionHead}>
         <div className={css.sectionHeadLeft}>
           <h4 className={css.sectionTitle}>{t('title')}</h4>
@@ -528,7 +616,7 @@ export function PluginListPanel({ view, t, ctx }: { view?: string; t: Translate;
                       </div>
                     </div>
                     <div className={css.actionArea}>
-                      {isBusy ? (
+                      {isBusy && !installState.open ? (
                         <span className={css.busyNote} role="status">
                           <StateDot state="ongoing" size={12} />
                           <TextShimmer active>{busyLabel}</TextShimmer>
@@ -541,7 +629,7 @@ export function PluginListPanel({ view, t, ctx }: { view?: string; t: Translate;
                             size="sm"
                             icon={<IconPackageAddOutlineRegular size={14} />}
                             disabled={pm === undefined || anyBusy || checkingUpdates}
-                            onClick={() => void installFeature(feature)}
+                            onClick={() => openInstall(feature)}
                           >
                             {t('install')}
                           </Button>
@@ -648,6 +736,21 @@ export function PluginListPanel({ view, t, ctx }: { view?: string; t: Translate;
       >
         <p>{t('uninstallBody')}</p>
       </Modal>
+      {installTarget !== null ? (
+        <InstallPluginModal
+          state={installState}
+          title={installTarget.feature.title}
+          description={installTarget.feature.description}
+          spec={installSpecOf(installTarget.feature.packageName, BUNDLE_VERSION)}
+          version={BUNDLE_VERSION}
+          localeId={localeId}
+          t={t}
+          onClose={closeInstall}
+          onCancel={cancelInstallInDialog}
+          onRetry={() => void runInstall(installTarget.feature, true)}
+          onToggleDetails={() => dispatchInstall({ type: 'toggle-details' })}
+        />
+      ) : null}
     </section>
   )
 }

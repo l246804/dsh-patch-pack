@@ -1,7 +1,9 @@
 import type {
   BundleInfo,
   ChangeResult,
-  PluginInstallLogChunk,
+  InstallBundleOptions,
+  PluginInstallCancellation,
+  PluginInstallRequestId,
   PluginUpdateResult,
   PluginVersionList,
 } from '@deepseek-ai/dsh-plugin-manager/types'
@@ -10,7 +12,8 @@ import type { LocalizedText } from '../catalog.ts'
 
 export interface PluginManagerRemote {
   listBundles(options?: { names?: readonly string[] }): Promise<RemoteResult<readonly BundleInfo[]>>
-  installBundle(spec: string, options?: { saveExact?: boolean; enabled?: boolean }): Promise<RemoteResult<ChangeResult>>
+  installBundle(spec: string, options?: InstallBundleOptions): Promise<RemoteResult<ChangeResult>>
+  cancelInstall(requestId: PluginInstallRequestId): Promise<RemoteResult<PluginInstallCancellation>>
   removeBundle(name: string): Promise<RemoteResult<ChangeResult>>
   setBundleEnabled(name: string, enabled: boolean): Promise<RemoteResult<ChangeResult>>
   listVersions(name: string, options?: { registry?: string | null }): Promise<RemoteResult<PluginVersionList>>
@@ -119,5 +122,3 @@ export function changeErrorMessage(result: ChangeResult): string {
   }
   return parts.filter((part) => part.length > 0).join('\n\n') || 'operation failed'
 }
-
-export type PluginLogHandler = (chunk: PluginInstallLogChunk) => void

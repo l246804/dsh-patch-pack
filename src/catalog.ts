@@ -1,3 +1,7 @@
+import manifest from '../package.json' with { type: 'json' }
+
+export const BUNDLE_VERSION: string = manifest.version
+
 export interface LocalizedText {
   en: string
   zh: string

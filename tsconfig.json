@@ -1,5 +1,6 @@
 {
   "compilerOptions": {
+    "resolveJsonModule": true,
     "noEmit": true,
     "module": "nodenext",
     "moduleResolution": "nodenext",
