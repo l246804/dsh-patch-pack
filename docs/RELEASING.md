@@ -49,15 +49,33 @@ A newly created trusted publisher configuration must complete a successful publi
 
 ### Bootstrap packages that do not exist on npm yet
 
-npm stores trusted publisher settings on an existing package. When the 4 packages have never been published, create them first with staged publishing. Staging a new package publishes a placeholder `0.0.0-stage` version so its settings page exists, and queues the real version for approval. From a clean checkout at a release commit:
+npm stores trusted publisher settings on an existing package. When the 4 packages have never been published, create them once with staged publishing. Staging a new package publishes a placeholder `0.0.0-stage` version so its settings page exists, and queues the requested version for approval.
+
+Use a dedicated bootstrap version such as `0.1.0-beta.0` that you never pass to `vp run release` afterwards, because npm rejects publishing a version that already exists. Run the bootstrap in a temporary copy so the main checkout stays clean:
 
 ```sh
-vp run verify
-pnpm -r stage publish --include-workspace-root --access public --tag beta
+git clone --no-local . /tmp/dsh-patch-pack-bootstrap
+cd /tmp/dsh-patch-pack-bootstrap
+pnpm install
+python3 -c 'import json, glob
+for p in ["package.json"] + glob.glob("packages/*/package.json"):
+    data = json.load(open(p))
+    data["version"] = "0.1.0-beta.0"
+    open(p, "w").write(json.dumps(data, indent=2) + "\n")'
+vp run -r build
+vpx tools/sync-patch-hashes.ts
+pnpm -r stage publish --include-workspace-root --access public --no-git-checks --tag beta
 npm stage list
 ```
 
-Review and approve each staged real version on npmjs.com (Account -> Staged Packages) or with `npm stage approve <stage-id>` using 2FA. You can list the ids with `npm stage list --json`. Approving each real version publishes it with its `beta` dist-tag. Staging a brand-new package also publishes a public `0.0.0-stage` placeholder; after all 4 approvals succeed, check `npm dist-tag ls <pkg>` and remove `latest` from any package where it still points at `0.0.0-stage` (`npm dist-tag rm <pkg> latest`) so a bare `pkg` install never resolves to the placeholder. After all 4 packages exist, run the `npm trust github` loop above, then run `vp run release` with a new version (for example `0.1.0-beta.2` if `0.1.0-beta.1` was already used during bootstrap) to verify CI OIDC publishing end to end.
+Use `pnpm -r stage publish` (not `npm stage publish`) because pnpm rewrites the `workspace:*` dependency ranges into exact versions in the staged tarballs.
+
+Then finish on npmjs.com and the CLI:
+
+1. Approve each staged `0.1.0-beta.0` version on npmjs.com (Account -> Staged Packages) with one batch 2FA confirmation, or run `npm stage approve <stage-id>` for each id.
+2. Run `npm dist-tag ls <pkg>` for each package and, if `latest` still points at `0.0.0-stage`, run `npm dist-tag rm <pkg> latest` so a bare `pkg` install never resolves to the placeholder.
+3. Run the `npm trust github` loop from the previous section to attach OIDC publishing to all 4 packages.
+4. Delete `/tmp/dsh-patch-pack-bootstrap`. Now run `vp run release` in the clean main checkout with the real version `0.1.0-beta.1`. This runs CI end to end, publishes `0.1.0-beta.1` under `beta`, and validates the new trusted publisher configurations within their 2-day window.
 
 ## Publish
 
