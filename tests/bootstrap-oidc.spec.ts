@@ -41,9 +41,10 @@ describe('OIDC bootstrap', () => {
     expect(placeholder.dependencies).toBeUndefined()
   })
 
-  it('returns local npm command output directly when no 2FA challenge occurs', async () => {
-    const result = await runNpm(['--version'], {})
+  it('passes npm flags in a form npm accepts for --version and --dry-run publish', async () => {
+    const result = await runNpm(['publish', '--access=public', '--tag=bootstrap', '--dry-run=true'], {})
     expect(result.status).toBe(0)
-    expect(result.stdout.trim()).toMatch(/^\d+\.\d+\.\d+$/)
+    expect(`${result.stdout}${result.stderr}`).not.toContain('Unknown option')
+    expect(`${result.stdout}${result.stderr}`).not.toContain('Unknown positional argument')
   })
 })

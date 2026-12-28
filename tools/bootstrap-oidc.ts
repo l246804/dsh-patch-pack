@@ -73,20 +73,25 @@ export interface CommandResult {
 }
 
 export interface NpmRunnerOptions {
+  cwd?: string
   sleep?: (ms: number) => Promise<void>
   fetchImpl?: typeof fetch
   log?: (line: string) => void
 }
 
 /** Run npm non-interactively and answer EOTP browser challenges via doneUrl polling. */
-export async function runNpm(args: string[], options: NpmRunnerOptions): Promise<CommandResult> {
+export async function runNpm(args: string[], options: NpmRunnerOptions = {}): Promise<CommandResult> {
   const sleep = options.sleep ?? ((ms: number) => new Promise((resolvePromise) => setTimeout(resolvePromise, ms)))
   const fetchImpl = options.fetchImpl ?? fetch
   const log = options.log ?? ((line: string) => process.stderr.write(`${line}\n`))
   const cacheDir = mkdtempSync(join(tmpdir(), 'dsh-patch-pack-npm-cache-'))
   const runOnce = (extra: string[]): CommandResult => {
-    const result = spawnSync('npm', [...args, '--registry', REGISTRY, '--cache', cacheDir, ...extra], {
+    // Keep flags after positionals and use `--key=value`: npm's nopt parser rejects
+    // positionals that follow space-separated flags in strict commands like `trust`.
+    const flags = [`--registry=${REGISTRY}`, `--cache=${cacheDir}`, ...extra]
+    const result = spawnSync('npm', [...args, ...flags], {
       encoding: 'utf8',
+      ...(options.cwd ? { cwd: options.cwd } : {}),
       env: { ...process.env, npm_config_yes: 'true' },
     })
     return { status: result.status ?? 1, stdout: result.stdout ?? '', stderr: result.stderr ?? '' }
@@ -110,7 +115,7 @@ export async function runNpm(args: string[], options: NpmRunnerOptions): Promise
       const body = (await response.json()) as { token?: string }
       if (typeof body.token !== 'string') throw new Error('2FA response did not include a token')
       log('2FA confirmed, retrying command...')
-      result = runOnce(['--otp', body.token])
+      result = runOnce([`--otp=${body.token}`])
       return result
     }
     throw new Error('2FA confirmation timed out')
@@ -169,10 +174,7 @@ export async function bootstrapNewPackages(root = ROOT, options: NpmRunnerOption
       )
 
       log(`publishing ${entry.manifest.name}@${PLACEHOLDER_VERSION} (--tag ${PLACEHOLDER_TAG})...`)
-      const pub = await runNpm(
-        ['publish', pkgDir, '--access', 'public', '--tag', PLACEHOLDER_TAG, '--no-git-checks'],
-        options,
-      )
+      const pub = await runNpm(['publish', '--access=public', `--tag=${PLACEHOLDER_TAG}`], { ...options, cwd: pkgDir })
       if (pub.status !== 0) {
         throw new Error(`npm publish failed for ${entry.manifest.name}:\n${pub.stderr || pub.stdout}`)
       }
@@ -184,13 +186,11 @@ export async function bootstrapNewPackages(root = ROOT, options: NpmRunnerOption
           'trust',
           'github',
           entry.manifest.name,
-          '--file',
-          WORKFLOW,
-          '--repo',
-          REPOSITORY,
+          `--file=${WORKFLOW}`,
+          `--repo=${REPOSITORY}`,
           '--allow-publish',
           '--allow-stage-publish',
-          '-y',
+          '--yes=true',
         ],
         options,
       )
