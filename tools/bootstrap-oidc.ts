@@ -242,29 +242,6 @@ export async function bootstrapNewPackages(root = ROOT, options: RunnerOptions =
       const name = entry.manifest.name
       const exists = await packageExistsOnNpm(name, fetchImpl)
 
-      let alreadyTrusted = false
-      if (exists) {
-        try {
-          const trustList = (await with2fa((o) =>
-            api.fetchJson(`/-/package/${name.replace('/', '%2f')}/trust`, { ...o, method: 'GET' }),
-          )) as { type?: string; claims?: { repository?: string; workflow_ref?: { file?: string } } }[]
-          const list = Array.isArray(trustList) ? trustList : []
-          alreadyTrusted = list.some(
-            (item) =>
-              item.type === 'github' &&
-              item.claims?.repository === REPOSITORY &&
-              item.claims?.workflow_ref?.file === WORKFLOW,
-          )
-        } catch {
-          alreadyTrusted = false
-        }
-      }
-
-      if (exists && alreadyTrusted) {
-        log(`skip ${name}: already on npm with OIDC configured`)
-        continue
-      }
-
       if (!exists) {
         const pkgDir = join(workDir, name.replace('/', '-'))
         mkdirSync(pkgDir, { recursive: true })
@@ -283,19 +260,26 @@ export async function bootstrapNewPackages(root = ROOT, options: RunnerOptions =
       }
 
       log(`granting OIDC publish permission on ${name}...`)
-      await with2fa((o) =>
-        api.fetch(`/-/package/${name.replace('/', '%2f')}/trust`, {
-          ...o,
-          method: 'POST',
-          body: [
-            {
-              type: 'github',
-              claims: { repository: REPOSITORY, workflow_ref: { file: WORKFLOW } },
-              permissions: ['createPackage', 'createStagedPackage'],
-            },
-          ],
-        }),
-      )
+      try {
+        await with2fa((o) =>
+          api.fetch(`/-/package/${name.replace('/', '%2f')}/trust`, {
+            ...o,
+            method: 'POST',
+            body: [
+              {
+                type: 'github',
+                claims: { repository: REPOSITORY, workflow_ref: { file: WORKFLOW } },
+                permissions: ['createPackage', 'createStagedPackage'],
+              },
+            ],
+          }),
+        )
+      } catch (error) {
+        const e = error as { statusCode?: number }
+        // 409 / 400 means a matching trusted publisher is already registered.
+        if (e.statusCode !== 409 && e.statusCode !== 400) throw error
+        log(`note: OIDC publisher already configured on ${name}`)
+      }
 
       log(`restricting publishing to OIDC (mfa=publish) on ${name}...`)
       try {
@@ -304,34 +288,10 @@ export async function bootstrapNewPackages(root = ROOT, options: RunnerOptions =
         log(`note: mfa=publish setting skipped on ${name}`)
       }
 
-      // Clean up temporary bootstrap placeholders so only the real release
-      // versions from `vp run release` exist (and `latest` is never a placeholder).
-      const packument = (await api.fetchJson(`/${encodeURIComponent(name).replace(/^%40/, '@')}?write=true`, {
-        ...baseOpts,
-      })) as { versions?: Record<string, unknown>; 'dist-tags'?: Record<string, string> }
-      for (const v of Object.keys(packument.versions ?? {})) {
-        if (v.startsWith('0.0.0-')) {
-          log(`cleaning up temporary version ${name}@${v}...`)
-          try {
-            await runNpmCli(['unpublish', `${name}@${v}`, '--force=true'], root, api, baseOpts, sleep, log)
-          } catch (err) {
-            log(`note: could not unpublish ${name}@${v}: ${(err as Error).message}`)
-          }
-        }
-      }
-      try {
-        const after = (await api.fetchJson(`/${encodeURIComponent(name).replace(/^%40/, '@')}?write=true`, {
-          ...baseOpts,
-        })) as { 'dist-tags'?: Record<string, string> }
-        if (after['dist-tags']?.latest === undefined || after['dist-tags']?.latest.startsWith('0.0.0-')) {
-          await runNpmCli(['dist-tag', 'rm', name, 'latest'], root, api, baseOpts, sleep, log).catch(() => {})
-        }
-        if (after['dist-tags']?.[PLACEHOLDER_TAG] !== undefined) {
-          await runNpmCli(['dist-tag', 'rm', name, PLACEHOLDER_TAG], root, api, baseOpts, sleep, log).catch(() => {})
-        }
-      } catch {
-        // dist-tag cleanup is best effort
-      }
+      // Keep the placeholder version on npm (removing the last version would
+      // lock the package name for 24 hours). It uses the reserved 0.0.0-* prerelease
+      // prefix and is never selected once a stable release sets `latest`.
+      await runNpmCli(['dist-tag', 'rm', name, PLACEHOLDER_TAG], root, api, baseOpts, sleep, log).catch(() => {})
 
       bootstrapped.push(name)
       log(`BOOTSTRAP_READY=${name}`)
