@@ -12,7 +12,7 @@ import {
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { LocalizedText } from '../catalog.ts'
 import css from './install-modal.module.css'
-import { installFailureText, installPhaseTitle, installRestartText } from './install-copy.ts'
+import { failureDetailLines, installFailureText, installPhaseTitle, installRestartText } from './install-copy.ts'
 import { isInstallPending, type InstallDialogState } from './install-state.ts'
 
 type Translate = (key: string, params?: Record<string, unknown>) => string
@@ -114,7 +114,16 @@ export function InstallPluginModal({
               {heading}
             </h2>
             {phase === 'failed' || phase === 'cancelled' ? (
-              <p className={css.wizardSub}>{installFailureText(state, t)}</p>
+              <>
+                <p className={css.wizardSub}>{installFailureText(state, t)}</p>
+                {phase === 'failed' && state.failure !== null ? (
+                  <ul className={css.errorLines}>
+                    {failureDetailLines(state.failure.diagnostic).map((line) => (
+                      <li key={line}>{line}</li>
+                    ))}
+                  </ul>
+                ) : null}
+              </>
             ) : null}
             {state.cancelNote === 'too-late' ? <p className={css.wizardSub}>{t('installCancelTooLate')}</p> : null}
             {state.cancelNote === 'not-running' ? (
@@ -169,16 +178,17 @@ export function InstallPluginModal({
                 <p className={css.installLocation}>{t('installDetailsNoOutput')}</p>
               ) : null}
               {state.runs.map((run) => (
-                <TerminalBlock
-                  key={run.jobId}
-                  command={run.command}
-                  cwd={run.cwd}
-                  output={run.output}
-                  running={run.exitCode === undefined}
-                  exitCode={run.exitCode}
-                  maxLines={16}
-                  labels={labels}
-                />
+                <div className={css.terminalWrap} key={run.jobId}>
+                  <TerminalBlock
+                    command={run.command}
+                    cwd={run.cwd || undefined}
+                    output={run.output}
+                    running={run.exitCode === undefined}
+                    exitCode={run.exitCode}
+                    maxLines={20}
+                    labels={labels}
+                  />
+                </div>
               ))}
             </div>
           ) : null}

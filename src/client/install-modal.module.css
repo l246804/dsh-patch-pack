@@ -212,3 +212,36 @@
   justify-content: center;
   border-radius: var(--dsw-radius-md);
 }
+
+.errorLines {
+  margin: 4px 0 0;
+  padding: 10px 12px;
+  list-style: none;
+  width: 100%;
+  box-sizing: border-box;
+  text-align: left;
+  border-radius: var(--dsw-radius-md);
+  background: var(--dsw-alias-bg-layer-3);
+  color: var(--dsw-alias-state-error-primary);
+  font-family: var(--ds-font-family-code, ui-monospace, monospace);
+  font-size: 12px;
+  line-height: 18px;
+  max-height: 132px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.errorLines > li {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.terminalWrap {
+  --dsl-terminal-line-whitespace: pre-wrap;
+  --dsl-terminal-output-max-height: 220px;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}

@@ -84,6 +84,8 @@ export const en = {
   installFailureBuildBlocked: 'A dependency install script needs your permission before the install can continue',
   installFailureIntegrity: 'The downloaded package failed its integrity check',
   installFailureGeneric: 'The install command failed; the details say why',
+  installFailureCooldown:
+    'This version was published less than 24 hours ago and was rejected by your package manager freshness policy (minimumReleaseAge), or the registry mirror has not synced it yet. Retry in a few minutes or switch registry.',
   installDoneRestart: 'Installed; restart DSH to load it. {reason}',
   restartReasonNoHmr: 'This profile applies changes only at startup.',
   restartReasonPackageMoved: 'An installed package now resolves to another directory.',
@@ -187,6 +189,8 @@ export const zh = {
   installFailureBuildBlocked: '有依赖的安装脚本需要你允许后才能继续',
   installFailureIntegrity: '下载的安装包校验失败',
   installFailureGeneric: '安装命令失败，原因见安装详情',
+  installFailureCooldown:
+    '该版本发布未满 24 小时，被你本机包管理器的新包冷却策略（minimumReleaseAge）拦截，或当前镜像源尚未同步。请等几分钟同步后重试，或在官方添加插件弹窗中切换安装源。',
   installDoneRestart: '已安装，请重启 DSH 加载它。{reason}',
   restartReasonNoHmr: '这个 profile 只在启动时应用更改。',
   restartReasonPackageMoved: '已安装的插件包解析到了另一个目录。',

@@ -244,7 +244,6 @@ export function PluginListPanel({ view, t, ctx }: { view?: string; t: Translate;
     const requestId = crypto.randomUUID() as PluginInstallRequestId
     const spec = installSpecOf(feature.packageName, BUNDLE_VERSION)
     dispatchInstall({ type: retry ? 'retry' : 'open', requestId })
-    setBusy(feature.packageName, `${t('install')}…`)
     setFeatureErrors((prev) => {
       if (!(feature.packageName in prev)) return prev
       const next = { ...prev }
@@ -252,6 +251,21 @@ export function PluginListPanel({ view, t, ctx }: { view?: string; t: Translate;
       return next
     })
     try {
+      const listed = await pm.listBundles({ names: [feature.packageName] })
+      if (!mounted.current) return
+      if (listed.ok) {
+        const existing = listed.value.find((item) => item.name === feature.packageName)
+        if (existing?.installed && existing.enabled && existing.error === undefined) {
+          dispatchInstall({
+            type: 'open-done',
+            ...(existing.version === undefined ? {} : { version: existing.version }),
+          })
+          await loadRef.current()
+          return
+        }
+      }
+
+      setBusy(feature.packageName, `${t('install')}…`)
       const answer = await pm.installBundle(spec, {
         saveExact: true,
         enabled: true,
@@ -261,22 +275,8 @@ export function PluginListPanel({ view, t, ctx }: { view?: string; t: Translate;
       if (!mounted.current) return
       if (answer.ok) {
         dispatchInstall({ type: 'settled', result: answer.value })
-        if (answer.value.application === 'failed') {
-          recordFailure(
-            feature.packageName,
-            localizeText(localeId, feature.title),
-            errorHintFor(answer.value.error?.code, t),
-            changeErrorMessage(answer.value),
-          )
-        }
       } else {
         dispatchInstall({ type: 'transport-error', message: failureMessage(answer.error) })
-        recordFailure(
-          feature.packageName,
-          localizeText(localeId, feature.title),
-          t('errorGenericHint'),
-          failureMessage(answer.error),
-        )
       }
       await loadRef.current()
     } finally {

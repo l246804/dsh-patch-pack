@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vite-plus/test'
 import type { ChangeResult, PluginInstallRequestId } from '@deepseek-ai/dsh-plugin-manager/types'
-import { INITIAL_INSTALL_STATE, isInstallPending, installSpecOf, reduceInstallState } from '../client/install-state.ts'
-import { installFailureText, installPhaseTitle } from '../client/install-copy.ts'
+import {
+  INITIAL_INSTALL_STATE,
+  isInstallPending,
+  installSpecOf,
+  reduceInstallState,
+  sanitizeLogText,
+} from '../client/install-state.ts'
+import { failureDetailLines, installFailureText, installPhaseTitle } from '../client/install-copy.ts'
 import { dictionaries } from '../client/locales.ts'
 
 const reqA = 'req-a' as PluginInstallRequestId
@@ -111,5 +117,64 @@ describe('install dialog state machine', () => {
     expect(s.phase).toBe('cancelled')
     expect(isInstallPending(s.phase)).toBe(false)
     expect(installFailureText(s, t)).toBe(dictionaries.zh.installCancelledDetail)
+  })
+
+  it('strips carriage returns and erase controls so pnpm error text is never overwritten in terminal replay', () => {
+    let s = reduceInstallState(INITIAL_INSTALL_STATE, { type: 'open', requestId: reqA })
+    s = reduceInstallState(s, {
+      type: 'log',
+      chunk: {
+        requestId: reqA,
+        jobId: 'job-1',
+        argv: ['pnpm', 'add'],
+        cwd: '/profile',
+        stream: 'stdout',
+        text: 'Progress: resolved 1\rProgress: resolved 2\r\u001b[2K',
+      },
+    })
+    expect(sanitizeLogText('a\rb\x1b[2K')).not.toContain('\r')
+    s = reduceInstallState(s, {
+      type: 'log',
+      chunk: {
+        requestId: reqA,
+        jobId: 'job-1',
+        argv: ['pnpm', 'add'],
+        cwd: '/profile',
+        stream: 'stderr',
+        text: 'ERR_PNPM_NO_MATCHING_VERSION No matching version found for @dsh-patch-pack/dsh-exec-host@0.2.0-beta.2',
+        exitCode: 1,
+      },
+    })
+    // TerminalBlock-like check: no erase sequence survives sanitizeLogText
+    const out = s.runs[0]!.output
+    expect(out).not.toContain('[2K')
+    expect(out).toContain('ERR_PNPM_NO_MATCHING_VERSION')
+    expect(failureDetailLines('✓ ok\nERR_PNPM_NO_MATCHING_VERSION No matching version\n')).toEqual([
+      'ERR_PNPM_NO_MATCHING_VERSION No matching version',
+    ])
+  })
+
+  it('falls back to packageResult output when failure logs were incomplete and detects cooldown policy', () => {
+    let s = reduceInstallState(INITIAL_INSTALL_STATE, { type: 'open', requestId: reqA })
+    s = reduceInstallState(s, {
+      type: 'settled',
+      result: {
+        changed: false,
+        application: 'failed',
+        stage: 'install',
+        target: 'pkg',
+        packageResult: {
+          exitCode: 1,
+          output: '[ERR_PNPM_MINIMUM_RELEASE_AGE_VIOLATION] version is within the minimumReleaseAge cutoff',
+          truncated: false,
+          logPath: '/tmp/pnpm.log',
+          kind: 'no-matching-version',
+        },
+        error: { code: 'operation-error', diagnostic: '' },
+      },
+    })
+    expect(s.runs.length).toBeGreaterThan(0)
+    expect(s.runs[0]!.output).toContain('minimumReleaseAge')
+    expect(installFailureText(s, t)).toBe(dictionaries.zh.installFailureCooldown)
   })
 })

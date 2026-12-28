@@ -38,13 +38,14 @@ export interface InstallDialogState {
 
 export type InstallDialogEvent =
   | { type: 'open'; requestId: PluginInstallRequestId }
+  | { type: 'open-done'; version?: string }
   | { type: 'close' }
   | { type: 'retry'; requestId: PluginInstallRequestId }
   | { type: 'progress'; progress: PluginInstallProgress }
   | { type: 'log'; chunk: PluginInstallLogChunk }
   | { type: 'toggle-details' }
   | { type: 'cancelling' }
-  | { type: 'cancel-note'; status: 'too-late' | 'not-running' | 'cancelled' }
+  | { type: 'cancel-note'; status: 'too-late' | 'not-running' }
   | { type: 'settled'; result: ChangeResult }
   | { type: 'transport-error'; message: string }
 
@@ -67,8 +68,81 @@ export function installSpecOf(packageName: string, version: string): string {
   return `${packageName}@${version}`
 }
 
-function settledRuns(runs: readonly InstallRun[], fallbackExit: number | null): readonly InstallRun[] {
-  return runs.map((run) => (run.exitCode === undefined ? { ...run, exitCode: fallbackExit } : run))
+/**
+ * Keep SGR color codes for TerminalBlock, drop cursor-motion and erase-in-line
+ * sequences, and turn carriage returns into line breaks. pnpm redraws progress
+ * lines with `\r` and `\x1b[2K`; TerminalBlock replays those controls against the
+ * whole accumulated string, which otherwise erases error text sharing a line.
+ */
+export function sanitizeLogText(text: string): string {
+  // eslint-disable-next-line no-control-regex -- strip terminal CSI cursor sequences
+  const sgrOnly = text.replace(/\u001b\[[0-9;?]*[A-Za-su-z]/g, (seq) => (seq.endsWith('m') ? seq : ''))
+  return sgrOnly.replace(/\r\n/g, '\n').replace(/\r/g, '\n')
+}
+
+// eslint-disable-next-line no-control-regex -- strip terminal SGR color sequences
+const SGR_PATTERN = /\u001b\[[0-9;]*m/g
+
+function stripSgr(text: string): string {
+  return text.replace(SGR_PATTERN, '')
+}
+
+function isProgressNoise(line: string): boolean {
+  return stripSgr(line).trim().startsWith('Progress:')
+}
+
+function appendCleanLog(prev: string, incoming: string): string {
+  const clean = sanitizeLogText(incoming)
+  const merged = prev + clean
+  const lines = merged.split('\n')
+  if (lines.length > 4000) lines.splice(0, lines.length - 4000)
+  const out: string[] = []
+  for (const line of lines) {
+    if (isProgressNoise(line)) {
+      const idx = out.length - 1
+      if (idx >= 0 && isProgressNoise(out[idx]!)) out[idx] = line
+      else out.push(line)
+      continue
+    }
+    out.push(line)
+  }
+  return out.join('\n').slice(-80_000)
+}
+
+function mergeRunsWithPackageResult(runs: readonly InstallRun[], result: ChangeResult): readonly InstallRun[] {
+  const pkg = result.packageResult
+  const fallbackExit = pkg?.exitCode ?? null
+  if (runs.length === 0) {
+    if (pkg === undefined || pkg.output.trim() === '') return []
+    return [
+      {
+        jobId: 'settled-output',
+        command: `pnpm add (${result.target})`,
+        cwd: '',
+        output: appendCleanLog('', pkg.output),
+        exitCode: fallbackExit,
+      },
+    ]
+  }
+  return runs.map((run, index) => {
+    const isLast = index === runs.length - 1
+    let output = run.output
+    if (isLast && pkg !== undefined && pkg.output.trim().length > 0) {
+      // If the tail of packageResult did not reach our streamed log, append the missing part
+      // so failure diagnostics are never lost to event ordering or chunk boundaries.
+      const cleanPkg = appendCleanLog('', pkg.output)
+      const probe = stripSgr(cleanPkg).trim().slice(-160)
+      const plainRun = stripSgr(output)
+      if (probe.length > 0 && !plainRun.includes(probe)) {
+        output = appendCleanLog(output, pkg.output)
+      }
+    }
+    return {
+      ...run,
+      output,
+      ...(run.exitCode !== undefined ? {} : { exitCode: isLast ? fallbackExit : null }),
+    }
+  })
 }
 
 export function reduceInstallState(state: InstallDialogState, event: InstallDialogEvent): InstallDialogState {
@@ -80,6 +154,13 @@ export function reduceInstallState(state: InstallDialogState, event: InstallDial
         open: true,
         requestId: event.requestId,
         detailsOpen: state.open ? state.detailsOpen : false,
+      }
+    case 'open-done':
+      return {
+        ...INITIAL_INSTALL_STATE,
+        open: true,
+        phase: 'done',
+        installedVersion: event.version ?? null,
       }
     case 'close':
       return { ...state, open: false }
@@ -97,6 +178,7 @@ export function reduceInstallState(state: InstallDialogState, event: InstallDial
     case 'log': {
       const { chunk } = event
       if (state.requestId === undefined || chunk.requestId !== state.requestId) return state
+      if (chunk.text === '' && chunk.exitCode === undefined) return state
       const command = chunk.argv.join(' ')
       const existing = state.runs.find((run) => run.jobId === chunk.jobId)
       const runs: readonly InstallRun[] =
@@ -107,7 +189,7 @@ export function reduceInstallState(state: InstallDialogState, event: InstallDial
                 jobId: chunk.jobId,
                 command,
                 cwd: chunk.cwd,
-                output: chunk.text,
+                output: appendCleanLog('', chunk.text),
                 ...(chunk.exitCode === undefined ? {} : { exitCode: chunk.exitCode }),
               },
             ]
@@ -116,7 +198,7 @@ export function reduceInstallState(state: InstallDialogState, event: InstallDial
                 ? run
                 : {
                     ...run,
-                    output: (run.output + chunk.text).slice(-64_000),
+                    output: appendCleanLog(run.output, chunk.text),
                     ...(chunk.exitCode === undefined ? {} : { exitCode: chunk.exitCode }),
                   },
             )
@@ -129,30 +211,32 @@ export function reduceInstallState(state: InstallDialogState, event: InstallDial
       if (!isInstallPending(state.phase) || state.phase === 'applying') return state
       return { ...state, phase: 'cancelling' }
     case 'cancel-note':
-      if (event.status === 'cancelled') return state
       return { ...state, cancelNote: event.status }
     case 'settled': {
       const { result } = event
       const logPath = result.packageResult?.logPath ?? null
+      const runs = mergeRunsWithPackageResult(state.runs, result)
       if (result.application === 'cancelled') {
         return {
           ...state,
           phase: 'cancelled',
-          runs: settledRuns(state.runs, result.packageResult?.exitCode ?? null),
+          runs,
           logPath,
           failure: null,
         }
       }
       if (result.application === 'failed') {
+        const pkgDiag = result.packageResult?.output ?? ''
+        const diagnostic = [result.error?.diagnostic ?? '', pkgDiag].filter((part) => part.trim().length > 0).join('\n')
         return {
           ...state,
           phase: 'failed',
-          runs: settledRuns(state.runs, result.packageResult?.exitCode ?? null),
+          runs,
           logPath,
           failure: {
             ...(result.packageResult?.kind === undefined ? {} : { kind: result.packageResult.kind }),
             ...(result.error?.code === undefined ? {} : { code: result.error.code }),
-            diagnostic: result.error?.diagnostic ?? result.packageResult?.output ?? result.error?.code ?? '',
+            diagnostic: diagnostic || result.error?.code || 'operation failed',
             stage: result.stage,
             ...(result.pendingBuilds === undefined ? {} : { pendingBuilds: result.pendingBuilds }),
           },
@@ -161,7 +245,7 @@ export function reduceInstallState(state: InstallDialogState, event: InstallDial
       return {
         ...state,
         phase: 'done',
-        runs: settledRuns(state.runs, 0),
+        runs,
         logPath,
         installedVersion: result.version ?? null,
         restartRequired: result.application === 'restart-required',
@@ -173,7 +257,12 @@ export function reduceInstallState(state: InstallDialogState, event: InstallDial
       return {
         ...state,
         phase: 'failed',
-        runs: settledRuns(state.runs, null),
+        runs: mergeRunsWithPackageResult(state.runs, {
+          changed: false,
+          application: 'failed',
+          stage: 'install',
+          target: '',
+        }),
         failure: { diagnostic: event.message },
       }
   }
