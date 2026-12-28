@@ -249,17 +249,63 @@ export async function bootstrapNewPackages(root = ROOT, options: RunnerOptions =
           `# ${name}\n\nTemporary placeholder used once to enable OIDC trusted publishing.\n`,
         )
         log(`registering ${name} on npm (initial placeholder publish)...`)
-        const spec = api.npa(pkgDir)
-        const tarball = await api.pack(spec, { ...baseOpts, dryRun: true } as FlatOptions)
-        await with2fa((o) =>
-          api.publish(manifest, tarball, {
-            ...o,
-            defaultTag: PLACEHOLDER_TAG,
-            tag: PLACEHOLDER_TAG,
-            access: 'public',
-            spec: api.npa(`${name}@${PLACEHOLDER_VERSION}`),
-          }),
-        )
+        // Use the npm CLI for publish so user-agent, npm-command and auth headers
+        // match what the registry expects for new-package creation.
+        const runCliPublish = async (otp?: string): Promise<{ ok: boolean; text: string }> => {
+          const cliCache = mkdtempSync(join(tmpdir(), 'dsh-patch-pack-pub-cache-'))
+          const flags = [
+            `--registry=${REGISTRY}`,
+            `--cache=${cliCache}`,
+            '--access=public',
+            `--tag=${PLACEHOLDER_TAG}`,
+            '--auth-type=web',
+            ...(otp ? [`--otp=${otp}`] : []),
+          ]
+          const res = spawnSync('npm', ['publish', ...flags], { cwd: pkgDir, encoding: 'utf8' })
+          rmSync(cliCache, { recursive: true, force: true })
+          return { ok: res.status === 0, text: `${res.stdout ?? ''}\n${res.stderr ?? ''}` }
+        }
+        let pub = await runCliPublish()
+        if (!pub.ok && pub.text.includes('EOTP')) {
+          // Extract authUrl via one --json CLI call (text output redacts URLs to ***).
+          const cliCache = mkdtempSync(join(tmpdir(), 'dsh-patch-pack-pub-cache-'))
+          const probe = spawnSync(
+            'npm',
+            [
+              'publish',
+              `--registry=${REGISTRY}`,
+              `--cache=${cliCache}`,
+              '--access=public',
+              `--tag=${PLACEHOLDER_TAG}`,
+              '--json',
+            ],
+            { cwd: pkgDir, encoding: 'utf8' },
+          )
+          rmSync(cliCache, { recursive: true, force: true })
+          let parsed: { error?: { authUrl?: string; doneUrl?: string } } = {}
+          for (const s of [probe.stdout, probe.stderr]) {
+            const i = (s ?? '').indexOf('{')
+            if (i !== -1) {
+              try {
+                const j = JSON.parse(s!.slice(i)) as typeof parsed
+                if (j.error?.authUrl) {
+                  parsed = j
+                  break
+                }
+              } catch {
+                // ignore
+              }
+            }
+          }
+          if (!parsed.error?.authUrl || !parsed.error.doneUrl) {
+            throw new Error(`could not get 2FA URL for ${name}: ${pub.text}`)
+          }
+          const otp = await solveBrowserOtp(parsed.error.authUrl, parsed.error.doneUrl, baseOpts, api, sleep, log)
+          pub = await runCliPublish(otp)
+        }
+        if (!pub.ok) {
+          throw new Error(`npm publish failed for ${name}:\n${pub.text}`)
+        }
         for (let attempt = 0; attempt < 30; attempt += 1) {
           if (await packageExistsOnNpm(name, fetchImpl)) break
           await sleep(2000)
