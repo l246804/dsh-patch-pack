@@ -18,7 +18,16 @@
  */
 import { spawnSync } from 'node:child_process'
 import { createRequire } from 'node:module'
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -235,11 +244,26 @@ export async function bootstrapNewPackages(root = ROOT, options: RunnerOptions =
     throw new Error('too many consecutive OTP rejections')
   }
 
+  const recordDir = process.env.DSH_BOOTSTRAP_STATE_DIR ?? join(tmpdir(), 'dsh-patch-pack-oidc-bootstrap-done')
+  mkdirSync(recordDir, { recursive: true })
+  const doneFile = join(recordDir, 'done.json')
+  const doneNames = new Set<string>(
+    existsSync(doneFile) ? (JSON.parse(readFileSync(doneFile, 'utf8')) as string[]) : [],
+  )
+  const markDone = (pkgName: string) => {
+    doneNames.add(pkgName)
+    writeFileSync(doneFile, JSON.stringify([...doneNames], null, 2))
+  }
+
   const workDir = mkdtempSync(join(tmpdir(), 'dsh-patch-pack-bootstrap-'))
   const bootstrapped: string[] = []
   try {
     for (const entry of collectPackages(root)) {
       const name = entry.manifest.name
+      if (doneNames.has(name)) {
+        log(`skip ${name}: already bootstrapped in this environment`)
+        continue
+      }
       const exists = await packageExistsOnNpm(name, fetchImpl)
 
       if (!exists) {
@@ -293,6 +317,7 @@ export async function bootstrapNewPackages(root = ROOT, options: RunnerOptions =
       // prefix and is never selected once a stable release sets `latest`.
       await runNpmCli(['dist-tag', 'rm', name, PLACEHOLDER_TAG], root, api, baseOpts, sleep, log).catch(() => {})
 
+      markDone(name)
       bootstrapped.push(name)
       log(`BOOTSTRAP_READY=${name}`)
     }
