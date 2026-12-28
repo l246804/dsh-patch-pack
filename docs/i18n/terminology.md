@@ -13,7 +13,7 @@ This file is the single source of preferred terms for documentation and plugin c
 | patch-list         | patch list                 | 补丁列表     | The generated metadata the plugin page settings renders. / 插件页设置渲染的生成元信息。                                       |
 | patch-record       | patch record               | 补丁记录     | The state and baseline backup under `$DSH_HOME/dsh-patch-pack`. / `$DSH_HOME/dsh-patch-pack` 下的状态与基线备份。             |
 | baseline           | baseline                   | 原始基线     | The unmodified official file bytes before install. / 安装前未修改的官方文件字节。                                             |
-| main-package       | main package               | 主包         | The DSH plugin under `packages/dsh-patch-pack/`. / `packages/dsh-patch-pack/` 下的 DSH 插件。                                 |
+| main-package       | main package               | 主包         | The DSH plugin at the repository root. / 仓库根目录的 DSH 插件。                                                              |
 | official-package   | official package           | 官方包       | One package under `$DSH_INSTALL_DIR/node_modules/@deepseek-ai/`. / `$DSH_INSTALL_DIR/node_modules/@deepseek-ai/` 下的一个包。 |
 | dsh-installation   | DSH installation directory | DSH 安装目录 | The directory `$DSH_INSTALL_DIR` points to. / `$DSH_INSTALL_DIR` 指向的目录。                                                 |
 | locale             | locale                     | 语言         | A configured document and UI language. / 已配置的文档与界面语言。                                                             |

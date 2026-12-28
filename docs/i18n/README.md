@@ -72,7 +72,7 @@ The verifier checks locale completeness, switcher content, structural parity, lo
 
 ## Client UI copy
 
-Client UI strings stay in `packages/dsh-patch-pack/src/client/locales.ts` and register through the DSH client locale service. Add the same keys to every dictionary. The plugin title and description for the Plugins page live in `packages/dsh-patch-pack/locale/<code>.json` under `meta`.
+Client UI strings stay in `src/client/locales.ts` and register through the DSH client locale service. Add the same keys to every dictionary. The plugin title and description for the Plugins page live in `locale/<code>.json` under `meta`.
 
 ## Excluded files
 

@@ -9,7 +9,7 @@
 
 ## 1. 包职责
 
-- 主包 `packages/dsh-patch-pack` 是唯一的 DSH 插件。它的 `cordis.patch.yml` 只插入自己的一行，客户端在 `plugins.bundle.config` 槽位注册配置面板。
+- 位于仓库根目录的主包 `dsh-patch-pack` 是唯一的 DSH 插件。它的 `cordis.patch.yml` 只插入自己的一行，客户端在 `plugins.bundle.config` 槽位注册配置面板。
 - 补丁包 `packages/<name>` 是普通的 npm 包，名为 `@dsh-patch-pack/<name>`。它没有 DSH bundle 声明，只携带 `patch.json` 清单和替换文件。
 - 主包依赖所有补丁包。所有包共用一个版本号并一起发布。
 
@@ -65,9 +65,9 @@ export interface PatchManifest {
 
 ## 4. 生成的补丁列表
 
-`tools/patch-list.ts` 读取每个 `packages/*/patch.json`，写出 `packages/dsh-patch-pack/src/patch-list.generated.ts`。生成的模块导出 `PATCH_LIST`，每个功能一条：id、包名、dsh 版本、标题、描述、目标包、互斥和 edits。主包导入它；运行时不搜索 npm 或发布 tag。
+`tools/patch-list.ts` 读取每个 `packages/*/patch.json`，写出 `src/patch-list.generated.ts`。生成的模块导出 `PATCH_LIST`，每个功能一条：id、包名、dsh 版本、标题、描述、目标包、互斥和 edits。主包导入它；运行时不搜索 npm 或发布 tag。
 
-主包的 `build` 脚本在构建包之前运行生成器，根 `build` 脚本也如此。生成文件过期时 `vpx tools/patch-list.ts --check` 失败。
+主包的 `build` 脚本在构建包之前运行生成器。生成文件过期时 `vpx tools/patch-list.ts --check` 失败。
 
 ## 5. 安装与还原
 
@@ -79,7 +79,7 @@ export interface PatchManifest {
 
 ## 6. 主包插件页
 
-主包暴露三个路由：`GET /api/dsh-patch-pack/state` 返回补丁列表与安装状态，`POST /api/dsh-patch-pack/install?id=<id>` 和 `POST /api/dsh-patch-pack/restore?id=<id>` 修改一个补丁。客户端面板列出每个补丁的标题、描述、安装状态，以及 **安装** 或 **还原** 按钮。因为 Node 已缓存旧模块，页面在修改后提示用户重启 DSH。客户端文案使用 `packages/dsh-patch-pack/src/client/locales.ts` 的语言字典，插件标题和描述使用 `packages/dsh-patch-pack/locale/<code>.json`。
+主包暴露三个路由：`GET /api/dsh-patch-pack/state` 返回补丁列表与安装状态，`POST /api/dsh-patch-pack/install?id=<id>` 和 `POST /api/dsh-patch-pack/restore?id=<id>` 修改一个补丁。客户端面板列出每个补丁的标题、描述、安装状态，以及 **安装** 或 **还原** 按钮。因为 Node 已缓存旧模块，页面在修改后提示用户重启 DSH。客户端文案使用 `src/client/locales.ts` 的语言字典，插件标题和描述使用 `locale/<code>.json`。
 
 ## 7. 构建与验证
 

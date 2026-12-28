@@ -72,7 +72,7 @@
 
 ## 客户端界面文案
 
-客户端界面文案放在 `packages/dsh-patch-pack/src/client/locales.ts`，通过 DSH 客户端语言服务注册。每个字典使用相同的键。插件页显示的标题和描述放在 `packages/dsh-patch-pack/locale/<code>.json` 的 `meta` 下。
+客户端界面文案放在 `src/client/locales.ts`，通过 DSH 客户端语言服务注册。每个字典使用相同的键。插件页显示的标题和描述放在 `locale/<code>.json` 的 `meta` 下。
 
 ## 排除项
 

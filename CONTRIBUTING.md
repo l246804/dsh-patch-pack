@@ -11,8 +11,10 @@ This guide covers the development workflow for `dsh-patch-pack`. Read the [archi
 
 ```text
 .
+├── src/                      # main package: the DSH plugin and plugin page settings
+├── tests/
+├── locale/
 ├── packages/
-│   ├── dsh-patch-pack/       # main package: the DSH plugin and plugin page settings
 │   └── <name>/               # patch package: patch.json and replacement files
 ├── tools/
 │   ├── patch-list.ts         # generate the patch list metadata
@@ -66,11 +68,11 @@ Start from the official package source in the DSH installation directory. Read t
 1. Find the official package and file under `$DSH_INSTALL_DIR/node_modules/@deepseek-ai/`, and record its original bytes.
 2. Add a feature and its `PatchEdit` items to the matching `packages/<name>/patch.json`.
 3. If ranges overlap another feature, merge the change into one feature or declare `conflictsWith`.
-4. Run `vpx tools/patch-list.ts` to regenerate `packages/dsh-patch-pack/src/patch-list.generated.ts`.
+4. Run `vpx tools/patch-list.ts` to regenerate `src/patch-list.generated.ts`.
 5. Run `vpx tools/verify-patches.ts`, then `vp run verify`.
 6. Copy the official files to a temporary installation directory and confirm install and restore round-trip to the baseline.
 
-To remove a patch, delete its directory under `packages/`, remove its dependency from `packages/dsh-patch-pack/package.json`, and run `vpx tools/patch-list.ts`.
+To remove a patch, delete its directory under `packages/`, remove its dependency from `package.json`, and run `vpx tools/patch-list.ts`.
 
 ## Verification
 

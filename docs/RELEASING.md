@@ -25,8 +25,8 @@ Use an explicit version such as `0.1.0-rc.1` or `0.1.0-beta.1` for a prerelease.
 
 ## Publish
 
-Pushing a `v<version>` tag runs `.github/workflows/release.yml`. It resolves the release metadata, runs `vpx tools/release.ts check`, runs `vp run verify`, publishes all packages with `pnpm -r publish --access public --no-git-checks --provenance --tag <npm_tag>`, derives release notes from the diff between the previous tag and this tag with `vpx tools/release-notes.ts`, and creates a GitHub Release. The npm publish needs a repository secret named `NPM_TOKEN`. Use `vpx tools/release.ts pack` for a manual pack; do not edit or commit `dist/`.
+Pushing a `v<version>` tag runs `.github/workflows/release.yml`. It resolves the release metadata, runs `vpx tools/release.ts check`, runs `vp run verify`, publishes all packages with `pnpm -r publish --include-workspace-root --access public --no-git-checks --provenance --tag <npm_tag>`, derives release notes from the diff between the previous tag and this tag with `vpx tools/release-notes.ts`, and creates a GitHub Release. The npm publish needs a repository secret named `NPM_TOKEN`. Use `vpx tools/release.ts pack` for a manual pack; do not edit or commit `dist/`.
 
 ## Remove a patch
 
-Delete the patch package directory under `packages/`, remove its dependency from `packages/dsh-patch-pack/package.json`, and run `vpx tools/patch-list.ts`. All packages then release the new list together.
+Delete the patch package directory under `packages/`, remove its dependency from `package.json`, and run `vpx tools/patch-list.ts`. All packages then release the new list together.

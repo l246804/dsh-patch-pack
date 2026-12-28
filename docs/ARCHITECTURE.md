@@ -9,7 +9,7 @@ This document defines the package roles, the patch manifest contract, the genera
 
 ## 1. Roles
 
-- The main package `packages/dsh-patch-pack` is the only DSH plugin. Its `cordis.patch.yml` inserts only its own row, and its client registers a config panel in the `plugins.bundle.config` slot.
+- The main package `dsh-patch-pack` at the repository root is the only DSH plugin. Its `cordis.patch.yml` inserts only its own row, and its client registers a config panel in the `plugins.bundle.config` slot.
 - A patch package `packages/<name>` is an ordinary npm package named `@dsh-patch-pack/<name>`. It has no DSH bundle declaration: it carries a `patch.json` manifest and its replacement files.
 - The main package depends on every patch package. All packages share one version and are released together.
 
@@ -65,9 +65,9 @@ Rules:
 
 ## 4. Generated patch list
 
-`tools/patch-list.ts` reads every `packages/*/patch.json` and writes `packages/dsh-patch-pack/src/patch-list.generated.ts`. The generated module exports `PATCH_LIST` with one entry per feature: id, package name, dsh version, title, description, targets, conflicts and edits. The main package imports it; no code searches npm or release tags at runtime.
+`tools/patch-list.ts` reads every `packages/*/patch.json` and writes `src/patch-list.generated.ts`. The generated module exports `PATCH_LIST` with one entry per feature: id, package name, dsh version, title, description, targets, conflicts and edits. The main package imports it; no code searches npm or release tags at runtime.
 
-The main package `build` script runs the generator before the package build, and the root `build` script does the same. `vpx tools/patch-list.ts --check` fails when the generated file is stale.
+The main package `build` script runs the generator before the package build. `vpx tools/patch-list.ts --check` fails when the generated file is stale.
 
 ## 5. Install and restore
 
@@ -79,7 +79,7 @@ The main package `build` script runs the generator before the package build, and
 
 ## 6. Main package plugin page
 
-The main package exposes three routes: `GET /api/dsh-patch-pack/state` returns the patch list and install state, and `POST /api/dsh-patch-pack/install?id=<id>` and `POST /api/dsh-patch-pack/restore?id=<id>` change one patch. The client panel lists every patch with its title, description, install state, and an **Install** or **Restore** button. The page tells the user to restart DSH after a change because Node has already cached the old module. Client strings use the locale dictionaries in `packages/dsh-patch-pack/src/client/locales.ts`, and the plugin title and description use `packages/dsh-patch-pack/locale/<code>.json`.
+The main package exposes three routes: `GET /api/dsh-patch-pack/state` returns the patch list and install state, and `POST /api/dsh-patch-pack/install?id=<id>` and `POST /api/dsh-patch-pack/restore?id=<id>` change one patch. The client panel lists every patch with its title, description, install state, and an **Install** or **Restore** button. The page tells the user to restart DSH after a change because Node has already cached the old module. Client strings use the locale dictionaries in `src/client/locales.ts`, and the plugin title and description use `locale/<code>.json`.
 
 ## 7. Build and verification
 

@@ -13,8 +13,8 @@
 - 每个 `packages/<name>/` 是一个补丁包，包名为 `@dsh-patch-pack/<name>`，对应一个官方包的功能补丁。
 - 每个补丁包的 `patch.json` 用 `features[].edits[]` 的字节区间修改同一份官方原文件基线；同文件所有 edit 的 `beforeSha256` 必须一致。
 - 区间重叠必须合并成一个功能或在 `conflictsWith` 声明互斥；不得用安装顺序或优先级兜底；不得把已改文件当新的基线。
-- 只有 `packages/dsh-patch-pack/` 主包是 DSH 插件；它只插入自己的行，不覆盖官方行，通过 `plugins.bundle.config` 展示补丁列表。
-- 补丁列表由 `tools/patch-list.ts` 在构建期生成到 `packages/dsh-patch-pack/src/patch-list.generated.ts`，不得手改生成文件。
+- 只有仓库根目录的主包是 DSH 插件；它只插入自己的行，不覆盖官方行，通过 `plugins.bundle.config` 展示补丁列表。
+- 补丁列表由 `tools/patch-list.ts` 在构建期生成到 `src/patch-list.generated.ts`，不得手改生成文件。
 - state 只记 `installedPatches`；每次安装或还原都从原始基线重算目标文件，禁止存 per-file `afterSha256`。
 - 手写代码、配置和脚本全部用 TypeScript。脚本放在 `tools/*.ts`，用 `vpx tools/<name>.ts` 运行。
 - 修改任一语言版本的文档时，同一次变更内同步其余已配置语言，并运行 `vpx tools/i18n.ts confirm` 更新翻译记录。正文不写死语言集合、数量或语言名称。

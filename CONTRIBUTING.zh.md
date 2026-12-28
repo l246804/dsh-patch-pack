@@ -11,8 +11,10 @@
 
 ```text
 .
+├── src/                      # main package: the DSH plugin and plugin page settings
+├── tests/
+├── locale/
 ├── packages/
-│   ├── dsh-patch-pack/       # main package: the DSH plugin and plugin page settings
 │   └── <name>/               # patch package: patch.json and replacement files
 ├── tools/
 │   ├── patch-list.ts         # generate the patch list metadata
@@ -66,11 +68,11 @@
 1. 在 `$DSH_INSTALL_DIR/node_modules/@deepseek-ai/` 下找到官方包与文件，并记录原始字节。
 2. 在对应的 `packages/<name>/patch.json` 里增加功能及其 `PatchEdit` 条目。
 3. 如果区间与其他功能重叠，合并成一个功能，或用 `conflictsWith` 声明互斥。
-4. 运行 `vpx tools/patch-list.ts` 重新生成 `packages/dsh-patch-pack/src/patch-list.generated.ts`。
+4. 运行 `vpx tools/patch-list.ts` 重新生成 `src/patch-list.generated.ts`。
 5. 运行 `vpx tools/verify-patches.ts`，再运行 `vp run verify`。
 6. 把官方文件复制到临时安装目录，确认安装与还原能回到原始基线。
 
-删除补丁时，删除 `packages/` 下的对应目录，从 `packages/dsh-patch-pack/package.json` 去掉该依赖，并运行 `vpx tools/patch-list.ts`。
+删除补丁时，删除 `packages/` 下的对应目录，从 `package.json` 去掉该依赖，并运行 `vpx tools/patch-list.ts`。
 
 ## 验证
 
