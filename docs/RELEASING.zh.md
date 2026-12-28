@@ -49,15 +49,33 @@
 
 ### 首次引导尚未发布到 npm 的包
 
-npm 把 trusted publisher 配置挂在已存在的包上。当这 4 个包从未发布过时，先用暂存发布（staged publishing）创建它们。暂存一个新包会先在 registry 上发布占位版本 `0.0.0-stage`，让包的设置页存在，同时把真实版本放入待审批队列。在发布提交对应的干净检出上运行：
+npm 把 trusted publisher 配置挂在已存在的包上。当这 4 个包从未发布过时，先用暂存发布（staged publishing）创建一次。暂存一个新包会先在 registry 上发布占位版本 `0.0.0-stage`，让包的设置页存在，同时把请求的版本放入待审批队列。
+
+引导使用一个专用版本号（如 `0.1.0-beta.0`），之后绝不再把它传给 `vp run release`，因为 npm 不允许重发已存在的版本。在临时副本里执行引导，保持主检出干净：
 
 ```sh
-vp run verify
-pnpm -r stage publish --include-workspace-root --access public --tag beta
+git clone --no-local . /tmp/dsh-patch-pack-bootstrap
+cd /tmp/dsh-patch-pack-bootstrap
+pnpm install
+python3 -c 'import json, glob
+for p in ["package.json"] + glob.glob("packages/*/package.json"):
+    data = json.load(open(p))
+    data["version"] = "0.1.0-beta.0"
+    open(p, "w").write(json.dumps(data, indent=2) + "\n")'
+vp run -r build
+vpx tools/sync-patch-hashes.ts
+pnpm -r stage publish --include-workspace-root --access public --no-git-checks --tag beta
 npm stage list
 ```
 
-然后在 npmjs.com 的 **Account -> Staged Packages** 页面逐个审批每个真实版本并确认 2FA（或用 `npm stage list --json` 查出 id 后执行 `npm stage approve <stage-id>`）。审批真实版本会把它连同 `beta` dist-tag 一起正式发布。暂存全新包还会在 registry 上公开一个 `0.0.0-stage` 占位版本；4 个包全部审批通过后，运行 `npm dist-tag ls <pkg>` 检查，若某个包的 `latest` 仍指向 `0.0.0-stage`，用 `npm dist-tag rm <pkg> latest` 删掉它，避免不带 tag 安装时拿到占位包。等 4 个包都存在后，运行上面的 `npm trust github` 循环，再用一个新版本运行 `vp run release`（如果引导时已用掉 `0.1.0-beta.1`，可用 `0.1.0-beta.2`），端到端验证 CI 的 OIDC 发布。
+这里必须用 `pnpm -r stage publish` 而不是 `npm stage publish`，因为 pnpm 会把 `workspace:*` 依赖改写成精确版本号写进暂存 tarball。
+
+然后在 npmjs.com 和命令行完成剩余步骤：
+
+1. 在 npmjs.com 的 **Account -> Staged Packages** 页面一次性批量审批这 4 个 `0.1.0-beta.0` 版本并确认一次 2FA（或对每个 id 执行 `npm stage approve <stage-id>`）。
+2. 对每个包运行 `npm dist-tag ls <pkg>`；如果 `latest` 仍指向 `0.0.0-stage`，执行 `npm dist-tag rm <pkg> latest`，避免不带 tag 安装时拿到占位包。
+3. 运行上一节中的 `npm trust github` 循环，为 4 个包绑定 OIDC 发布权限。
+4. 删除 `/tmp/dsh-patch-pack-bootstrap`，回到干净的主检出运行 `vp run release` 并选择正式目标版本 `0.1.0-beta.1`。这会端到端跑通 CI、把 `0.1.0-beta.1` 发布到 `beta`，并在 trusted publisher 配置的 2 天有效期内完成首次 OIDC 验证。
 
 ## 发布
 
