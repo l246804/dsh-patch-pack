@@ -42,11 +42,8 @@ vp run patch:status
 vp run patch:install -- <patch-id>
 vp run patch:restore -- <patch-id>
 vp run release:check
-vp run release:verify
-vp run release:version -- <major|minor|patch|x.y.z>
 vp run release:plan
 vp run release:pack
-vp run release:publish -- --from dist/release
 ```
 
 ## 提交前

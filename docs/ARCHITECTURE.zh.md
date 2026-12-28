@@ -91,4 +91,4 @@ export interface PatchManifest {
 
 ## 8. 发布模型
 
-`packages/` 下所有包和 workspace 根共用一个 semver 版本号。`vp run release:version -- <major|minor|patch|x.y.z>` 一次写入根 package.json 和所有包清单，刷新 `pnpm-lock.yaml` 并提交。提交合入 main 后，给合并提交打 `v<version>` tag。`vp run release:verify` 在版本不一致时失败，`RELEASE_PUBLISH=true` 时还要求 `GITHUB_REF` 等于该 tag。预发版按频道映射 npm dist-tag：`alpha` 和 `canary` 用同名 tag，其他预发版用 `next`，稳定版用 `latest`。`release-publish.yml` 是手动 `workflow_dispatch`，从 tag 发布同一批 pack 出的 tarball。官方发布包含修复时，删除对应补丁包并重新生成补丁列表。
+`packages/` 下所有包共用一个 semver 版本号。`vpx tools/release.ts version <next-version>` 一次写入所有包清单；版本不一致时 `vpx tools/release.ts check` 失败。`v*` tag 运行发布工作流，一起检查、打包并发布所有包。官方发布包含修复时，删除对应补丁包并重新生成补丁列表。

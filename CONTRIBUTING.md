@@ -31,29 +31,26 @@ This guide covers the development workflow for `dsh-patch-pack`. Read the [archi
 
 Requires Node.js 24.22.3 and the global `vp` command (Vite+ CLI). The root `package.json` pins the runtime through `devEngines.runtime`, and `vp` selects it automatically.
 
-| Command                                  | Purpose                                         |
-| ---------------------------------------- | ----------------------------------------------- |
-| `vp install`                             | Install workspace dependencies                  |
-| `vp check`                               | Check format, lint and types                    |
-| `vp fmt`                                 | Format the workspace                            |
-| `vp run -r test`                         | Run all package tests                           |
-| `vp run -r build`                        | Generate the patch list and build every package |
-| `vp run verify`                          | Run every check, test and build                 |
-| `vp run patch:list`                      | Regenerate the patch list metadata              |
-| `vp run patch:status`                    | Show the patch list and install state           |
-| `vp run patch:install -- <patch-id>`     | Install one patch                               |
-| `vp run patch:restore -- <patch-id>`     | Restore one patch                               |
-| `vp run verify:patches`                  | Check baselines, ranges and conflicts           |
-| `vp run i18n:verify`                     | Verify localized documents and records          |
-| `vp run i18n:sync`                       | Refresh language switchers                      |
-| `vp run i18n:confirm`                    | Update translation records                      |
-| `vp run release:check`                   | Check publishable package metadata              |
-| `vp run release:verify`                  | Verify the version baseline and tag gate        |
-| `vp run release:version -- <request>`    | Write the next version and commit               |
-| `vp run release:plan`                    | Print the packages to publish                   |
-| `vp run release:pack`                    | Build and pack tarballs to `dist/release/`      |
-| `vp run release:publish -- --from <dir>` | Publish packed tarballs                         |
-| `vp run doctor`                          | Print the local toolchain and DSH environment   |
+| Command                              | Purpose                                         |
+| ------------------------------------ | ----------------------------------------------- |
+| `vp install`                         | Install workspace dependencies                  |
+| `vp check`                           | Check format, lint and types                    |
+| `vp fmt`                             | Format the workspace                            |
+| `vp run -r test`                     | Run all package tests                           |
+| `vp run -r build`                    | Generate the patch list and build every package |
+| `vp run verify`                      | Run every check, test and build                 |
+| `vp run patch:list`                  | Regenerate the patch list metadata              |
+| `vp run patch:status`                | Show the patch list and install state           |
+| `vp run patch:install -- <patch-id>` | Install one patch                               |
+| `vp run patch:restore -- <patch-id>` | Restore one patch                               |
+| `vp run verify:patches`              | Check baselines, ranges and conflicts           |
+| `vp run i18n:verify`                 | Verify localized documents and records          |
+| `vp run i18n:sync`                   | Refresh language switchers                      |
+| `vp run i18n:confirm`                | Update translation records                      |
+| `vp run release:check`               | Check publishable package metadata              |
+| `vp run release:plan`                | Print the packages to publish                   |
+| `vp run release:pack`                | Build and pack tarballs to `dist/release/`      |
+| `vp run doctor`                      | Print the local toolchain and DSH environment   |
 
 ## Locate the cause
 
