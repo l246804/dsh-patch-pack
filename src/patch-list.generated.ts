@@ -85,7 +85,7 @@ export const PATCH_LIST: readonly PatchListEntry[] = [
         start: 0,
         end: 335700,
         artifact: 'lib/daemon.js',
-        sha256: '5eec9a6b2c6953352b8a23e94eb95a87c6859ae90c2572a3fce7ca4267bfa9ee',
+        sha256: '520d4a4f41c6d5afa566eae4ddab4a8aedf670eb201780d9acf699cc40d56176',
       },
       {
         package: '@deepseek-ai/dsh-exec-host',
