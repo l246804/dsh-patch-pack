@@ -21,6 +21,7 @@
 │       └── tests/            # package build-output tests
 ├── tools/
 │   ├── patch-list.ts         # generate the patch list metadata
+│   ├── sync-patch-hashes.ts  # refresh patch.json artifact sha256 from lib/
 │   ├── patch.ts              # install and restore from the command line
 │   ├── verify-patches.ts     # baseline, range and conflict checks
 │   ├── client-bundle.ts      # shared DSH client bundle build adapter

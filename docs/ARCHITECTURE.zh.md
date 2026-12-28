@@ -93,4 +93,4 @@ export interface PatchManifest {
 
 ## 8. 发布模型
 
-`packages/` 下所有包和 workspace 根共用一个 semver 版本号。`pnpm release` 调用 bumpp：它更新根 `package.json` 和每个包清单，运行 `execute`（`vp run verify`），提交改动，创建并推送 `v<version>` tag。推送 `v<version>` tag 会运行 `release.yml`：它验证后把每个包发布到由版本后缀推导的 npm dist-tag（预发版后缀不使用 `latest`），从上一个 tag 的差异推导 release notes，并创建 GitHub Release。官方发布包含修复时，按[贡献指南](../CONTRIBUTING.zh.md#新增或修改补丁)中的删除步骤移除对应补丁包。
+`packages/` 下所有包和 workspace 根共用一个 semver 版本号。`vp run release` 调用 bumpp：它更新根 `package.json` 和每个包清单，运行 `execute`（`vp run -r build`，用 `vpx tools/sync-patch-hashes.ts` 刷新 `daemon.js` 等随版本变化的产物 sha256，再运行 `vp run verify`），提交各版本清单、更新后的 `patch.json` 和 `src/patch-list.generated.ts`，创建并推送 `v<version>` tag。推送 `v<version>` tag 会运行 `release.yml`：它验证后用 npm Trusted Publishing（OIDC）把每个包发布到由版本后缀推导的 npm dist-tag（预发版后缀不使用 `latest`），从上一个 tag 的差异推导 release notes，并创建 GitHub Release。官方发布包含修复时，按[贡献指南](../CONTRIBUTING.zh.md#新增或修改补丁)中的删除步骤移除对应补丁包。

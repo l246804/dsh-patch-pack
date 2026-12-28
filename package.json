@@ -48,6 +48,7 @@
     "i18n:sync": "vpx tools/i18n.ts sync",
     "i18n:confirm": "vpx tools/i18n.ts confirm",
     "patch:list": "vpx tools/patch-list.ts",
+    "patch:sync-hashes": "vpx tools/sync-patch-hashes.ts",
     "patch:status": "vpx tools/patch.ts status",
     "patch:install": "vpx tools/patch.ts install",
     "patch:restore": "vpx tools/patch.ts restore",

@@ -6,7 +6,7 @@
  *   vpx tools/release.ts pack
  */
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { buildPatchList } from './patch-list.ts'
@@ -113,6 +113,7 @@ if (command === 'check') {
   } else {
     const build = spawnSync('vp', ['run', '-r', 'build'], { cwd: root, stdio: 'inherit' })
     if (build.status !== 0) process.exit(build.status ?? 1)
+    rmSync(releaseDir, { recursive: true, force: true })
     mkdirSync(releaseDir, { recursive: true })
     for (const { dir, manifest } of readManifests()) {
       const result = spawnSync('pnpm', ['pack', '--pack-destination', releaseDir], { cwd: dir, stdio: 'inherit' })

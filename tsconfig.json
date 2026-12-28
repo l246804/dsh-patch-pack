@@ -11,6 +11,6 @@
     "jsx": "react-jsx",
     "lib": ["ES2024", "DOM", "DOM.Iterable"]
   },
-  "include": ["src", "tests", "tools", "vite.config.ts"],
+  "include": ["src", "tests", "tools", "vite.config.ts", "bump.config.ts"],
   "exclude": ["lib"]
 }

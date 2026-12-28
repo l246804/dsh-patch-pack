@@ -128,6 +128,15 @@ catalogs:
 runtimeOnFail: ignore
 pmOnFail: ignore
 
+# pnpm 10+ denies dependency lifecycle scripts unless listed in allowBuilds.
+# Builds and tests never load native code from node-pty or koffi, and on Linux
+# dsh-subprocess-local's postinstall only restores the macOS spawn helper mode,
+# so all three are explicitly denied to keep --frozen-lockfile installs green.
+allowBuilds:
+  '@deepseek-ai/dsh-subprocess-local': false
+  koffi: false
+  node-pty: false
+
 # DSH 0.4.0-rc.1 packages were published within pnpm's default 24-hour minimumReleaseAge window
 # when the patch packages were synchronized. Exempt only the exact synchronized versions needed by
 # their dependencies; do not widen this list to all releases of a package.
