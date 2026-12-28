@@ -33,12 +33,12 @@ Error: Unable to deserialize cloned data due to invalid or unsupported version.
 
 ## 安装与启用
 
-1. 运行 `vp run -r build` 构建本补丁包。
-2. 打开 DSH 插件页，进入 DSH Patch Pack 设置，在补丁列表中找到本补丁。
+1. 按根目录 [README](../../README.zh.md#使用方法) 中的步骤构建并把 `dsh-patch-pack` 添加到你的 DSH profile。
+2. 打开 DSH 插件页，进入 `DSH Patch Pack` 页面，在补丁列表中找到本补丁。
 3. 点击 **安装**，然后重启 DSH。
 4. 点击 **还原**，把官方文件恢复到原始字节。
 
-`vpx tools/patch.ts install dsh-exec-host` 和 `vpx tools/patch.ts restore dsh-exec-host` 在命令行提供相同操作。
+在仓库检出的 shell 环境中，`vpx tools/patch.ts install dsh-exec-host` 和 `vpx tools/patch.ts restore dsh-exec-host` 在命令行提供相同操作（未设置 `DSH_INSTALL_DIR` 时加上 `--install-dir <dir>`）。
 
 ## 配置
 
@@ -54,28 +54,23 @@ Error: Unable to deserialize cloned data due to invalid or unsupported version.
 | `@deepseek-ai/dsh-exec-host-ssh`        | `src/ssh/*`                                                           | 改用本地 exec-host 模块，并从本包解析守护进程产物                     |
 | `@deepseek-ai/dsh-exec-host-ssh-config` | `src/ssh-config/*`、`src/ssh-config.ts`                               | 改为导入随包附带的 SSH 传输，而不是官方包                             |
 
-`patch.json` 和客户端 bundle 包装属于新的社区元数据。客户端 bundle 由 `tools/client-bundle.ts` 从同一源码树构建。`upstream.json` 记录同步的包和源码文件摘要。
+`patch.json` 属于新的社区元数据。本包不包含浏览器客户端 bundle，只构建 Node 入口（`lib/index.js`、`lib/ssh.js`、`lib/ssh-config.js`）和独立的守护进程产物（`lib/daemon.js`，会去掉相对路径模块注释，因此字节内容不依赖构建目录），均由 `src/` 通过 `vp pack` 构建。`upstream.json` 记录同步的包和源码文件摘要（`additionalUpstreams` 列出 `@deepseek-ai/dsh-exec-host-ssh` 和 `@deepseek-ai/dsh-exec-host-ssh-config`）。
 
 ## 验证
 
-运行仓库检查：
+运行完整的仓库门禁：
 
 ```sh
-vp check
-vpx tools/i18n.ts verify
-vpx tools/patch-list.ts --check
-vpx tools/verify-patches.ts
-vp run -r build
-vp run -r test
+vp run verify
 ```
 
-验证覆盖安装与还原，以及原文件哈希不匹配时不写入。
+它会核对 `patch.json` 中的构建产物哈希，并运行本包的编解码器、协议和构建后守护进程测试。补丁存储的安装、还原和基线哈希不匹配时不写入由仓库根目录 `src/tests/patch-store.spec.ts` 用合成夹具测试，而不是把某个具体补丁安装到运行中的 DSH 目录。
 
 ## 已知限制
 
 - 线协议编解码器是全新的，只有执行主机帧使用它；worker 线程的 `postMessage` 仍然是运行时在单进程内的结构化克隆。
 - 协议 major 2 有意与官方协议 1 守护进程不兼容。一个目标机器可以同时存在 `daemon-1.js` 和 `daemon-2.js`，未打补丁的客户端与本补丁永远不会复用对方的守护进程文件。
-- 其他仍携带官方协议 1 守护进程的执行主机提供方，例如本地执行主机包，不在本补丁覆盖范围内。
+- 补丁只替换 SSH 和 SSH 配置两个执行主机行（`@deepseek-ai/dsh-exec-host-ssh` 和 `@deepseek-ai/dsh-exec-host-ssh-config`）。在 `0.4.0-rc.1` 中，官方包没有向 `ctx.execHosts` 注册其他提供方；本机命令不走这条跨机 SSH 守护进程线协议。
 
 ## 上游来源与许可
 

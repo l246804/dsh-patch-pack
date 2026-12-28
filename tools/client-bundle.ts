@@ -8,6 +8,45 @@
 /** Placeholder replaced in the emitted chunk by the generated stylesheet metadata. */
 const META_PLACEHOLDER = '__DSH_CLIENT_STYLESHEETS__'
 
+import { createHash } from 'node:crypto'
+
+const MODULE_PATH_COMMENT = /^\/\/ (?:\.\.\/)+[^\n]*\.(?:[cm]?[jt]sx?|css)\n/gm
+
+/** Strip relative-path module headers so chunks do not depend on checkout depth. */
+export function stripModulePathComments(code: string): string {
+  return code.replace(MODULE_PATH_COMMENT, '')
+}
+
+/**
+ * Replace path-derived CSS Modules hashes with hashes of the module and local class names.
+ * Updates both the class maps in JavaScript and the matching selectors in the extracted CSS.
+ */
+export function stabilizeClientClasses(css: string, chunks: string[]): { css: string; chunks: string[] } {
+  const renames = new Map<string, string>()
+  const nextChunks = chunks.map((code) =>
+    stripModulePathComments(code).replace(
+      /var (\w+)_module_default = \{([\s\S]*?)\}/g,
+      (_full, modVar: string, body: string) => {
+        const nextBody = body.replace(/"([^"]+)":\s*"([^"]+)"/g, (_m, localKey: string, scopedName: string) => {
+          const nextName = `dshp_${createHash('sha256').update(`${modVar}:${localKey}`).digest('hex').slice(0, 10)}`
+          renames.set(scopedName, nextName)
+          return `${JSON.stringify(localKey)}: ${JSON.stringify(nextName)}`
+        })
+        return `var ${modVar}_module_default = {${nextBody}}`
+      },
+    ),
+  )
+  if (renames.size === 0) return { css, chunks: nextChunks }
+  let nextCss = css
+  const renamedChunks = nextChunks.map((code) => {
+    let next = code
+    for (const [from, to] of renames) next = next.split(from).join(to)
+    return next
+  })
+  for (const [from, to] of renames) nextCss = nextCss.split(from).join(to)
+  return { css: nextCss, chunks: renamedChunks }
+}
+
 /** Baseline modules the DSH Client module table provides to every plugin bundle. */
 export const DSH_CLIENT_BASELINE_EXTERNALS = [
   'react',
@@ -63,6 +102,15 @@ export function dshClientBundle(options: DshClientBundleOptions) {
           css += typeof item.source === 'string' ? item.source : Buffer.from(item.source).toString('utf8')
           delete bundle[fileName]
         }
+        const chunkItems = Object.values(bundle).filter((item): item is BundleChunk => item.type === 'chunk')
+        const stabilized = stabilizeClientClasses(
+          css,
+          chunkItems.map((item) => item.code),
+        )
+        css = stabilized.css
+        chunkItems.forEach((item, index) => {
+          item.code = stabilized.chunks[index] ?? item.code
+        })
         const stylesheets = css === '' ? '{}' : `{${JSON.stringify(stylesheetPath)}:{text:()=>${JSON.stringify(css)}}}`
         for (const item of Object.values(bundle)) {
           if (item.type !== 'chunk' || !item.code.includes(META_PLACEHOLDER)) continue

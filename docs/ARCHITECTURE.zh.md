@@ -10,20 +10,20 @@
 ## 1. 包职责
 
 - 位于仓库根目录的主包 `dsh-patch-pack` 是唯一的 DSH 插件。它的 `cordis.patch.yml` 只插入自己的一行，客户端在 `plugins.bundle.config` 槽位注册配置面板。
-- 补丁包 `packages/<name>` 是普通的 npm 包，名为 `@dsh-patch-pack/<name>`。它没有 DSH bundle 声明，只携带 `patch.json` 清单和替换文件。
+- 补丁包 `packages/<name>` 是普通的 npm 包，名为 `@dsh-patch-pack/<name>`。它没有 DSH bundle 声明，携带 `patch.json` 清单（可定义一个或多个功能）和替换产物文件。
 - 主包依赖所有补丁包。所有包共用一个版本号并一起发布。
 
 ## 2. 术语
 
-| 术语     | 含义                                                   |
-| -------- | ------------------------------------------------------ |
-| 补丁     | 插件页补丁列表里的一条具名条目。                       |
-| 补丁包   | `packages/<name>` 下携带一个补丁的包。                 |
-| 补丁清单 | 补丁包的 `patch.json` 文件。                           |
-| 补丁片段 | 对一份未修改官方文件的字节区间替换。                   |
-| 原始基线 | 安装前官方文件的原始字节和 sha256。                    |
-| 补丁列表 | 插件页设置渲染的生成元信息。                           |
-| 补丁记录 | `$DSH_HOME/dsh-patch-pack/state.json` 与原始基线备份。 |
+| 术语     | 含义                                                           |
+| -------- | -------------------------------------------------------------- |
+| 补丁     | 插件页补丁列表里的一条具名条目。                               |
+| 补丁包   | `packages/<name>` 下通过 `patch.json` 定义一个或多个补丁的包。 |
+| 补丁清单 | 补丁包的 `patch.json` 文件。                                   |
+| 补丁片段 | 对一份未修改官方文件的字节区间替换。                           |
+| 原始基线 | 安装前官方文件的原始字节和 sha256。                            |
+| 补丁列表 | 插件页设置渲染的生成元信息。                                   |
+| 补丁记录 | `$DSH_HOME/dsh-patch-pack/state.json` 与原始基线备份。         |
 
 ## 3. 补丁清单契约
 
@@ -62,6 +62,7 @@ export interface PatchManifest {
 - 区间重叠的片段不能自动合成。合并成一个功能，或在 `conflictsWith` 声明互斥。
 - 区间相同且 `sha256` 相同的片段是共享片段，可以折叠。
 - `sha256` 必须等于 `packages/<name>/<artifact>` 的字节哈希；`dsh` 必须是精确版本。
+- 由 `tools/client-bundle.ts` 构建的客户端 bundle 使用确定性的 CSS Modules 类名哈希并去掉与检出路径相关的模块注释，因此在任何检出目录下构建出的 `lib/*.js` 字节 sha256 完全一致。
 
 ## 4. 生成的补丁列表
 
@@ -76,19 +77,20 @@ export interface PatchManifest {
 - `installPatch(id)` 检查 DSH 版本、`conflictsWith` 和每个 `beforeSha256`；从原始基线加全部已安装补丁的 edits 重新合成每个受影响文件并原子写入。
 - `restorePatch(id)` 从 `installedPatches` 去掉 id，从原始基线加剩余补丁重新合成；没有补丁时写回原始基线。
 - 每次切换都从原始基线重算。不要存每文件的 `afterSha256`；它只是某组开关的结果。
+- 安装目录默认取 `process.env.DSH_INSTALL_DIR`（可用 `PatchStoreOptions.installDir` 覆盖）。插件页服务端路由显式传入 `dirname(profileContext.installAnchor)`，与 `shell-env` 为 shell 计算 `DSH_INSTALL_DIR` 的规则一致。因此即使宿主进程环境变量里没有 `DSH_INSTALL_DIR`，插件页安装和还原也能正常工作。
 
 ## 6. 主包插件页
 
-主包暴露三个路由：`GET /api/dsh-patch-pack/state` 返回补丁列表与安装状态，`POST /api/dsh-patch-pack/install?id=<id>` 和 `POST /api/dsh-patch-pack/restore?id=<id>` 修改一个补丁。客户端面板列出每个补丁的标题、描述、安装状态，以及 **安装** 或 **还原** 按钮。因为 Node 已缓存旧模块，页面在修改后提示用户重启 DSH。客户端文案使用 `src/client/locales.ts` 的语言字典，插件标题和描述使用 `locale/<code>.json`。
+主包暴露三个路由：`GET /api/dsh-patch-pack/state` 返回补丁列表与安装状态，`POST /api/dsh-patch-pack/install?id=<id>` 和 `POST /api/dsh-patch-pack/restore?id=<id>` 修改一个补丁。三个路由都挂在 `/api/dsh-patch-pack` 前缀下并要求 `auth: 'required'`，对安装或还原路由的非 POST 请求返回 405。客户端面板注册在 `plugins.bundle.config`，只在 `view === 'page'` 时渲染，列出每个补丁的标题、描述、安装状态，以及 **安装** 或 **还原** 按钮。因为 Node 已缓存旧模块，页面在修改后提示用户重启 DSH。客户端文案使用 `src/client/locales.ts` 的语言字典，插件标题和描述使用 `locale/<code>.json`。
 
 ## 7. 构建与验证
 
 - 所有手写代码、配置和脚本都是 TypeScript。脚本放在 `tools/*.ts`，用 `vpx tools/<name>.ts` 运行。
-- `vp run -r build` 构建每个包的 `lib` 输出；`lib/` 不提交。
-- `vpx tools/verify-patches.ts` 检查原始基线哈希、区间边界、产物哈希与两两冲突，并实际合成可兼容的配对。只有安装的 DSH 版本与清单 dsh 一致时才检查原始基线；否则打印警告并跳过该检查。
-- 测试覆盖安装、还原、基线不匹配、版本不匹配、重叠拒绝与生成列表的新鲜度。
-- `vp check`、`vpx tools/i18n.ts verify`、`vpx tools/patch-list.ts --check`、`vpx tools/verify-patches.ts`、`vp run -r build` 和 `vp run -r test` 全部通过。
+- `vp run -r build` 构建每个包的 `lib` 输出；`lib/` 不提交。`tools/client-bundle.ts` 让 `lib/client.js` 与检出路径无关，`dsh-exec-host` 的守护进程入口也会去掉相对路径模块头注释。
+- `vpx tools/verify-patches.ts` 始终检查产物 `sha256` 和倒置的 `start`/`end` 边界，并检查两两区间重叠与 `conflictsWith`。由于 `lib/` 不提交，`vp run verify` 先运行 `vp run -r build` 再运行 `verify-patches`。只有设置了 `DSH_INSTALL_DIR`、所有清单的 `dsh` 一致且安装的 DSH 版本与之匹配时，才会额外检查原始基线 `beforeSha256`、区间上界，并合成可兼容的配对；否则打印警告并跳过这些基线检查。
+- `src/tests/` 中的测试使用合成夹具覆盖安装、还原、基线不匹配、版本不匹配、重叠拒绝、安装目录解析和 HTTP 路由；`tests/` 覆盖生成列表一致性、发布元数据映射和确定性构建辅助函数。各包测试只覆盖本包源码行为与构建产物。
+- 提交前完整门禁运行 `vp run verify`。具体顺序见[贡献指南](../CONTRIBUTING.zh.md#验证)。
 
 ## 8. 发布模型
 
-`packages/` 下所有包和 workspace 根共用一个 semver 版本号。`pnpm release` 调用 bumpp：它更新根 `package.json` 和每个包清单，提交改动，并创建 `v<version>` tag。推送 `v<version>` tag 会运行 `release.yml`：它验证后把每个包发布到由版本后缀推导的 npm dist-tag（预发版后缀不使用 `latest`），从上一个 tag 的差异推导 release notes，并创建 GitHub Release。官方发布包含修复时，删除对应补丁包并重新生成补丁列表。
+`packages/` 下所有包和 workspace 根共用一个 semver 版本号。`pnpm release` 调用 bumpp：它更新根 `package.json` 和每个包清单，运行 `execute`（`vp run verify`），提交改动，创建并推送 `v<version>` tag。推送 `v<version>` tag 会运行 `release.yml`：它验证后把每个包发布到由版本后缀推导的 npm dist-tag（预发版后缀不使用 `latest`），从上一个 tag 的差异推导 release notes，并创建 GitHub Release。官方发布包含修复时，按[贡献指南](../CONTRIBUTING.zh.md#新增或修改补丁)中的删除步骤移除对应补丁包。

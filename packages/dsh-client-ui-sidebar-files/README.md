@@ -23,12 +23,12 @@ In DeepSeek Harness `0.4.0-rc.1`, the files page opens with its search bar colla
 
 ## Install and enable
 
-1. Run `vp run -r build` to build this patch package.
-2. Open the DSH Plugins page, open the DSH Patch Pack settings, and find this patch in the patch list.
+1. Follow the installation steps in the root [README](../../README.md#how-to-use) to build and add `dsh-patch-pack` to your DSH profile.
+2. Open the DSH Plugins page, open the `DSH Patch Pack` page, and find this patch in the patch list.
 3. Click **Install**, then restart DSH.
 4. Click **Restore** to return the official files to the original bytes.
 
-`vpx tools/patch.ts install dsh-client-ui-sidebar-files` and `vpx tools/patch.ts restore dsh-client-ui-sidebar-files` do the same from the command line.
+From a checkout's shell environment, `vpx tools/patch.ts install dsh-client-ui-sidebar-files` and `vpx tools/patch.ts restore dsh-client-ui-sidebar-files` do the same from the command line (pass `--install-dir <dir>` if `DSH_INSTALL_DIR` is not set).
 
 ## Configuration
 
@@ -50,18 +50,13 @@ The `patch.json` manifest and client bundle wrapper are new community metadata. 
 
 ## Verification
 
-Run the repository checks:
+Run the full repository gate:
 
 ```sh
-vp check
-vpx tools/i18n.ts verify
-vpx tools/patch-list.ts --check
-vpx tools/verify-patches.ts
-vp run -r build
-vp run -r test
+vp run verify
 ```
 
-Verification covers install and restore, and no write on an original hash mismatch.
+This checks the built artifact hashes in `patch.json` and runs package tests for the search defaults, page tab replacement, scrolling options and the built bundle. Install, restore and baseline-hash-mismatch refusal of the patch store are tested with synthetic fixtures in `src/tests/patch-store.spec.ts` at the repository root, not by installing this specific patch into a live DSH directory.
 
 ## Known limitations
 

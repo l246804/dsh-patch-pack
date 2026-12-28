@@ -33,12 +33,12 @@ The reverse direction, from the remote Node.js daemon to Electron, succeeds. Bot
 
 ## Install and enable
 
-1. Run `vp run -r build` to build this patch package.
-2. Open the DSH Plugins page, open the DSH Patch Pack settings, and find this patch in the patch list.
+1. Follow the installation steps in the root [README](../../README.md#how-to-use) to build and add `dsh-patch-pack` to your DSH profile.
+2. Open the DSH Plugins page, open the `DSH Patch Pack` page, and find this patch in the patch list.
 3. Click **Install**, then restart DSH.
 4. Click **Restore** to return the official files to the original bytes.
 
-`vpx tools/patch.ts install dsh-exec-host` and `vpx tools/patch.ts restore dsh-exec-host` do the same from the command line.
+From a checkout's shell environment, `vpx tools/patch.ts install dsh-exec-host` and `vpx tools/patch.ts restore dsh-exec-host` do the same from the command line (pass `--install-dir <dir>` if `DSH_INSTALL_DIR` is not set).
 
 ## Configuration
 
@@ -54,28 +54,23 @@ The package was synchronized from the installed DeepSeek Harness `0.4.0-rc.1` pa
 | `@deepseek-ai/dsh-exec-host-ssh`        | `src/ssh/*`                                                            | Imports local exec-host modules and resolves the daemon artifact from this package                               |
 | `@deepseek-ai/dsh-exec-host-ssh-config` | `src/ssh-config/*`, `src/ssh-config.ts`                                | Imports the bundled SSH transport instead of the official package                                                |
 
-The `patch.json` manifest and client bundle wrapper are new community metadata. The client bundle is built by `tools/client-bundle.ts` from the same source tree. `upstream.json` records the synchronized package and source file digests.
+The `patch.json` manifest is new community metadata. This package has no browser client bundle. Its Node entry points (`lib/index.js`, `lib/ssh.js`, `lib/ssh-config.js`) and its standalone daemon (`lib/daemon.js`, which strips checkout-relative module comments so its bytes do not depend on the build directory) are built from `src/` with `vp pack`. `upstream.json` records the synchronized packages and source file digests (`additionalUpstreams` lists `@deepseek-ai/dsh-exec-host-ssh` and `@deepseek-ai/dsh-exec-host-ssh-config`).
 
 ## Verification
 
-Run the repository checks:
+Run the full repository gate:
 
 ```sh
-vp check
-vpx tools/i18n.ts verify
-vpx tools/patch-list.ts --check
-vpx tools/verify-patches.ts
-vp run -r build
-vp run -r test
+vp run verify
 ```
 
-Verification covers install and restore, and no write on an original hash mismatch.
+This checks the built artifact hashes in `patch.json` and runs codec, protocol and built-daemon tests for this package. Install, restore and baseline-hash-mismatch refusal of the patch store are tested with synthetic fixtures in `src/tests/patch-store.spec.ts` at the repository root, not by installing this specific patch into a live DSH directory.
 
 ## Known limitations
 
 - The wire codec is new and only the execution-host frames use it; worker-thread `postMessage` remains the runtime's own structured clone within one process.
 - Protocol major 2 is intentionally incompatible with official protocol 1 daemons. A destination can hold both `daemon-1.js` and `daemon-2.js`, and an unpatched client and this patch never reuse each other's daemon file.
-- Other execution-host providers that still ship the official protocol 1 daemon, such as the local execution-host package, are not covered by this patch.
+- Only the SSH and SSH-config execution-host rows are replaced (`@deepseek-ai/dsh-exec-host-ssh` and `@deepseek-ai/dsh-exec-host-ssh-config`). In `0.4.0-rc.1`, `ctx.execHosts` has no other provider registered by official packages; commands on the local machine do not go through an SSH daemon over this wire protocol.
 
 ## Upstream provenance and license
 

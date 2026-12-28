@@ -3,35 +3,6 @@ import type { PatchListEntry } from './patch-types.ts'
 
 export const PATCH_LIST: readonly PatchListEntry[] = [
   {
-    id: 'dsh-client-ui-chat',
-    packageName: '@dsh-patch-pack/dsh-client-ui-chat',
-    dsh: '0.4.0-rc.1',
-    title: { en: 'File link quote selection', zh: '文件链接引用选择' },
-    description: { en: 'Lets a text selection that starts in a Markdown file link quote the whole line.', zh: '让从 Markdown 文件链接开始的选区也能引用整行文字。' },
-    targets: ['@deepseek-ai/dsh-client-ui-chat'],
-    conflictsWith: [],
-    edits: [
-      {
-        package: '@deepseek-ai/dsh-client-ui-chat',
-        path: 'lib/index.js',
-        beforeSha256: '5d1f35b06c302872a78e2c85d69b3877efa89b4b0a1878593abe8a99a265b649',
-        start: 0,
-        end: 3704,
-        artifact: 'lib/index.js',
-        sha256: 'fee5f31e98d342cf37e88ca38f3568d2e6939756b65aaccf97b3b9b5b704f241',
-      },
-      {
-        package: '@deepseek-ai/dsh-client-ui-chat',
-        path: 'lib/client.js',
-        beforeSha256: '06e144a1cec8444a52e6ecf34089c5d969e9e89e19f75074c6129c7ef31026ef',
-        start: 0,
-        end: 540465,
-        artifact: 'lib/client.js',
-        sha256: '9a7e864a34610c9f40abd4d15ba985e182aee4d7078116fb59f0318ac3fd0385',
-      },
-    ],
-  },
-  {
     id: 'dsh-client-ui-sidebar-files',
     packageName: '@dsh-patch-pack/dsh-client-ui-sidebar-files',
     dsh: '0.4.0-rc.1',
@@ -56,7 +27,7 @@ export const PATCH_LIST: readonly PatchListEntry[] = [
         start: 0,
         end: 129049,
         artifact: 'lib/client.js',
-        sha256: '0181c1fc3cefbba9bb7171d5e64f96e7dae66620dcfeab769d65d75b01b837c1',
+        sha256: '02f208dab140cbbc26bae0eb72400c3aa69de778f45d73367ffe884ed763ba39',
       },
     ],
   },
@@ -85,7 +56,7 @@ export const PATCH_LIST: readonly PatchListEntry[] = [
         start: 0,
         end: 302007,
         artifact: 'lib/client.js',
-        sha256: '58fb589ae50779f4ec9574c815a52602f48b4142c713195f746f894abe58722b',
+        sha256: 'ea60ce824bd0d492a9ce94337358ec73896c3ef403ef85b691e8cf37bb67da10',
       },
     ],
   },
@@ -114,7 +85,7 @@ export const PATCH_LIST: readonly PatchListEntry[] = [
         start: 0,
         end: 335700,
         artifact: 'lib/daemon.js',
-        sha256: '7be34da379c2238a5304815bddb6973602a9edf7427636a68437a1089039ee55',
+        sha256: 'ce4d9373a44bd3bf2d33e0644d932fffd7adbe4b722100152c42a138beb7f00a',
       },
       {
         package: '@deepseek-ai/dsh-exec-host',

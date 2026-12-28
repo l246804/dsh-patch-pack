@@ -35,19 +35,35 @@ DeepSeek Harness 随包发布内置插件的源码，所以社区可以修复那
 
 | 补丁                     | 官方包                                     | 改动                                                                         |
 | ------------------------ | ------------------------------------------ | ---------------------------------------------------------------------------- |
-| 文件链接引用选择         | `@deepseek-ai/dsh-client-ui-chat`          | 让从 Markdown 文件链接开始的选区也能引用整行文字。                           |
 | 文件页搜索栏、标签与滚动 | `@deepseek-ai/dsh-client-ui-sidebar-files` | 文件页默认显示搜索栏，打开文件时替换页面标签，并让当前文件行在文件树中居中。 |
 | 工作区菜单移至顶部       | `@deepseek-ai/dsh-client-ui-workspace`     | 为工作区菜单增加移至顶部操作。                                               |
 | 执行主机 SSH 兼容性      | `@deepseek-ai/dsh-exec-host`               | 用可移植二进制编解码替换执行主机上的 V8 线协议序列化。                       |
 
 ## 使用方法
 
-1. 运行 `dsh plugin add dsh-patch-pack`，或从插件页安装 `dsh-patch-pack`。
-2. 打开 dsh-patch-pack 的设置页。
-3. 在补丁列表中找到需要的补丁并点击 **安装**，重启 DSH 后生效。
-4. 点击 **还原** 把官方文件恢复为原始字节。
+`dsh-patch-pack` 尚未发布到 npm，先从本仓库的本地检出来安装。后续发布到 npm 后可直接使用 `dsh plugin --profile <name> add dsh-patch-pack`。
 
-安装会原地修改 `$DSH_INSTALL_DIR/node_modules/@deepseek-ai/` 下的官方文件。安装状态和原始文件字节保存在 `$DSH_HOME/dsh-patch-pack`。**还原**会写回原始字节。
+1. 克隆本仓库，构建各包并生成补丁列表：
+
+   ```sh
+   vp install
+   vp run -r build
+   ```
+
+2. 将本地检出安装进运行 DSH 所用的 profile（`--profile` 为必填项，把 `web` 换成你的 profile 名称）：
+
+   ```sh
+   dsh plugin --profile web add link:$(pwd)
+   ```
+
+   桌面 Electron profile 需先在桌面应用中启动一次完成初始化并退出应用，然后使用 `--profile desktop`。该命令会把本地检出链接进 profile 并启用 `dsh-patch-pack` 组合包。不要省略 `--profile` 运行 `dsh plugin add ...`，也不要直接传 `github:` 或省略 `link:` 的目录路径：子包依赖使用 `workspace:*`，只有检出目录内或通过 `link:` 链接时 pnpm 才能解析它。
+
+   在仓库源码里开发时，也可以在该检出的 shell 环境中运行 `vpx tools/patch.ts install <patch-id>` 安装、运行 `vpx tools/patch.ts restore <patch-id>` 还原；当 `DSH_INSTALL_DIR` 未设置时加上 `--install-dir <dir>`。
+
+3. 打开 DSH 插件页，找到 `DSH Patch Pack`（`DSH 补丁包`）并打开其页面。
+4. 在补丁列表中找到需要的补丁并点击 **安装**，重启 DSH 后生效。点击 **还原** 把官方文件恢复为原始字节，再次重启 DSH。
+
+在插件页安装补丁会写入当前 profile 解析官方包所在的 `$DSH_INSTALL_DIR/node_modules/@deepseek-ai/`。安装状态和原始文件字节保存在 `$DSH_HOME/dsh-patch-pack`。打包后的桌面应用资源目录可能是只读的；如果原地写入失败，请检查该目录的写权限，或用命令行工具对可写的安装目录执行补丁操作。
 
 ## 兼容性
 

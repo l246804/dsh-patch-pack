@@ -15,7 +15,7 @@
 
 ## 发布前
 
-1. 运行 `vp run verify`：它运行 `vp check`、`vpx tools/i18n.ts verify`、`vpx tools/patch-list.ts --check`、`vpx tools/verify-patches.ts`、`vp run -r build` 和 `vp run -r test`。
+1. 运行 `vp run verify`：它运行 `vp check`、`vpx tools/i18n.ts verify`、`vpx tools/patch-list.ts --check`、`vp run -r build`、`vpx tools/verify-patches.ts` 和 `vp run -r test`。在干净检出上运行一次，确认构建后 `verify-patches` 立即通过。
 2. 运行 `vpx tools/release.ts check`：检查包作用域、共享版本、`license`、`repository`、`publishConfig.access`、`files` 与主包的 `dsh.bundle.patch`。
 3. 运行 `vpx tools/release.ts plan`：打印待发布的 `name@version` 列表。
 
@@ -25,8 +25,8 @@
 
 ## 发布
 
-推送 `v<version>` tag 会运行 `.github/workflows/release.yml`。它先解析发布元数据，运行 `vpx tools/release.ts check`，运行 `vp run verify`，用 `pnpm -r publish --include-workspace-root --access public --no-git-checks --provenance --tag <npm_tag>` 发布所有包，用 `vpx tools/release-notes.ts` 从上一个 tag 到当前 tag 的差异推导 release notes，然后创建 GitHub Release。npm 发布需要名为 `NPM_TOKEN` 的仓库密钥。手动打包用 `vpx tools/release.ts pack`；不要编辑或提交 `dist/`。
+推送 `v<version>` tag 会运行 `.github/workflows/release.yml`。它先用 `vpx tools/release-meta.ts --github-output --check-tag` 解析并校验发布元数据，运行 `vpx tools/release.ts check`，运行 `vp run verify`，用 `pnpm -r publish --include-workspace-root --access public --no-git-checks --provenance --tag <npm_tag>` 发布所有包，用 `vpx tools/release-notes.ts` 从上一个 tag 到当前 tag 的差异推导 release notes，然后创建 GitHub Release（预发版带 `--prerelease`）。npm 发布需要名为 `NPM_TOKEN` 的仓库密钥。手动打包用 `vpx tools/release.ts pack`；不要编辑或提交 `dist/`。
 
 ## 删除补丁
 
-删除 `packages/` 下的补丁包目录，从 `package.json` 去掉该依赖，并运行 `vpx tools/patch-list.ts`。所有包随后一起发布新的补丁列表。
+删除 `packages/` 下的补丁包目录，从根 `package.json` 去掉该依赖，运行 `vp install` 更新 `pnpm-lock.yaml`，并运行 `vpx tools/patch-list.ts` 重新生成 `src/patch-list.generated.ts`。在 `README.md` 和 `README.zh.md` 中去掉该补丁并运行 `vpx tools/i18n.ts confirm`，再运行 `vp run verify`。所有包随后一起发布新的补丁列表。

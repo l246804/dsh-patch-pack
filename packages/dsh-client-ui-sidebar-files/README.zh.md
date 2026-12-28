@@ -23,12 +23,12 @@
 
 ## 安装与启用
 
-1. 运行 `vp run -r build` 构建本补丁包。
-2. 打开 DSH 插件页，进入 DSH Patch Pack 设置，在补丁列表中找到本补丁。
+1. 按根目录 [README](../../README.zh.md#使用方法) 中的步骤构建并把 `dsh-patch-pack` 添加到你的 DSH profile。
+2. 打开 DSH 插件页，进入 `DSH Patch Pack` 页面，在补丁列表中找到本补丁。
 3. 点击 **安装**，然后重启 DSH。
 4. 点击 **还原**，把官方文件恢复到原始字节。
 
-`vpx tools/patch.ts install dsh-client-ui-sidebar-files` 和 `vpx tools/patch.ts restore dsh-client-ui-sidebar-files` 在命令行提供相同操作。
+在仓库检出的 shell 环境中，`vpx tools/patch.ts install dsh-client-ui-sidebar-files` 和 `vpx tools/patch.ts restore dsh-client-ui-sidebar-files` 在命令行提供相同操作（未设置 `DSH_INSTALL_DIR` 时加上 `--install-dir <dir>`）。
 
 ## 配置
 
@@ -50,18 +50,13 @@
 
 ## 验证
 
-运行仓库检查：
+运行完整的仓库门禁：
 
 ```sh
-vp check
-vpx tools/i18n.ts verify
-vpx tools/patch-list.ts --check
-vpx tools/verify-patches.ts
-vp run -r build
-vp run -r test
+vp run verify
 ```
 
-验证覆盖安装与还原，以及原文件哈希不匹配时不写入。
+它会核对 `patch.json` 中的构建产物哈希，并运行本包针对搜索默认值、页面标签替换、滚动选项和构建产物的测试。补丁存储的安装、还原和基线哈希不匹配时不写入由仓库根目录 `src/tests/patch-store.spec.ts` 用合成夹具测试，而不是把某个具体补丁安装到运行中的 DSH 目录。
 
 ## 已知限制
 

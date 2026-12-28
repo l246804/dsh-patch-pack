@@ -42,7 +42,7 @@
     "fmt": "vp fmt",
     "test": "vp test run --dir src/tests && vp test run --dir tests",
     "build": "vpx tools/patch-list.ts && vp pack",
-    "verify": "vp check && vpx tools/i18n.ts verify && vpx tools/patch-list.ts --check && vpx tools/verify-patches.ts && vp run -r build && vp run -r test",
+    "verify": "vp check && vpx tools/i18n.ts verify && vpx tools/patch-list.ts --check && vp run -r build && vpx tools/verify-patches.ts && vp run -r test",
     "doctor": "vpx tools/doctor.ts",
     "i18n:verify": "vpx tools/i18n.ts verify",
     "i18n:sync": "vpx tools/i18n.ts sync",
@@ -58,7 +58,6 @@
     "release:pack": "vpx tools/release.ts pack"
   },
   "dependencies": {
-    "@dsh-patch-pack/dsh-client-ui-chat": "workspace:*",
     "@dsh-patch-pack/dsh-client-ui-sidebar-files": "workspace:*",
     "@dsh-patch-pack/dsh-client-ui-workspace": "workspace:*",
     "@dsh-patch-pack/dsh-exec-host": "workspace:*"
@@ -84,7 +83,7 @@
     "runtime": {
       "name": "node",
       "version": "24.22.3",
-      "onFail": "download"
+      "onFail": "ignore"
     }
   },
   "engines": {

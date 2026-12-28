@@ -29,7 +29,9 @@ describe.skipIf(!existsSync(clientBundle))('built client bundle', () => {
   it('carries compiled stylesheets in the deferred metadata factory', async () => {
     const source = await readFile(clientBundle, 'utf8')
     expect(source).toContain('},meta:()=>({stylesheets:{"src/client/client.css":{text:()=>"')
-    expect(source).toContain('.projectRow')
+    const match = /"projectRow":\s*"([^"]+)"/.exec(source)
+    expect(match?.[1]).toBeDefined()
+    expect(source).toContain(`.${match![1]}`)
     expect(source).not.toContain('<style>')
   })
 

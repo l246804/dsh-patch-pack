@@ -11,7 +11,7 @@
 
 ## 问题与原因
 
-在 DeepSeek Harness `0.4.0-rc.1` 中，工作区顺序由宿主维护，用户在侧栏中通过拖拽行来调整顺序。列表底部的工作区需要长距离拖拽才能移到顶部。工作区菜单提供编辑、在文件夹显示、归档所有会话和删除，但没有直接调整顺序的操作。
+在 DeepSeek Harness `0.4.0-rc.1` 中，工作区顺序由宿主维护，用户在侧栏中通过拖拽行来调整顺序。列表底部的工作区需要长距离拖拽才能移到顶部。工作区菜单提供编辑、归档所有会话和删除，但没有直接调整顺序的操作。
 
 ## 补丁改动
 
@@ -19,16 +19,16 @@
 - 操作调用 `workspaces.insertBefore(workspaceId, anchor)`，其中 `anchor` 是宿主顺序中的第一个可见同级工作区。
 - 平铺分组把所有工作区视为同级。工作区树分组把工作区移到最近已注册祖先下的同级分组顶部，与拖拽规则保持一致。
 - 工作区已排在首位、目标不存在，或当前 Peer 缺少 `workspace/insertBefore` 权限时，菜单不显示该操作。宿主拒绝时菜单显示本地化失败提示。
-- 操作通过现有 `contextMenu.icon` 插槽使用 `workspace.moveToTop` 图标键，并为包内随附的全部字典补充界面文案。
+- 操作在 `contextMenu.icon` 插槽注册图标，使用 `workspace.moveToTop` 图标键，并为包内随附的全部字典补充界面文案。
 
 ## 安装与启用
 
-1. 运行 `vp run -r build` 构建本补丁包。
-2. 打开 DSH 插件页，进入 DSH Patch Pack 设置，在补丁列表中找到本补丁。
+1. 按根目录 [README](../../README.zh.md#使用方法) 中的步骤构建并把 `dsh-patch-pack` 添加到你的 DSH profile。
+2. 打开 DSH 插件页，进入 `DSH Patch Pack` 页面，在补丁列表中找到本补丁。
 3. 点击 **安装**，然后重启 DSH。
 4. 点击 **还原**，把官方文件恢复到原始字节。
 
-`vpx tools/patch.ts install dsh-client-ui-workspace` 和 `vpx tools/patch.ts restore dsh-client-ui-workspace` 在命令行提供相同操作。
+在仓库检出的 shell 环境中，`vpx tools/patch.ts install dsh-client-ui-workspace` 和 `vpx tools/patch.ts restore dsh-client-ui-workspace` 在命令行提供相同操作（未设置 `DSH_INSTALL_DIR` 时加上 `--install-dir <dir>`）。
 
 ## 配置
 
@@ -48,18 +48,13 @@
 
 ## 验证
 
-运行仓库检查：
+运行完整的仓库门禁：
 
 ```sh
-vp check
-vpx tools/i18n.ts verify
-vpx tools/patch-list.ts --check
-vpx tools/verify-patches.ts
-vp run -r build
-vp run -r test
+vp run verify
 ```
 
-验证覆盖安装与还原，以及原文件哈希不匹配时不写入。
+它会核对 `patch.json` 中的构建产物哈希，并运行本包针对锚点计算、权限判断、语言字典和构建产物的测试。补丁存储的安装、还原和基线哈希不匹配时不写入由仓库根目录 `src/tests/patch-store.spec.ts` 用合成夹具测试，而不是把某个具体补丁安装到运行中的 DSH 目录。
 
 ## 已知限制
 

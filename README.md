@@ -35,19 +35,35 @@ The patch list is generated from the patch packages when the main package builds
 
 | Patch                              | Official package                           | What it changes                                                                                                                    |
 | ---------------------------------- | ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
-| File link quote selection          | `@deepseek-ai/dsh-client-ui-chat`          | Lets a text selection that starts in a Markdown file link quote the whole line.                                                    |
 | Files page search, tab, and scroll | `@deepseek-ai/dsh-client-ui-sidebar-files` | Shows the files page search bar by default, replaces the page tab when a file opens, and centers the current file row in the tree. |
 | Workspace menu Move to top         | `@deepseek-ai/dsh-client-ui-workspace`     | Adds a Move to top action to the Workspace menu.                                                                                   |
 | Execution host SSH compatibility   | `@deepseek-ai/dsh-exec-host`               | Replaces the V8 wire serialization on execution hosts with a portable binary codec.                                                |
 
 ## How to use
 
-1. Run `dsh plugin add dsh-patch-pack`, or install `dsh-patch-pack` from the Plugins page.
-2. Open the dsh-patch-pack settings page.
-3. Find a patch in the patch list and click **Install**. Restart DSH to make it take effect.
-4. Click **Restore** to put the official file back to its original bytes.
+`dsh-patch-pack` is not published to npm yet. Install it from a local checkout of this repository; after its packages are published to npm, `dsh plugin --profile <name> add dsh-patch-pack` works directly.
 
-Installing a patch edits the official files under `$DSH_INSTALL_DIR/node_modules/@deepseek-ai/` in place. The install state and the original file bytes are kept in `$DSH_HOME/dsh-patch-pack`. **Restore** writes the original bytes back.
+1. Clone this repository, then build the packages and generate the patch list:
+
+   ```sh
+   vp install
+   vp run -r build
+   ```
+
+2. Install the checkout into the profile you run DSH with (`--profile` is required; replace `web` with your profile name):
+
+   ```sh
+   dsh plugin --profile web add link:$(pwd)
+   ```
+
+   For the desktop Electron profile, use `--profile desktop` after initializing it once in the desktop app and quitting the app. This command links the checkout into the profile and activates the `dsh-patch-pack` bundle. Do not use `dsh plugin add ...` without `--profile`, and do not pass a `github:` spec or a plain directory path without `link:`: the subpackage dependencies use `workspace:*`, which pnpm resolves only in the checkout or through `link:`.
+
+   Developers working on the repository itself can install and restore from that checkout's shell environment with `vpx tools/patch.ts install <patch-id>` and `vpx tools/patch.ts restore <patch-id>`; pass `--install-dir <dir>` when `DSH_INSTALL_DIR` is not set.
+
+3. Open the DSH Plugins page, find `DSH Patch Pack` (`DSH 补丁包`) and open its page.
+4. Find a patch in the patch list and click **Install**, then restart DSH to make it take effect. Click **Restore** to return the official files to their original bytes, then restart DSH again.
+
+Installing a patch from the Plugins page writes to `$DSH_INSTALL_DIR/node_modules/@deepseek-ai/`, where the running profile resolves its official packages. The install state and the original file bytes are kept in `$DSH_HOME/dsh-patch-pack`. A packaged desktop app's resources may be read-only; if patching there fails, check write permission on that directory or apply the checkout with the command-line tool against a writable installation.
 
 ## Compatibility
 

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { defineConfig } from 'vite-plus'
 import { EXEC_HOST_CAPABILITIES, EXEC_HOST_PROTOCOL_VERSION } from './src/protocol.ts'
+import { stripModulePathComments } from '../../tools/client-bundle.ts'
 
 const manifest = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as {
   version: string
@@ -38,6 +39,19 @@ export default defineConfig({
       clean: false,
       deps: { alwaysBundle: [/.*/], onlyBundle: false },
       outputOptions: { codeSplitting: false, banner: daemonBanner },
+      plugins: [
+        {
+          name: 'strip-daemon-module-path-comments',
+          generateBundle: {
+            order: 'post' as const,
+            handler(_options: unknown, bundle: Record<string, { type: string; code?: string }>) {
+              for (const item of Object.values(bundle)) {
+                if (item.type === 'chunk' && item.code !== undefined) item.code = stripModulePathComments(item.code)
+              }
+            },
+          },
+        },
+      ],
     },
   ],
 })

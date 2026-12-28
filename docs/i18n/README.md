@@ -88,7 +88,7 @@ Client UI strings stay in `src/client/locales.ts` and register through the DSH c
 
 1. Add a `{ "code", "label" }` entry to `docs/i18n/languages.json`.
 2. Create the locale file for every in-scope document and every package README, using the `.<code>.md` suffix.
-3. Add plugin metadata under `locale/<code>.json` for every package and locale-specific detail documents where needed.
+3. Add plugin metadata under `locale/<code>.json` for the root main package (the only DSH plugin) and locale-specific detail documents where needed. Patch packages under `packages/` are not DSH plugins and do not carry `locale/` metadata.
 4. Run `vpx tools/i18n.ts sync` to update switchers in every existing file.
 5. Translate with the terminology table, then run `vpx tools/i18n.ts confirm` to record all documents.
 6. Run `vpx tools/i18n.ts verify` and commit the new locale files with the catalog and records.
