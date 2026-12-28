@@ -15,7 +15,7 @@
  * Run with:
  *   vp run release:bootstrap
  */
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { spawnSync as nodeSpawnSync } from 'node:child_process'
 import { createRequire } from 'node:module'
@@ -100,11 +100,11 @@ export async function runNpm(args: string[], options: NpmRunnerOptions = {}): Pr
   }
 
   const pollDoneUrl = async (doneUrl: string): Promise<string> => {
-    const npmBin = process.env.npm_execpath ?? ''
-    const npmDir = npmBin.includes('node_modules/npm/')
-      ? npmBin.slice(0, npmBin.indexOf('node_modules/npm/') + 'node_modules/npm/'.length)
-      : '/usr/lib/node_modules/npm/'
-    const npmFetch = createRequire(join(npmDir, 'package.json'))('npm-registry-fetch') as (
+    // Resolve npm-registry-fetch from the running `npm` executable's real location
+    // (vp shims do not live inside lib/node_modules/npm).
+    const whichNpm = nodeSpawnSync('which', ['npm'], { encoding: 'utf8' }).stdout.trim()
+    const realNpm = realpathSync(whichNpm)
+    const npmFetch = createRequire(realNpm)('npm-registry-fetch') as (
       url: string,
       opts: Record<string, unknown>,
     ) => Promise<{ status: number; json: () => Promise<unknown> }>
