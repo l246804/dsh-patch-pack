@@ -17,6 +17,40 @@ export function stripModulePathComments(code: string): string {
   return code.replace(MODULE_PATH_COMMENT, '')
 }
 
+/** Escape a class name for use after `.` in a CSS selector per the CSS Syntax Module. */
+function escapeCssIdentifier(value: string): string {
+  let out = ''
+  for (let index = 0; index < value.length; index += 1) {
+    const code = value.charCodeAt(index)
+    const char = value[index]
+    if (code === 0) {
+      out += '\uFFFD'
+      continue
+    }
+    if ((code >= 0x1 && code <= 0x1f) || code === 0x7f || (index === 0 && code >= 0x30 && code <= 0x39)) {
+      out += `\\${code.toString(16)} `
+      continue
+    }
+    if (char === '\\') {
+      out += '\\\\'
+      continue
+    }
+    if (
+      code >= 0x80 ||
+      char === '-' ||
+      char === '_' ||
+      (code >= 0x30 && code <= 0x39) ||
+      (code >= 0x41 && code <= 0x5a) ||
+      (code >= 0x61 && code <= 0x7a)
+    ) {
+      out += char
+    } else {
+      out += `\\${char}`
+    }
+  }
+  return out
+}
+
 /**
  * Replace path-derived CSS Modules hashes with hashes of the module and local class names.
  * Updates both the class maps in JavaScript and the matching selectors in the extracted CSS.
@@ -43,7 +77,15 @@ export function stabilizeClientClasses(css: string, chunks: string[]): { css: st
     for (const [from, to] of renames) next = next.split(from).join(to)
     return next
   })
-  for (const [from, to] of renames) nextCss = nextCss.split(from).join(to)
+  for (const [from, to] of renames) {
+    nextCss = nextCss.split(from).join(to)
+    const escapedFrom = escapeCssIdentifier(from)
+    const escapedTo = escapeCssIdentifier(to)
+    if (escapedFrom !== from) nextCss = nextCss.split(escapedFrom).join(escapedTo)
+  }
+  for (const from of renames.keys()) {
+    if (nextCss.includes(from)) throw new Error(`client-bundle: unreplaced CSS module class ${from}`)
+  }
   return { css: nextCss, chunks: renamedChunks }
 }
 

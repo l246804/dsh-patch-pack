@@ -14,16 +14,31 @@ describe('deterministic client bundle output', () => {
 
   it('produces identical class maps and stylesheet selectors from different build paths', () => {
     const buildWithSuffix = (suffix: string) => {
-      const css = `.${suffix}_root { color: red; } .other_${suffix} { color: blue; }`
+      // Lightning CSS escapes selectors whose hash starts with a digit (e.g. \39 87654_root).
+      const selector = (name: string) => (name.startsWith('9') ? '.\\39 ' : '.') + name.slice(1)
+      const css = `${selector(`${suffix}_root`)} { color: red; } .other_${suffix} { color: blue; }`
       const chunk = `// ../../${suffix}/src/A.module.css\nvar A_module_default = {\n\t"root": "${suffix}_root",\n\t"other": "other_${suffix}"\n};`
       return stabilizeClientClasses(css, [chunk])
     }
-    const one = buildWithSuffix('AbCdEf')
-    const two = buildWithSuffix('987654')
+    const one = buildWithSuffix('9AbCdEf')
+    const two = buildWithSuffix('987654a')
     expect(one).toEqual(two)
     expect(one.css).not.toContain('AbCdEf')
+    expect(one.css).not.toContain('987654a')
     for (const className of one.chunks[0].match(/dshp_[a-f0-9]{10}/g) ?? []) {
       expect(one.css).toContain(`.${className}`)
     }
+  })
+
+  it('matches the CSS escape produced by real Lightning CSS for leading-digit hashes', () => {
+    const chunk = 'var EditProjectDialog_module_default = {\n\t"dialog": "2FE8W_dialog"\n};'
+    // Real escaped selector captured from a non-deterministic build: .\32 FE8W_dialog
+    const css = '.\\32 FE8W_dialog { width: 10px; }'
+    const result = stabilizeClientClasses(css, [chunk])
+    const mapped = /"dialog": "(dshp_[a-f0-9]{10})"/.exec(result.chunks[0])?.[1]
+    expect(mapped).toBeDefined()
+    expect(result.css).toBe(`.${mapped} { width: 10px; }`)
+    expect(result.css).not.toContain('2FE8W')
+    expect(result.css).not.toContain('\\32 ')
   })
 })
