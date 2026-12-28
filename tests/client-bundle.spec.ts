@@ -48,6 +48,35 @@ describe('deterministic client bundle output', () => {
     }
   })
 
+  it('produces identical keyframe names and animation references from different build paths', () => {
+    const buildWithPrefix = (prefix: string) => {
+      const css = [
+        `.${prefix}_wide { animation: ${prefix}_wide-in .2s ease, 2s linear ${prefix}_pulse infinite; }`,
+        `@keyframes ${prefix}_wide-in { from { opacity: 0; } }`,
+        `@keyframes ${prefix}_pulse { from { opacity: .5; } }`,
+      ].join('\n')
+      const chunk = [
+        'var Rows_module_default = {',
+        `"wide": "${prefix}_wide",`,
+        `"wide-in": "${prefix}_wide-in",`,
+        `"pulse": "${prefix}_pulse"`,
+        '};',
+      ].join('\n')
+      return stabilizeClientClasses(css, [chunk])
+    }
+    const one = buildWithPrefix('jBlF5W')
+    const two = buildWithPrefix('D1pBDW')
+    expect(one).toEqual(two)
+    expect(one.css).not.toContain('jBlF5W')
+    expect(one.css).not.toContain('D1pBDW')
+    expect(one.css).toContain('@keyframes ')
+    for (const value of Object.values(
+      JSON.parse(/= (\{[^;]*\})/.exec(one.chunks[0])?.[1] ?? '{}') as Record<string, string>,
+    )) {
+      expect(one.css).toContain(value)
+    }
+  })
+
   it('matches the CSS escape produced by real Lightning CSS for leading-digit hashes', () => {
     const chunk = 'var EditProjectDialog_module_default = {\n\t"dialog": "2FE8W_dialog"\n};'
     // Real escaped selector captured from a non-deterministic build: .\32 FE8W_dialog

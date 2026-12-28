@@ -89,9 +89,21 @@ export function stabilizeClientClasses(css: string, chunks: string[]): { css: st
     cssLookup.set(from, to)
     cssLookup.set(escapeCssIdentifier(from), escapeCssIdentifier(to))
   }
-  const nextCss = css.replace(
+  const classCss = css.replace(
     new RegExp(`\\.(${cssNames.map(escapeRegExp).join('|')})(?![\\w-]|\\\\[0-9a-fA-F]{1,6}[ \\t]?|\\\\[^\\s])`, 'g'),
     (_full, name: string) => `.${cssLookup.get(name) ?? name}`,
+  )
+  // Lightning CSS also scopes @keyframes names into the CSS module exports; rewrite both declarations and references.
+  const scopedNames = [...renames.keys()].sort((a, b) => b.length - a.length)
+  const scopedPattern = new RegExp(`\\b(${scopedNames.map(escapeRegExp).join('|')})(?![\\w-])`, 'g')
+  const replaceScoped = (text: string): string => text.replace(scopedPattern, (name) => renames.get(name) ?? name)
+  const nextCss = classCss.replace(
+    /(@keyframes\s+)([a-zA-Z0-9_-]+)|((?:animation(?:-name)?\s*:[^;{}]*))/g,
+    (full, prefix: string | undefined, keyframesName: string | undefined, decl: string | undefined) => {
+      if (prefix !== undefined && keyframesName !== undefined) return `${prefix}${replaceScoped(keyframesName)}`
+      if (decl !== undefined) return replaceScoped(decl)
+      return full
+    },
   )
   for (const from of cssNames) {
     if (nextCss.includes(`.${from}`)) throw new Error(`client-bundle: unreplaced CSS module class ${from}`)

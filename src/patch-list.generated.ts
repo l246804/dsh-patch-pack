@@ -56,7 +56,7 @@ export const PATCH_LIST: readonly PatchListEntry[] = [
         start: 0,
         end: 302007,
         artifact: 'lib/client.js',
-        sha256: 'f1f1644f5bd9c7cd77d9ad7b1e97420894a06cf2a62d8a288512d2823cc17b5d',
+        sha256: '43b9542b133f0e6c5c60b458da56a943222a8d2717f52457ed25dace624a6638',
       },
     ],
   },
