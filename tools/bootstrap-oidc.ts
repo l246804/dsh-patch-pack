@@ -78,7 +78,12 @@ export function placeholderManifest(entry: PackageEntry): Record<string, unknown
   }
 }
 
-type FlatOptions = Record<string, unknown> & { otp?: string; cache?: string | false; registry?: string }
+type FlatOptions = Record<string, unknown> & {
+  otp?: string
+  cache?: string | false
+  registry?: string
+  authType?: string
+}
 
 interface NpaSpec {
   name: string
@@ -170,7 +175,8 @@ export async function bootstrapNewPackages(root = ROOT, options: RunnerOptions =
   const fetchImpl = options.fetchImpl ?? fetch
   const cacheDir = mkdtempSync(join(tmpdir(), 'dsh-patch-pack-bootstrap-cache-'))
   const api = await loadNpmApi(cacheDir)
-  const baseOpts: FlatOptions = { ...api.flatOptions, registry: REGISTRY, cache: false }
+  // authType: 'web' asks npm registry for browser 2FA challenges (authUrl/doneUrl).
+  const baseOpts: FlatOptions = { ...api.flatOptions, registry: REGISTRY, cache: false, authType: 'web' }
 
   /** Run an async npm API call, retrying once per browser 2FA challenge. */
   const with2fa = async <T>(fn: (opts: FlatOptions) => Promise<T>): Promise<T> => {
