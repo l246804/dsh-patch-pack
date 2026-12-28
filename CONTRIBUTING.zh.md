@@ -12,10 +12,13 @@
 ```text
 .
 ├── src/                      # main package: the DSH plugin and plugin page settings
-├── tests/
+│   └── tests/                # main package source tests
+├── tests/                    # repository-level script tests
 ├── locale/
 ├── packages/
 │   └── <name>/               # patch package: patch.json and replacement files
+│       ├── src/tests/        # package source tests
+│       └── tests/            # package build-output tests
 ├── tools/
 │   ├── patch-list.ts         # generate the patch list metadata
 │   ├── patch.ts              # install and restore from the command line
@@ -33,9 +36,13 @@
 └── ...
 ```
 
+主包和各包的源码测试放在 `src/tests`，检查包构建产物的测试留在 `packages/<name>/tests`，仓库脚本测试放在根目录的 `tests/`。
+
 ## 环境准备
 
 需要 Node.js 24.22.3 和全局 `vp` 命令（Vite+ CLI）。根 `package.json` 通过 `devEngines.runtime` 固定运行时，`vp` 会自动选择它。
+
+依赖版本统一取自 `pnpm-workspace.yaml` 的命名 catalog。在那里新增或修改条目，并以 `catalog:<name>` 引用；`catalogMode: strict` 会拒绝字面版本。
 
 | 命令                                 | 用途                                  |
 | ------------------------------------ | ------------------------------------- |

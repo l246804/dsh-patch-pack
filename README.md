@@ -9,9 +9,7 @@
 English | [简体中文](README.zh.md)
 <!-- /i18n:switcher -->
 
-**Official releases move slowly. Community fixes move first.**
-
-A community patch pack for DeepSeek Harness built-in plugins. The main package is an ordinary DSH plugin. Its plugin page settings show the patch list, and each patch can be installed or restored.
+A community patch pack for the built-in plugins of DeepSeek Harness. The main package is an ordinary DSH plugin. Its plugin page settings show the patch list, and each patch can be installed or restored.
 
 [![Built with Vite+](https://img.shields.io/badge/Built%20with%20Vite%2B-646CFF?style=flat-square)](https://viteplus.dev)
 [![TypeScript](https://img.shields.io/badge/Code-TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org)
@@ -19,8 +17,6 @@ A community patch pack for DeepSeek Harness built-in plugins. The main package i
 [![License](https://img.shields.io/badge/License-MIT-2EA043?style=flat-square)](./LICENSE)
 
 </div>
-
-> Don't wait for a release. Install the patch, flip the switch.
 
 ## Why this repository exists
 
@@ -30,10 +26,8 @@ DeepSeek Harness ships the source of its built-in plugins with the package, so t
 
 - **Patch list in the plugin page settings**: the main package shows every available patch and its current state.
 - **Install and restore per patch**: install applies one patch; restore returns the original file bytes.
-- **One shared baseline**: every patch edit points at the same unmodified official file, so patches compose by byte range.
+- **One shared baseline per file**: every patch edit is based on the unmodified original bytes of one official file, so patches compose by byte range.
 - **Patch records in `$DSH_HOME/dsh-patch-pack`**: the install state and original file backups live there.
-- **Build-time patch list metadata**: the main package build generates the list from the patch package manifests.
-- **TypeScript and Vite+ throughout**: source, configuration and scripts are TypeScript.
 
 ## Patch list
 
@@ -48,13 +42,16 @@ The patch list is generated from the patch packages when the main package builds
 
 ## How to use
 
-1. Install `dsh-patch-pack` from the Plugins page and open its settings page.
-2. Find a patch in the patch list and click **Install**. Restart DSH to make it take effect.
-3. Click **Restore** to put the official file back to its original bytes.
+1. Run `dsh plugin add dsh-patch-pack`, or install `dsh-patch-pack` from the Plugins page.
+2. Open the dsh-patch-pack settings page.
+3. Find a patch in the patch list and click **Install**. Restart DSH to make it take effect.
+4. Click **Restore** to put the official file back to its original bytes.
 
-## Repository status
+Installing a patch edits the official files under `$DSH_INSTALL_DIR/node_modules/@deepseek-ai/` in place. The install state and the original file bytes are kept in `$DSH_HOME/dsh-patch-pack`. **Restore** writes the original bytes back.
 
-The current DeepSeek Harness version is `0.4.0-rc.1`. The list contains four patches.
+## Compatibility
+
+The patches target DeepSeek Harness `0.4.0-rc.1`. Installing a patch requires the installed DSH version to match the version the patch declares.
 
 ## Documentation
 

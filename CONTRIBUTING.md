@@ -12,10 +12,13 @@ This guide covers the development workflow for `dsh-patch-pack`. Read the [archi
 ```text
 .
 ├── src/                      # main package: the DSH plugin and plugin page settings
-├── tests/
+│   └── tests/                # main package source tests
+├── tests/                    # repository-level script tests
 ├── locale/
 ├── packages/
 │   └── <name>/               # patch package: patch.json and replacement files
+│       ├── src/tests/        # package source tests
+│       └── tests/            # package build-output tests
 ├── tools/
 │   ├── patch-list.ts         # generate the patch list metadata
 │   ├── patch.ts              # install and restore from the command line
@@ -33,9 +36,13 @@ This guide covers the development workflow for `dsh-patch-pack`. Read the [archi
 └── ...
 ```
 
+Source tests of the main package and each package live under `src/tests`. Tests that check package build output stay under `packages/<name>/tests`. Repository script tests live under the root `tests/`.
+
 ## Setup
 
 Requires Node.js 24.22.3 and the global `vp` command (Vite+ CLI). The root `package.json` pins the runtime through `devEngines.runtime`, and `vp` selects it automatically.
+
+Dependency versions come from the named catalogs in `pnpm-workspace.yaml`. Add or change a catalog entry there and reference it as `catalog:<name>`; `catalogMode: strict` rejects literal versions.
 
 | Command                              | Purpose                                         |
 | ------------------------------------ | ----------------------------------------------- |
