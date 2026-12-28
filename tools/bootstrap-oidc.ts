@@ -108,7 +108,7 @@ export async function runNpm(args: string[], options: NpmRunnerOptions = {}): Pr
       url: string,
       opts: Record<string, unknown>,
     ) => Promise<{ status: number; json: () => Promise<unknown> }>
-    for (let attempt = 0; attempt < 60; attempt += 1) {
+    for (let attempt = 0; attempt < 300; attempt += 1) {
       await sleep(2000)
       try {
         const res = await npmFetch(doneUrl, { registry: REGISTRY })
