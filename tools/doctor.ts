@@ -6,7 +6,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { buildPatchList } from './patch-list.ts'
-import { patchStatuses } from '../packages/dsh-patch-pack/src/patch-store.ts'
+import { patchStatuses } from '../src/patch-store.ts'
 
 interface Manifest {
   name?: string

@@ -53,10 +53,11 @@ function patchesFromTag(tag: string, path: string): PatchManifest | undefined {
 
 function collectStats(from: string, to: string): Map<string, ChangeStat> {
   const stats = new Map<string, ChangeStat>()
-  const lines = git(['diff', '--numstat', from, to, '--', 'packages']).split('\n').filter(Boolean)
+  const lines = git(['diff', '--numstat', from, to]).split('\n').filter(Boolean)
   for (const line of lines) {
     const [added, removed, file] = line.split('\t')
-    const [packageName] = (file ?? '').split('/').slice(1, 2)
+    const path = file ?? ''
+    const packageName = packageNameOf(path)
     if (!packageName || added === undefined || removed === undefined) continue
     const stat = stats.get(packageName) ?? { files: 0, added: 0, removed: 0 }
     stat.files += 1
@@ -65,6 +66,16 @@ function collectStats(from: string, to: string): Map<string, ChangeStat> {
     stats.set(packageName, stat)
   }
   return stats
+}
+
+function packageNameOf(path: string): string | undefined {
+  if (path.startsWith('packages/')) return path.split('/')[1]
+  const isMainFile =
+    path.startsWith('src/') ||
+    path.startsWith('tests/') ||
+    path.startsWith('locale/') ||
+    ['cordis.patch.yml', 'icon.svg', 'package.json'].includes(path)
+  return isMainFile ? 'dsh-patch-pack' : undefined
 }
 
 function previousTag(to: string): string | undefined {

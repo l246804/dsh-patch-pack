@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test'
-import { npmTagForVersion, prereleaseForVersion } from '../../../tools/release-meta.ts'
+import { npmTagForVersion, prereleaseForVersion } from '../tools/release-meta.ts'
 
 describe('release metadata', () => {
   it('maps a version suffix to the npm dist-tag and prerelease flag', () => {

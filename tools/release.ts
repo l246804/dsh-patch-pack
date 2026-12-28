@@ -30,13 +30,16 @@ interface Manifest {
 }
 
 function readManifests(): { dir: string; manifest: Manifest }[] {
-  return readdirSync(packagesDir, { withFileTypes: true })
+  const patchPackages = readdirSync(packagesDir, { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
     .map((entry) => ({
       dir: join(packagesDir, entry.name),
       manifest: JSON.parse(readFileSync(join(packagesDir, entry.name, 'package.json'), 'utf8')) as Manifest,
     }))
-    .sort((a, b) => a.manifest.name.localeCompare(b.manifest.name))
+  const mainManifest = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as Manifest
+  return [{ dir: root, manifest: mainManifest }, ...patchPackages].sort((a, b) =>
+    a.manifest.name.localeCompare(b.manifest.name),
+  )
 }
 
 function check(): string[] {

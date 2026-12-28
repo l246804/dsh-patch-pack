@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vite-plus/test'
-import { buildPatchList, generate } from '../../../tools/patch-list.ts'
+import { buildPatchList, generate } from '../tools/patch-list.ts'
 import { PATCH_LIST } from '../src/patch-list.generated.ts'
 import type { LocalizedText } from '../src/patch-types.ts'
 

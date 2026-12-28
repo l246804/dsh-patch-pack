@@ -32,7 +32,7 @@ jobs:
       - name: Publish npm packages
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: pnpm -r publish --access public --no-git-checks --provenance --tag "${{ steps.meta.outputs.npm_tag }}"
+        run: pnpm -r publish --include-workspace-root --access public --no-git-checks --provenance --tag "${{ steps.meta.outputs.npm_tag }}"
       - name: Derive release notes
         run: pnpm exec vpx tools/release-notes.ts --to "${{ steps.meta.outputs.tag }}" --out release-notes.md
       - name: Create GitHub release

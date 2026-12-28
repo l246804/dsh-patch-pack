@@ -8,10 +8,10 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import type { LocalizedText, PatchListEntry, PatchManifest } from '../packages/dsh-patch-pack/src/patch-types.ts'
+import type { LocalizedText, PatchListEntry, PatchManifest } from '../src/patch-types.ts'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-export const PATCH_LIST_PATH = 'packages/dsh-patch-pack/src/patch-list.generated.ts'
+export const PATCH_LIST_PATH = 'src/patch-list.generated.ts'
 
 export interface PatchPackage {
   name: string

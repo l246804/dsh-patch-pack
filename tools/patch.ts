@@ -6,7 +6,7 @@
  *   vpx tools/patch.ts install <patch-id>
  *   vpx tools/patch.ts restore <patch-id>
  */
-import { installPatch, restorePatch, statusText } from '../packages/dsh-patch-pack/src/patch-store.ts'
+import { installPatch, restorePatch, statusText } from '../src/patch-store.ts'
 
 const [command, id] = process.argv.slice(2)
 try {

@@ -7,8 +7,8 @@ import { createHash } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { buildPatchList, readPatchPackages } from './patch-list.ts'
-import { composeEdits } from '../packages/dsh-patch-pack/src/patch-store.ts'
-import type { PatchEdit, PatchListEntry } from '../packages/dsh-patch-pack/src/patch-types.ts'
+import { composeEdits } from '../src/patch-store.ts'
+import type { PatchEdit, PatchListEntry } from '../src/patch-types.ts'
 
 const install = process.env.DSH_INSTALL_DIR
 

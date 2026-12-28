@@ -1,15 +1,46 @@
 {
-  "name": "dsh-patch-pack-workspace",
+  "name": "dsh-patch-pack",
   "version": "0.0.0",
-  "private": true,
   "description": "Community patch pack for DeepSeek Harness built-in plugins.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/l246804/dsh-patch-pack.git",
+    "directory": "."
+  },
+  "files": [
+    "lib",
+    "src",
+    "locale",
+    "icon.svg",
+    "cordis.patch.yml",
+    "package.json"
+  ],
   "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./client": {
+      "default": "./lib/client.js"
+    },
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
     "ready": "vp run verify",
     "check": "vp check",
     "fmt": "vp fmt",
-    "test": "vp run -r test",
-    "build": "vpx tools/patch-list.ts && vp run -r build",
+    "test": "vp test run --dir tests",
+    "build": "vpx tools/patch-list.ts && vp pack",
     "verify": "vp check && vpx tools/i18n.ts verify && vpx tools/patch-list.ts --check && vpx tools/verify-patches.ts && vp run -r build && vp run -r test",
     "doctor": "vpx tools/doctor.ts",
     "i18n:verify": "vpx tools/i18n.ts verify",
@@ -25,19 +56,42 @@
     "release:plan": "vpx tools/release.ts plan",
     "release:pack": "vpx tools/release.ts pack"
   },
+  "dependencies": {
+    "@dsh-patch-pack/dsh-client-ui-chat": "workspace:*",
+    "@dsh-patch-pack/dsh-client-ui-sidebar-files": "workspace:*",
+    "@dsh-patch-pack/dsh-client-ui-workspace": "workspace:*",
+    "@dsh-patch-pack/dsh-exec-host": "workspace:*"
+  },
   "devDependencies": {
+    "@deepseek-ai/cordis": "~4.3.0",
+    "@deepseek-ai/dsh-client-ui-primitives": "0.4.0-rc.1",
     "@types/node": "catalog:",
+    "@types/react": "~19.3.2",
+    "@types/react-dom": "~19.3.0",
     "bumpp": "^12.3.0",
     "immer": "^10.1.1",
+    "react": "^19.3.1",
     "typescript": "catalog:",
     "vite-plus": "^1.11.1",
     "zustand": "~4.5.7"
   },
+  "icon": "./icon.svg",
   "devEngines": {
     "runtime": {
       "name": "node",
       "version": "24.22.3",
       "onFail": "download"
+    }
+  },
+  "engines": {
+    "dsh": "0.4.0-rc.1"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web"
     }
   }
 }
