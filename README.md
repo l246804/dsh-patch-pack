@@ -41,27 +41,18 @@ The patch list is generated from the patch packages when the main package builds
 
 ## How to use
 
-`dsh-patch-pack` is not published to npm yet. Install it from a local checkout of this repository; after its packages are published to npm, `dsh plugin --profile <name> add dsh-patch-pack` works directly.
-
-1. Clone this repository, then build the packages and generate the patch list:
+1. Install the package into the profile you run DSH with (`--profile` is required; replace `web` with your profile name):
 
    ```sh
-   vp install
-   vp run -r build
+   dsh plugin --profile web add dsh-patch-pack
    ```
 
-2. Install the checkout into the profile you run DSH with (`--profile` is required; replace `web` with your profile name):
+   This command installs `dsh-patch-pack` into the profile and activates the `dsh-patch-pack` bundle. For the desktop Electron profile, install `dsh-patch-pack` from the Plugins page inside the desktop app (`desktop` is managed exclusively by the Electron application and is rejected by the CLI).
 
-   ```sh
-   dsh plugin --profile web add link:$(pwd)
-   ```
+2. Open the DSH Plugins page, find `DSH Patch Pack` (`DSH 补丁包`) and open its page.
+3. Find a patch in the patch list and click **Install**, then restart DSH to make it take effect. Click **Restore** to return the official files to their original bytes, then restart DSH again.
 
-   For the desktop Electron profile, use `--profile desktop` after initializing it once in the desktop app and quitting the app. This command links the checkout into the profile and activates the `dsh-patch-pack` bundle. Do not use `dsh plugin add ...` without `--profile`, and do not pass a `github:` spec or a plain directory path without `link:`: the subpackage dependencies use `workspace:*`, which pnpm resolves only in the checkout or through `link:`.
-
-   Developers working on the repository itself can install and restore from that checkout's shell environment with `vpx tools/patch.ts install <patch-id>` and `vpx tools/patch.ts restore <patch-id>`; pass `--install-dir <dir>` when `DSH_INSTALL_DIR` is not set.
-
-3. Open the DSH Plugins page, find `DSH Patch Pack` (`DSH 补丁包`) and open its page.
-4. Find a patch in the patch list and click **Install**, then restart DSH to make it take effect. Click **Restore** to return the official files to their original bytes, then restart DSH again.
+When developing from a local checkout, run `vp install && vp run -r build`, then install it with `dsh plugin --profile web add link:$(pwd)` or install and restore a patch from the checkout with `vpx tools/patch.ts install <patch-id>` and `vpx tools/patch.ts restore <patch-id>` (pass `--install-dir <dir>` when `DSH_INSTALL_DIR` is not set).
 
 Installing a patch from the Plugins page writes to `$DSH_INSTALL_DIR/node_modules/@deepseek-ai/`, where the running profile resolves its official packages. The install state and the original file bytes are kept in `$DSH_HOME/dsh-patch-pack`. A packaged desktop app's resources may be read-only; if patching there fails, check write permission on that directory or apply the checkout with the command-line tool against a writable installation.
 

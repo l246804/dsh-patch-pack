@@ -41,27 +41,18 @@ DeepSeek Harness 随包发布内置插件的源码，所以社区可以修复那
 
 ## 使用方法
 
-`dsh-patch-pack` 尚未发布到 npm，先从本仓库的本地检出来安装。后续发布到 npm 后可直接使用 `dsh plugin --profile <name> add dsh-patch-pack`。
-
-1. 克隆本仓库，构建各包并生成补丁列表：
+1. 运行以下命令把包安装进你运行 DSH 所用的 profile（`--profile` 为必填项，把 `web` 换成你的 profile 名称）：
 
    ```sh
-   vp install
-   vp run -r build
+   dsh plugin --profile web add dsh-patch-pack
    ```
 
-2. 将本地检出安装进运行 DSH 所用的 profile（`--profile` 为必填项，把 `web` 换成你的 profile 名称）：
+   该命令会把 `dsh-patch-pack` 装进 profile 并启用 `dsh-patch-pack` 组合包。桌面 Electron 用户请在桌面应用内的插件页搜索并安装 `dsh-patch-pack`（`desktop` profile 只能由桌面应用管理，命令行会拒绝修改）。
 
-   ```sh
-   dsh plugin --profile web add link:$(pwd)
-   ```
+2. 打开 DSH 插件页，找到 `DSH Patch Pack`（`DSH 补丁包`）并打开其页面。
+3. 在补丁列表中找到需要的补丁并点击 **安装**，重启 DSH 后生效。点击 **还原** 把官方文件恢复为原始字节，再次重启 DSH。
 
-   桌面 Electron profile 需先在桌面应用中启动一次完成初始化并退出应用，然后使用 `--profile desktop`。该命令会把本地检出链接进 profile 并启用 `dsh-patch-pack` 组合包。不要省略 `--profile` 运行 `dsh plugin add ...`，也不要直接传 `github:` 或省略 `link:` 的目录路径：子包依赖使用 `workspace:*`，只有检出目录内或通过 `link:` 链接时 pnpm 才能解析它。
-
-   在仓库源码里开发时，也可以在该检出的 shell 环境中运行 `vpx tools/patch.ts install <patch-id>` 安装、运行 `vpx tools/patch.ts restore <patch-id>` 还原；当 `DSH_INSTALL_DIR` 未设置时加上 `--install-dir <dir>`。
-
-3. 打开 DSH 插件页，找到 `DSH Patch Pack`（`DSH 补丁包`）并打开其页面。
-4. 在补丁列表中找到需要的补丁并点击 **安装**，重启 DSH 后生效。点击 **还原** 把官方文件恢复为原始字节，再次重启 DSH。
+在本地检出来开发时，先运行 `vp install && vp run -r build`，然后用 `dsh plugin --profile web add link:$(pwd)` 安装；也可以在检出目录的 shell 中运行 `vpx tools/patch.ts install <patch-id>` 安装、运行 `vpx tools/patch.ts restore <patch-id>` 还原（未设置 `DSH_INSTALL_DIR` 时加 `--install-dir <dir>`）。
 
 在插件页安装补丁会写入当前 profile 解析官方包所在的 `$DSH_INSTALL_DIR/node_modules/@deepseek-ai/`。安装状态和原始文件字节保存在 `$DSH_HOME/dsh-patch-pack`。打包后的桌面应用资源目录可能是只读的；如果原地写入失败，请检查该目录的写权限，或用命令行工具对可写的安装目录执行补丁操作。
 
