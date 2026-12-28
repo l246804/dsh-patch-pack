@@ -20,12 +20,14 @@
     "patch:install": "vpx tools/patch.ts install",
     "patch:restore": "vpx tools/patch.ts restore",
     "verify:patches": "vpx tools/verify-patches.ts",
+    "release": "bumpp",
     "release:check": "vpx tools/release.ts check",
     "release:plan": "vpx tools/release.ts plan",
     "release:pack": "vpx tools/release.ts pack"
   },
   "devDependencies": {
     "@types/node": "catalog:",
+    "bumpp": "^12.3.0",
     "immer": "^10.1.1",
     "typescript": "catalog:",
     "vite-plus": "^1.11.1",

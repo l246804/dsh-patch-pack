@@ -19,9 +19,12 @@ This guide covers the development workflow for `dsh-patch-pack`. Read the [archi
 │   ├── patch.ts              # install and restore from the command line
 │   ├── verify-patches.ts     # baseline, range and conflict checks
 │   ├── release.ts            # release checks and packing
+│   ├── release-meta.ts       # release metadata from the version tag
+│   ├── release-notes.ts      # release notes from the tag diff
 │   ├── doctor.ts             # local environment report
 │   └── i18n.ts               # document locale checks
 ├── docs/
+├── bump.config.ts           # bumpp version bump configuration
 ├── CONTRIBUTING.md
 ├── README.md
 └── ...
@@ -47,6 +50,7 @@ Requires Node.js 24.22.3 and the global `vp` command (Vite+ CLI). The root `pack
 | `vp run i18n:verify`                 | Verify localized documents and records          |
 | `vp run i18n:sync`                   | Refresh language switchers                      |
 | `vp run i18n:confirm`                | Update translation records                      |
+| `vp run release`                     | Bump the root version and sync package versions |
 | `vp run release:check`               | Check publishable package metadata              |
 | `vp run release:plan`                | Print the packages to publish                   |
 | `vp run release:pack`                | Build and pack tarballs to `dist/release/`      |

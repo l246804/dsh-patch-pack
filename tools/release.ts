@@ -4,10 +4,9 @@
  *   vpx tools/release.ts check
  *   vpx tools/release.ts plan
  *   vpx tools/release.ts pack
- *   vpx tools/release.ts version <next-version>
  */
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { buildPatchList } from './patch-list.ts'
@@ -72,6 +71,11 @@ function check(): string[] {
     }
   }
   if (versions.size > 1) issues.push(`all packages must share one version: ${[...versions].join(', ')}`)
+  if (
+    versions.size === 1 &&
+    (JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as Manifest).version !== [...versions][0]
+  )
+    issues.push('root package.json version must match the shared package version')
   const main = entries.find((entry) => entry.manifest.name === 'dsh-patch-pack')
   if (main !== undefined) {
     for (const { manifest } of entries) {
@@ -88,7 +92,7 @@ function check(): string[] {
   return issues
 }
 
-const [command, value] = process.argv.slice(2)
+const [command] = process.argv.slice(2)
 if (command === 'check') {
   const issues = check()
   if (issues.length > 0) {
@@ -113,18 +117,7 @@ if (command === 'check') {
       console.log(`packed ${manifest.name}@${manifest.version}`)
     }
   }
-} else if (command === 'version' && value !== undefined) {
-  if (!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(value)) {
-    console.error('release: version must be semver')
-    process.exitCode = 1
-  } else {
-    for (const { dir, manifest } of readManifests()) {
-      manifest.version = value
-      writeFileSync(join(dir, 'package.json'), `${JSON.stringify(manifest, null, 2)}\n`)
-      console.log(`${manifest.name}@${value}`)
-    }
-  }
 } else {
-  console.log('Usage: vpx tools/release.ts <check|plan|pack|version <version>>')
+  console.log('Usage: vpx tools/release.ts <check|plan|pack>')
   process.exitCode = 1
 }

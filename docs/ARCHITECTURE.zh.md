@@ -91,4 +91,4 @@ export interface PatchManifest {
 
 ## 8. 发布模型
 
-`packages/` 下所有包共用一个 semver 版本号。`vpx tools/release.ts version <next-version>` 一次写入所有包清单；版本不一致时 `vpx tools/release.ts check` 失败。`v*` tag 运行发布工作流，一起检查、打包并发布所有包。官方发布包含修复时，删除对应补丁包并重新生成补丁列表。
+`packages/` 下所有包和 workspace 根共用一个 semver 版本号。`pnpm release` 调用 bumpp：它更新根 `package.json` 和每个包清单，提交改动，并创建 `v<version>` tag。推送 `v<version>` tag 会运行 `release.yml`：它验证后把每个包发布到由版本后缀推导的 npm dist-tag（预发版后缀不使用 `latest`），从上一个 tag 的差异推导 release notes，并创建 GitHub Release。官方发布包含修复时，删除对应补丁包并重新生成补丁列表。

@@ -19,9 +19,12 @@
 │   ├── patch.ts              # install and restore from the command line
 │   ├── verify-patches.ts     # baseline, range and conflict checks
 │   ├── release.ts            # release checks and packing
+│   ├── release-meta.ts       # release metadata from the version tag
+│   ├── release-notes.ts      # release notes from the tag diff
 │   ├── doctor.ts             # local environment report
 │   └── i18n.ts               # document locale checks
 ├── docs/
+├── bump.config.ts           # bumpp version bump configuration
 ├── CONTRIBUTING.md
 ├── README.md
 └── ...
@@ -47,6 +50,7 @@
 | `vp run i18n:verify`                 | 校验多语言文档与翻译记录              |
 | `vp run i18n:sync`                   | 刷新语言切换块                        |
 | `vp run i18n:confirm`                | 更新翻译记录                          |
+| `vp run release`                     | bumpp 升级根版本并同步子包版本        |
 | `vp run release:check`               | 检查可发布包元数据                    |
 | `vp run release:plan`                | 打印待发布包列表                      |
 | `vp run release:pack`                | 构建并打包 tarball 到 `dist/release/` |

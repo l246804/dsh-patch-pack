@@ -91,4 +91,4 @@ The main package exposes three routes: `GET /api/dsh-patch-pack/state` returns t
 
 ## 8. Release model
 
-Every package under `packages/` shares one semver version. `vpx tools/release.ts version <next-version>` writes that version to every package manifest at once; `vpx tools/release.ts check` fails when the versions differ. A `v*` tag runs the release workflow, which checks, packs and publishes all packages together. When an official release contains a fix, delete the patch package and regenerate the patch list.
+Every package under `packages/` and the workspace root share one semver version. `pnpm release` invokes bumpp: it updates the root `package.json` and every package manifest, commits the change, and creates the `v<version>` tag. A pushed `v<version>` tag runs `release.yml`: it verifies, publishes every package to the npm dist-tag derived from the version suffix (prerelease suffixes never use `latest`), derives release notes from the previous tag's diff, and creates a GitHub Release. When an official release contains a fix, delete the patch package and regenerate the patch list.
