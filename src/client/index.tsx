@@ -3,85 +3,108 @@ import {
   IconPackageAddOutlineRegular,
   IconPluginPinwheelOutlineRegular,
   IconRefreshOutlineRegular,
-  IconUnarchiveOutlineRegular,
+  IconTrashOutlineRegular,
+  Modal,
   StateDot,
+  Switch,
   Tag,
   TextShimmer,
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { LocalizedText } from '../patch-types.ts'
-import css from './patch-panel.module.css'
+import type { BundleInfo, ChangeResult, PluginInstallLogChunk } from '@deepseek-ai/dsh-plugin-manager/types'
+import type { LocalizedText } from '../catalog.ts'
+import { CATALOG } from '../catalog.ts'
+import css from './plugin-panel.module.css'
 import { dictionaries } from './locales.ts'
-import { asPanelError, fetchPanelJson, type PanelError, type PanelErrorKind, type PatchStatus } from './panel-error.ts'
+import {
+  changeErrorMessage,
+  failureMessage,
+  isFailedChange,
+  newerTargetFrom,
+  toFeatureView,
+  type FeatureView,
+  type PluginManagerRemote,
+  type VersionInfo,
+} from './plugin-client.ts'
 
 const NS = 'dsh-patch-pack'
 
-interface SlotsService {
-  inject(name: string, callback: () => void): void
-  register(
-    options: { name: string; key: string; locale?: string },
-    component: (props: { view?: string; t: Translate; locale?: LocaleFace }) => unknown,
-  ): void
-}
-
-interface LocaleFace {
-  getSnapshot(): { active: string; revision: number }
-  subscribe(listener: () => void): () => void
-}
-
-interface LocaleService extends LocaleFace {
-  register(
-    namespace: string,
-    localeOrDicts: string | Record<string, Record<string, string>>,
-    dict?: Record<string, string>,
-  ): () => void
-  resolveText(text: LocalizedText): string
-}
-
-interface ClientContext {
-  slots: SlotsService
-  locale: LocaleService
-  effect(callback: () => (() => void) | void, label?: string): void
-}
-
 type Translate = (key: string, params?: Record<string, unknown>) => string
 
-const HINT_KEYS: Record<PanelErrorKind, string> = {
-  'stale-host': 'errorRestartHint',
-  'asar-read-only': 'errorAsarHint',
-  'hash-mismatch': 'errorHashHint',
-  'version-mismatch': 'errorVersionHint',
-  conflict: 'errorConflictHint',
-  unauthorized: 'errorAuthHint',
-  unreachable: 'errorNetworkHint',
-  unknown: 'errorUnknownHint',
+interface ClientContext {
+  slots: {
+    inject(name: string, callback: () => void): void
+    register(options: Record<string, unknown>, component: unknown): unknown
+  }
+  locale: {
+    register(namespace: string, dicts: Record<string, Record<string, string>>): () => void
+    getSnapshot(): { active: string }
+    subscribe(listener: () => void): () => void
+  }
+  remote: {
+    pluginManager?: PluginManagerRemote
+    $on(event: string, listener: (...args: unknown[]) => void): () => void
+  }
+  effect(callback: () => unknown, label?: string): void
 }
 
-function useLocaleSnapshot(locale: LocaleFace): { active: string } {
-  const [snapshot, setSnapshot] = useState(() => ({ active: locale.getSnapshot().active }))
-  useEffect(() => {
-    const update = (): void => setSnapshot({ active: locale.getSnapshot().active })
-    update()
-    return locale.subscribe(update)
-  }, [locale])
-  return snapshot
+interface PanelError {
+  title: string
+  detail: string
+  hint: string
 }
 
-function localizeFor(localeId: string, text: LocalizedText): string {
-  if (typeof text === 'string') return text
-  const short = localeId.toLowerCase().split('-')[0] ?? 'en'
-  return text[localeId] ?? text[short] ?? text.en
+interface FeatureError {
+  text: string
+  hint: string
+  detail: string
 }
 
-export function PatchListPanel({ view, t, locale }: { view?: string; t: Translate; locale: LocaleFace }) {
-  const { active: localeId } = useLocaleSnapshot(locale)
-  const [patches, setPatches] = useState<PatchStatus[] | null>(null)
+interface ConfirmUninstallState {
+  packageName: string
+  title: string
+}
+
+function localizeText(localeId: string, text: LocalizedText): string {
+  const short = localeId.toLowerCase().split('-')[0]
+  return short === 'zh' ? text.zh : text.en
+}
+
+function errorHintFor(code: string | undefined, t: Translate): string {
+  switch (code) {
+    case 'incompatible-version':
+      return t('errorIncompatible')
+    case 'forbidden':
+    case 'unauthorized':
+    case 'management-required':
+      return t('errorAccess')
+    case 'busy':
+      return t('errorBusy')
+    default:
+      return t('errorGenericHint')
+  }
+}
+
+export function PluginListPanel({ view, t, ctx }: { view?: string; t: Translate; ctx: ClientContext }) {
+  const { locale } = ctx
+  const [localeId, setLocaleId] = useState(() => locale.getSnapshot().active)
+  useEffect(() => locale.subscribe(() => setLocaleId(locale.getSnapshot().active)), [locale])
+
+  const pm = ctx.remote.pluginManager
+  const [items, setItems] = useState<FeatureView[] | null>(null)
   const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<PanelError | null>(null)
-  const [failedAction, setFailedAction] = useState<{ id: string } | null>(null)
-  const [status, setStatus] = useState<{ text: string; needsRestart: boolean } | null>(null)
-  const [busyId, setBusyId] = useState<string | null>(null)
+  const [loadError, setLoadError] = useState<PanelError | null>(null)
+  const [restartNeeded, setRestartNeeded] = useState(false)
+  const [successText, setSuccessText] = useState<string | null>(null)
+  const [featureErrors, setFeatureErrors] = useState<Record<string, FeatureError>>({})
+  const [versions, setVersions] = useState<Record<string, VersionInfo>>({})
+  const [busyMap, setBusyMap] = useState<Record<string, string>>({})
+  const [checkingUpdates, setCheckingUpdates] = useState(false)
+  const [confirmUninstall, setConfirmUninstall] = useState<ConfirmUninstallState | null>(null)
+  const [logs, setLogs] = useState('')
   const mounted = useRef(true)
+  const versionsRef = useRef(versions)
+  versionsRef.current = versions
 
   useEffect(() => {
     mounted.current = true
@@ -90,164 +113,359 @@ export function PatchListPanel({ view, t, locale }: { view?: string; t: Translat
     }
   }, [])
 
-  const loadList = useCallback(async ({ clearError }: { clearError: boolean }): Promise<void> => {
-    setLoading(true)
-    try {
-      const list = await fetchPanelJson<PatchStatus[]>('/api/dsh-patch-pack/state')
-      if (!mounted.current) return
-      setPatches(list)
-      if (clearError) {
-        setError(null)
-        setFailedAction(null)
-      }
-    } catch (cause) {
-      if (!mounted.current) return
-      setError(asPanelError(cause))
-    } finally {
-      if (mounted.current) setLoading(false)
-    }
+  const setBusy = useCallback((name: string, label: string | null) => {
+    if (!mounted.current) return
+    setBusyMap((prev) => {
+      const next = { ...prev }
+      if (label === null) delete next[name]
+      else next[name] = label
+      return next
+    })
   }, [])
 
+  const mergeItems = useCallback((bundles: readonly BundleInfo[]) => {
+    const byName = new Map<string, BundleInfo>(bundles.map((item) => [item.name, item]))
+    return CATALOG.map((entry) =>
+      toFeatureView(entry, byName.get(entry.packageName), versionsRef.current[entry.packageName] ?? { state: 'idle' }),
+    )
+  }, [])
+
+  const load = useCallback(async (): Promise<void> => {
+    if (pm === undefined) {
+      setLoadError({ title: t('loadFailed'), detail: '', hint: t('pluginManagerUnavailable') })
+      setLoading(false)
+      return
+    }
+    setLoading(true)
+    const answer = await pm.listBundles({ names: CATALOG.map((entry) => entry.packageName) })
+    if (!mounted.current) return
+    if (!answer.ok) {
+      setLoadError({
+        title: t('loadFailed'),
+        detail: failureMessage(answer.error),
+        hint: errorHintFor(answer.error.code, t),
+      })
+      setLoading(false)
+      return
+    }
+    setItems(mergeItems(answer.value))
+    setLoadError(null)
+    setLoading(false)
+  }, [pm, t, mergeItems])
+
+  const loadRef = useRef(load)
+  loadRef.current = load
+
   useEffect(() => {
-    if (view === 'page') void loadList({ clearError: true })
-  }, [view, loadList])
+    if (view !== 'page') return
+    void loadRef.current()
+    const offChanged = ctx.remote.$on('plugin-manager/changed', () => {
+      void loadRef.current()
+    })
+    const offLog = ctx.remote.$on('plugin-manager/install-log', (chunk: unknown) => {
+      const c = chunk as PluginInstallLogChunk
+      if (typeof c?.text === 'string' && mounted.current) {
+        setLogs((prev) => (prev + c.text).slice(-12000))
+      }
+    })
+    return () => {
+      offChanged()
+      offLog()
+    }
+  }, [view, ctx])
 
-  const refresh = useCallback((): Promise<void> => loadList({ clearError: true }), [loadList])
+  const recordFailure = (name: string, title: string, hint: string, detail: string): void => {
+    setFeatureErrors((prev) => ({
+      ...prev,
+      [name]: { text: `${t('operationFailed')} · ${title}`, hint, detail },
+    }))
+  }
 
-  async function act(patch: PatchStatus): Promise<void> {
-    const action = patch.installed ? 'restore' : 'install'
-    const title = localizeFor(localeId, patch.title)
-    setBusyId(patch.id)
-    setStatus(null)
-    setError(null)
-    setFailedAction(null)
+  const applyChangeResult = (name: string, title: string, result: ChangeResult, successMessage?: string): boolean => {
+    if (isFailedChange(result)) {
+      recordFailure(name, title, errorHintFor(result.error?.code, t), changeErrorMessage(result))
+      return false
+    }
+    setFeatureErrors((prev) => {
+      const next = { ...prev }
+      delete next[name]
+      return next
+    })
+    if (result.application === 'restart-required') {
+      setRestartNeeded(true)
+    } else if (successMessage !== undefined) {
+      setSuccessText(successMessage)
+    }
+    return true
+  }
+
+  const runRemote = async (
+    name: string,
+    title: string,
+    label: string,
+    call: () => Promise<Awaited<ReturnType<PluginManagerRemote['installBundle']>>>,
+    successMessage?: string,
+  ): Promise<boolean> => {
+    setBusy(name, label)
+    setSuccessText(null)
+    setLogs('')
     try {
-      const next = await fetchPanelJson<PatchStatus[]>(
-        `/api/dsh-patch-pack/${action}?id=${encodeURIComponent(patch.id)}`,
-        { method: 'POST' },
+      const answer = await call()
+      if (!mounted.current) return false
+      const ok = answer.ok
+        ? applyChangeResult(name, title, answer.value, successMessage)
+        : (recordFailure(name, title, errorHintFor(answer.error.code, t), failureMessage(answer.error)), false)
+      await loadRef.current()
+      return ok
+    } finally {
+      setBusy(name, null)
+    }
+  }
+
+  const installFeature = async (feature: FeatureView): Promise<void> => {
+    if (pm === undefined) return
+    const title = localizeText(localeId, feature.title)
+    await runRemote(
+      feature.packageName,
+      title,
+      `${t('install')}…`,
+      () => pm.installBundle(feature.packageName, { saveExact: true }),
+      t('operationDoneApplied', { title }),
+    )
+  }
+
+  const toggleFeature = async (feature: FeatureView): Promise<void> => {
+    if (pm === undefined) return
+    const nextEnabled = !feature.enabled
+    const title = localizeText(localeId, feature.title)
+    await runRemote(
+      feature.packageName,
+      title,
+      nextEnabled ? t('enabled') : t('disabled'),
+      () => pm.setBundleEnabled(feature.packageName, nextEnabled),
+      t('operationDoneApplied', { title }),
+    )
+  }
+
+  const uninstallFeature = async (state: ConfirmUninstallState): Promise<void> => {
+    if (pm === undefined) return
+    setConfirmUninstall(null)
+    await runRemote(
+      state.packageName,
+      state.title,
+      `${t('uninstall')}…`,
+      () => pm.removeBundle(state.packageName),
+      t('operationDoneApplied', { title: state.title }),
+    )
+  }
+
+  const updateFeature = async (feature: FeatureView): Promise<void> => {
+    if (pm === undefined) return
+    const target = versions[feature.packageName]?.latest
+    if (target === undefined) return
+    const title = localizeText(localeId, feature.title)
+    setBusy(feature.packageName, `${t('update')} ${target}…`)
+    setSuccessText(null)
+    setLogs('')
+    try {
+      const registry = versions[feature.packageName]?.registry
+      const answer = await pm.updateBundle(
+        feature.packageName,
+        target,
+        registry === undefined || registry === null ? {} : { registry },
       )
       if (!mounted.current) return
-      setPatches(next)
-      setStatus({
-        text: t(action === 'install' ? 'installedStatus' : 'restoredStatus', { title }),
-        needsRestart: true,
-      })
-    } catch (cause) {
-      if (!mounted.current) return
-      setError(asPanelError(cause))
-      setFailedAction({ id: patch.id })
-      void loadList({ clearError: false })
+      if (!answer.ok) {
+        recordFailure(feature.packageName, title, errorHintFor(answer.error.code, t), failureMessage(answer.error))
+      } else {
+        const result = answer.value.result
+        const ok = applyChangeResult(feature.packageName, title, result, t('updateDone', { title, version: target }))
+        if (ok && result.application === 'applied') {
+          setVersions((prev) => {
+            const next = { ...prev, [feature.packageName]: { state: 'checked' as const } }
+            versionsRef.current = next
+            return next
+          })
+        }
+      }
+      await loadRef.current()
     } finally {
-      if (mounted.current) setBusyId(null)
+      setBusy(feature.packageName, null)
+    }
+  }
+
+  const checkOneVersion = async (feature: FeatureView): Promise<VersionInfo> => {
+    if (pm === undefined || feature.installedVersion === undefined || feature.updateKind === 'git') {
+      return { state: 'idle' }
+    }
+    setVersions((prev) => {
+      const next = { ...prev, [feature.packageName]: { state: 'checking' as const } }
+      versionsRef.current = next
+      return next
+    })
+    const answer = await pm.listVersions(feature.packageName, {})
+    let next: VersionInfo
+    if (!answer.ok) next = { state: 'error', message: failureMessage(answer.error) }
+    else if (answer.value.status === 'refused') {
+      next =
+        answer.value.problem === 'not-updatable' ? { state: 'idle' } : { state: 'error', message: answer.value.reason }
+    } else {
+      const target = newerTargetFrom(answer.value, feature.installedVersion)
+      next =
+        target === undefined
+          ? { state: 'checked' }
+          : { state: 'checked', latest: target.version, registry: target.registry }
+    }
+    if (mounted.current) {
+      setVersions((prev) => {
+        const updated = { ...prev, [feature.packageName]: next }
+        versionsRef.current = updated
+        return updated
+      })
+    }
+    return next
+  }
+
+  const checkAllUpdates = async (): Promise<void> => {
+    if (items === null || checkingUpdates) return
+    setCheckingUpdates(true)
+    setRestartNeeded(false)
+    setSuccessText(null)
+    try {
+      const installed = items.filter((item) => item.installedVersion !== undefined && item.updateKind !== 'git')
+      let found = 0
+      let failed = 0
+      for (const item of installed) {
+        const info = await checkOneVersion(item)
+        if (info.latest !== undefined) found += 1
+        if (info.state === 'error') {
+          failed += 1
+          setFeatureErrors((prev) => ({
+            ...prev,
+            [item.packageName]: { text: t('updateCheckFailed'), hint: '', detail: info.message ?? '' },
+          }))
+        } else {
+          setFeatureErrors((prev) => {
+            if (!(item.packageName in prev)) return prev
+            const next = { ...prev }
+            delete next[item.packageName]
+            return next
+          })
+        }
+      }
+      if (!mounted.current || failed > 0) return
+      if (found === 0) setSuccessText(t('upToDateToast'))
+      else setSuccessText(t('newVersionsFound', { count: found }))
+    } finally {
+      setCheckingUpdates(false)
     }
   }
 
   if (view !== 'page') return null
 
-  const installedCount = patches?.filter((patch) => patch.installed).length ?? 0
-  const totalCount = patches?.length ?? 0
-  const errorHint = error === null ? '' : t(HINT_KEYS[error.kind])
+  const installedCount = items?.filter((item) => item.installedVersion !== undefined).length ?? 0
+  const totalCount = items?.length ?? CATALOG.length
+  const anyBusy = Object.keys(busyMap).length > 0
 
   return (
     <section className={css.root} aria-label={t('title')} data-patch-panel="dsh-patch-pack">
-      {error !== null ? (
-        <div className={css.failureCard} role="alert" data-error-kind={error.kind}>
+      <p className={css.intro}>{t('intro')}</p>
+
+      {pm === undefined || loadError !== null ? (
+        <div className={css.failureCard} role="alert">
           <div className={css.failureMain}>
             <div className={css.failureHeadline}>
-              <span className={css.failureTitle}>
-                {failedAction === null
-                  ? t('loadFailed')
-                  : `${t('actionFailed')}${(() => {
-                      const target = patches?.find((item) => item.id === failedAction.id)
-                      return target === undefined ? '' : ` · ${localizeFor(localeId, target.title)}`
-                    })()}`}
-              </span>
-              {error.status === undefined ? null : <Tag tone="danger">{`HTTP ${error.status}`}</Tag>}
+              <span className={css.failureTitle}>{loadError?.title ?? t('loadFailed')}</span>
             </div>
-            <p className={css.errorHint}>{errorHint}</p>
-          </div>
-          <div className={css.failureActions}>
-            {error.detail ? (
-              <details className={css.details}>
-                <summary className={css.detailsSummary}>{t('details')}</summary>
-                <pre className={css.errorDetail}>{error.detail}</pre>
+            <p className={css.errorHint}>{pm === undefined ? t('pluginManagerUnavailable') : loadError?.hint}</p>
+            {loadError?.detail ? (
+              <details className={css.detailsBox}>
+                <summary>{t('details')}</summary>
+                <pre className={css.errorDetail}>{loadError.detail}</pre>
               </details>
             ) : null}
-            {error.kind === 'stale-host' || error.kind === 'asar-read-only' ? null : (
+          </div>
+          {pm !== undefined ? (
+            <div className={css.failureActions}>
               <Button
                 variant="outline"
                 size="sm"
                 icon={<IconRefreshOutlineRegular size={14} />}
-                disabled={loading || busyId !== null}
-                onClick={() => {
-                  if (failedAction !== null && patches !== null) {
-                    const target = patches.find((item) => item.id === failedAction.id)
-                    if (target !== undefined) {
-                      void act(target)
-                      return
-                    }
-                  }
-                  void refresh()
-                }}
+                disabled={loading}
+                onClick={() => void load()}
               >
                 {t('retry')}
               </Button>
-            )}
-          </div>
+            </div>
+          ) : null}
         </div>
       ) : null}
 
-      {patches !== null && patches.length > 0 && patches.every((patch) => patch.readOnlyReason === 'asar') ? (
-        <div className={css.statusBanner} data-pending="true" role="status">
+      {restartNeeded ? (
+        <div className={css.statusBanner} role="status" data-restart-banner>
           <span className={css.statusIcon} aria-hidden="true">
             <StateDot state="warning" size={12} />
           </span>
           <div className={css.statusContent}>
-            <p className={css.statusBody}>{t('readOnlyAsarHint')}</p>
+            <span className={css.statusTitle}>{t('restartBannerTitle')}</span>
+            <p className={css.statusBody}>{t('restartBannerBody')}</p>
           </div>
+          <Button variant="ghost" size="sm" onClick={() => setRestartNeeded(false)}>
+            {t('dismissRestart')}
+          </Button>
         </div>
       ) : null}
 
-      {status !== null ? (
-        <div className={css.statusBanner} data-pending={status.needsRestart} role="status">
+      {successText !== null ? (
+        <div className={css.statusBanner} data-kind="success" role="status">
           <span className={css.statusIcon} aria-hidden="true">
-            <StateDot state={status.needsRestart ? 'warning' : 'done'} size={12} />
+            <StateDot state="done" size={12} />
           </span>
           <div className={css.statusContent}>
-            <span className={css.statusTitle}>{status.text}</span>
-            {status.needsRestart ? <p className={css.statusBody}>{t('restartBannerBody')}</p> : null}
+            <span className={css.statusTitle}>{successText}</span>
           </div>
-          <div className={css.bannerActions}>
-            <Button variant="ghost" size="sm" onClick={() => setStatus(null)}>
-              {t('dismissedRestart')}
-            </Button>
-          </div>
+          <Button variant="ghost" size="sm" onClick={() => setSuccessText(null)}>
+            {t('close')}
+          </Button>
         </div>
+      ) : null}
+
+      {logs.trim().length > 0 && anyBusy ? (
+        <pre className={css.logBox} data-plugin-logs>
+          {logs}
+        </pre>
       ) : null}
 
       <div className={css.sectionHead}>
         <div className={css.sectionHeadLeft}>
           <h4 className={css.sectionTitle}>{t('title')}</h4>
-          {patches === null || patches.length === 0 ? null : (
+          {items === null ? null : (
             <span className={css.sectionCount}>{t('summary', { installed: installedCount, total: totalCount })}</span>
           )}
         </div>
-        {patches === null && loading ? null : (
+        <div className={css.headActions}>
           <Button
-            className={css.refreshButton}
-            variant="ghost"
+            variant="outline"
             size="sm"
             icon={<IconRefreshOutlineRegular size={14} />}
-            disabled={loading || busyId !== null}
-            onClick={() => void refresh()}
+            disabled={loading || anyBusy || checkingUpdates || items === null || installedCount === 0}
+            onClick={() => void checkAllUpdates()}
+          >
+            {t('checkUpdates')}
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            disabled={loading || anyBusy || checkingUpdates}
+            onClick={() => void load()}
           >
             {t('refresh')}
           </Button>
-        )}
+        </div>
       </div>
 
-      {patches === null ? (
-        loading ? (
+      {items === null ? (
+        loading || loadError === null ? (
           <div className={css.card}>
             <div className={css.loadingCard} role="status">
               <StateDot state="ongoing" size={14} />
@@ -255,102 +473,194 @@ export function PatchListPanel({ view, t, locale }: { view?: string; t: Translat
             </div>
           </div>
         ) : null
-      ) : patches.length === 0 ? (
-        <div className={css.card}>
-          <div className={css.emptyState}>{t('empty')}</div>
-        </div>
       ) : (
         <div className={css.card}>
           <ul className={css.list}>
-            {patches.map((patch) => {
-              const title = localizeFor(localeId, patch.title)
-              const description = localizeFor(localeId, patch.description)
-              const readOnly = patch.readOnlyReason === 'asar'
-              const isBusy = busyId === patch.id
+            {items.map((feature) => {
+              const title = localizeText(localeId, feature.title)
+              const description = localizeText(localeId, feature.description)
+              const installed = feature.installedVersion !== undefined
+              const enabled = installed && feature.enabled
+              const busyLabel = busyMap[feature.packageName]
+              const isBusy = busyLabel !== undefined
+              const versionInfo = versions[feature.packageName] ?? feature.version
+              const newer = versionInfo.state === 'checked' ? versionInfo.latest : undefined
+              const itemError =
+                featureErrors[feature.packageName] ??
+                (feature.status === 'broken' && feature.errorText
+                  ? { text: t('loadFailed'), hint: '', detail: feature.errorText }
+                  : undefined)
+
               return (
                 <li
                   className={css.item}
-                  key={patch.id}
-                  data-patch-id={patch.id}
-                  data-installed={patch.installed}
+                  key={feature.packageName}
+                  data-patch-id={feature.packageName}
+                  data-installed={installed}
+                  data-enabled={enabled}
                   data-busy={isBusy}
                 >
                   <div className={css.rowLine}>
-                    <span className={css.glyph} aria-hidden="true">
-                      <IconPluginPinwheelOutlineRegular size={18} />
-                    </span>
+                    {feature.icon ? (
+                      <img className={css.glyph} src={feature.icon} alt="" aria-hidden="true" />
+                    ) : (
+                      <span className={css.glyph} aria-hidden="true">
+                        <IconPluginPinwheelOutlineRegular size={18} />
+                      </span>
+                    )}
                     <div className={css.body}>
                       <div className={css.titleRow}>
                         <span className={css.name}>{title}</span>
-                        {readOnly ? (
-                          <span className={css.tags}>
-                            <Tag tone="warning">{t('readOnlyAsarTag')}</Tag>
-                          </span>
+                        {installed ? (
+                          <Tag tone={enabled ? 'success' : 'neutral'}>
+                            {enabled ? t('enabledTag') : t('disabledTag')}
+                          </Tag>
                         ) : null}
                       </div>
                       <p className={css.description}>{description}</p>
-                      {patch.targets.length === 0 ? null : (
-                        <div className={css.metaRow}>
-                          <span className={css.metaLabel}>{t('appliesTo')}</span>
-                          <span className={css.targets}>
-                            {patch.targets.map((target) => (
-                              <code className={css.target} key={target}>
-                                {target}
-                              </code>
-                            ))}
+                      <div className={css.metaRow}>
+                        {installed ? (
+                          <span className={css.versionText}>
+                            {t('installedVersion', { version: feature.installedVersion })}
                           </span>
-                        </div>
-                      )}
+                        ) : null}
+                        <code className={css.packageName}>{feature.packageName}</code>
+                      </div>
                     </div>
                     <div className={css.actionArea}>
-                      <span className={css.stateText}>
-                        <StateDot state={patch.installed ? 'done' : 'idle'} />
-                        {patch.installed ? t('installed') : t('notInstalled')}
-                      </span>
-                      <Button
-                        className={css.actionControl}
-                        variant={patch.installed ? 'outline' : 'primary'}
-                        size="sm"
-                        icon={
-                          patch.installed ? (
-                            <IconUnarchiveOutlineRegular size={14} />
-                          ) : (
-                            <IconPackageAddOutlineRegular size={14} />
-                          )
-                        }
-                        disabled={busyId !== null || readOnly}
-                        aria-label={`${patch.installed ? t('restore') : t('install')}: ${title}`}
-                        onClick={() => void act(patch)}
-                      >
-                        {patch.installed ? t('restore') : t('install')}
-                      </Button>
                       {isBusy ? (
                         <span className={css.busyNote} role="status">
                           <StateDot state="ongoing" size={12} />
-                          <TextShimmer active>{patch.installed ? t('restore') : t('install')}</TextShimmer>
+                          <TextShimmer active>{busyLabel}</TextShimmer>
                         </span>
+                      ) : null}
+                      <div className={css.buttonsRow}>
+                        {!installed ? (
+                          <Button
+                            variant="primary"
+                            size="sm"
+                            icon={<IconPackageAddOutlineRegular size={14} />}
+                            disabled={pm === undefined || anyBusy || checkingUpdates}
+                            onClick={() => void installFeature(feature)}
+                          >
+                            {t('install')}
+                          </Button>
+                        ) : (
+                          <>
+                            {newer !== undefined ? (
+                              <Button
+                                variant="primary"
+                                size="sm"
+                                icon={<IconRefreshOutlineRegular size={14} />}
+                                disabled={pm === undefined || anyBusy || checkingUpdates}
+                                onClick={() => void updateFeature(feature)}
+                              >
+                                {t('update')}
+                              </Button>
+                            ) : null}
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              icon={<IconTrashOutlineRegular size={14} />}
+                              disabled={pm === undefined || anyBusy || checkingUpdates || !feature.removable}
+                              onClick={() => setConfirmUninstall({ packageName: feature.packageName, title })}
+                            >
+                              {t('uninstall')}
+                            </Button>
+                          </>
+                        )}
+                      </div>
+                      {installed ? (
+                        <div className={css.stateText}>
+                          <span>{enabled ? t('enabled') : t('disabled')}</span>
+                          <Switch
+                            checked={enabled}
+                            label={`${t(enabled ? 'enabled' : 'disabled')} · ${title}`}
+                            disabled={pm === undefined || anyBusy || checkingUpdates}
+                            onChange={() => void toggleFeature(feature)}
+                          />
+                        </div>
+                      ) : null}
+                      {!isBusy && versionInfo.state === 'checking' ? (
+                        <span className={css.versionHintMuted}>{t('checkingUpdate')}</span>
+                      ) : null}
+                      {!isBusy && newer !== undefined ? (
+                        <span className={css.versionHint}>{t('availableUpdate', { version: newer })}</span>
                       ) : null}
                     </div>
                   </div>
+                  {itemError !== undefined ? (
+                    <div className={css.inlineError}>
+                      <div className={css.body}>
+                        <span className={css.inlineErrorText}>{itemError.text}</span>
+                        {itemError.hint ? <span className={css.versionHintMuted}>{itemError.hint}</span> : null}
+                        {itemError.detail ? (
+                          <details className={css.detailsBox}>
+                            <summary>{t('details')}</summary>
+                            <pre className={css.errorDetail}>{itemError.detail}</pre>
+                          </details>
+                        ) : null}
+                      </div>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() =>
+                          setFeatureErrors((prev) => {
+                            const next = { ...prev }
+                            delete next[feature.packageName]
+                            return next
+                          })
+                        }
+                      >
+                        {t('close')}
+                      </Button>
+                    </div>
+                  ) : null}
                 </li>
               )
             })}
           </ul>
         </div>
       )}
+
+      <Modal
+        open={confirmUninstall !== null}
+        onClose={() => setConfirmUninstall(null)}
+        title={confirmUninstall === null ? '' : t('uninstallTitle', { title: confirmUninstall.title })}
+        closeLabel={t('close')}
+        tone="warning"
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setConfirmUninstall(null)}>
+              {t('cancel')}
+            </Button>
+            <Button
+              variant="primary"
+              disabled={confirmUninstall === null}
+              onClick={() => {
+                if (confirmUninstall !== null) void uninstallFeature(confirmUninstall)
+              }}
+            >
+              {t('uninstallConfirm')}
+            </Button>
+          </>
+        }
+      >
+        <p>{t('uninstallBody')}</p>
+      </Modal>
     </section>
   )
 }
 
 export const name = 'dsh-patch-pack-client'
-export const inject = ['slots', 'locale']
+export const inject = ['slots', 'locale', 'remote', 'remote:pluginManager']
 
-export function apply(ctx: unknown): void {
-  const client = ctx as ClientContext
-  client.effect(() => client.locale.register(NS, dictionaries), 'dsh-patch-pack: labels')
-  client.slots.inject('plugins.bundle.config', () =>
-    client.slots.register({ name: 'plugins.bundle.config', key: NS, locale: NS }, (props) => (
-      <PatchListPanel view={props.view} t={props.t} locale={client.locale} />
-    )),
-  )
+export function apply(ctx: ClientContext): void {
+  ctx.effect(() => ctx.locale.register(NS, dictionaries), 'dsh-patch-pack: dictionaries')
+  ctx.slots.inject('plugins.bundle.config', () => {
+    ctx.slots.register(
+      { name: 'plugins.bundle.config', key: NS, locale: NS },
+      (props: { view?: string; t: Translate }) => <PluginListPanel view={props.view} t={props.t} ctx={ctx} />,
+    )
+  })
 }

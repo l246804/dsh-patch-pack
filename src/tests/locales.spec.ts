@@ -1,5 +1,4 @@
 import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
 import { describe, expect, it } from 'vite-plus/test'
 import { dictionaries } from '../client/locales.ts'
 
@@ -13,22 +12,22 @@ describe('client locale dictionaries', () => {
     }
   })
 
-  it('fills the localized title placeholder in status messages', () => {
-    expect(dictionaries.en.installedStatus.replace('{title}', 'Demo')).toBe('Installed "Demo". Restart DSH to apply.')
-    expect(dictionaries.zh.restoredStatus.replace('{title}', '演示')).toBe('已还原「演示」，重启 DSH 后加载原始文件。')
-  })
+  it('keeps plugin metadata localized in every child package and root locale file', () => {
+    const readMeta = (path: string) =>
+      (JSON.parse(readFileSync(path, 'utf8')) as { meta: { title: string; description: string } }).meta
+    const rootEn = readMeta('locale/en.json')
+    const rootZh = readMeta('locale/zh.json')
+    expect(Object.keys(rootEn).sort()).toEqual(Object.keys(rootZh).sort())
+    expect(rootEn.title.length).toBeGreaterThan(0)
+    expect(rootZh.title.length).toBeGreaterThan(0)
 
-  it('keeps the plugin page metadata localized in every locale file', () => {
-    const read = (locale: string) =>
-      JSON.parse(readFileSync(join(import.meta.dirname, `../../locale/${locale}.json`), 'utf8')) as {
-        meta: { title: string; description: string }
-      }
-    const en = read('en')
-    const zh = read('zh')
-    expect(Object.keys(en.meta).sort()).toEqual(Object.keys(zh.meta).sort())
-    expect(en.meta.title.length).toBeGreaterThan(0)
-    expect(zh.meta.title.length).toBeGreaterThan(0)
-    expect(en.meta.description.length).toBeGreaterThan(0)
-    expect(zh.meta.description.length).toBeGreaterThan(0)
+    for (const dir of ['dsh-client-ui-sidebar-files', 'dsh-client-ui-workspace', 'dsh-exec-host']) {
+      const en = readMeta(`packages/${dir}/locale/en.json`)
+      const zh = readMeta(`packages/${dir}/locale/zh.json`)
+      expect(en.title.length).toBeGreaterThan(0)
+      expect(zh.title.length).toBeGreaterThan(0)
+      expect(en.description.length).toBeGreaterThan(0)
+      expect(zh.description.length).toBeGreaterThan(0)
+    }
   })
 })

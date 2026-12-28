@@ -14,16 +14,6 @@ import { fileURLToPath } from 'node:url'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
-interface PatchFeature {
-  id: string
-  title: string | Record<string, string>
-  description: string | Record<string, string>
-}
-
-interface PatchManifest {
-  features: PatchFeature[]
-}
-
 interface ChangeStat {
   files: number
   added: number
@@ -39,13 +29,10 @@ function option(name: string): string | undefined {
   return index === -1 ? undefined : process.argv[index + 1]
 }
 
-function text(value: string | Record<string, string>): string {
-  return typeof value === 'string' ? value : (value.en ?? Object.values(value)[0] ?? '')
-}
-
-function patchesFromTag(tag: string, path: string): PatchManifest | undefined {
+function packageDescriptionFromTag(tag: string, dir: string): string | undefined {
   try {
-    return JSON.parse(git(['show', `${tag}:${path}`])) as PatchManifest
+    const raw = JSON.parse(git(['show', `${tag}:${dir}/package.json`])) as { description?: string }
+    return raw.description
   } catch {
     return undefined
   }
@@ -106,23 +93,16 @@ function buildNotes(from: string | undefined, to: string): string {
     lines.push('')
   }
 
-  const patchLines: string[] = []
+  const pluginLines: string[] = []
   for (const name of [...stats.keys()].sort()) {
-    const path = `packages/${name}/patch.json`
-    const before = patchesFromTag(from, path)?.features ?? []
-    const after = patchesFromTag(to, path)?.features ?? []
-    const beforeById = new Map(before.map((feature) => [feature.id, feature]))
-    const afterById = new Map(after.map((feature) => [feature.id, feature]))
-    for (const [id, feature] of afterById) {
-      const old = beforeById.get(id)
-      if (old === undefined) patchLines.push(`- Added ${text(feature.title)}: ${text(feature.description)}`)
-      else if (JSON.stringify(old) !== JSON.stringify(feature))
-        patchLines.push(`- Updated ${text(feature.title)}: ${text(feature.description)}`)
-    }
-    for (const id of beforeById.keys())
-      if (!afterById.has(id)) patchLines.push(`- Removed ${text(beforeById.get(id)!.title)}`)
+    const dir = name === 'dsh-patch-pack' ? '.' : `packages/${name}`
+    const before = packageDescriptionFromTag(from, dir)
+    const after = packageDescriptionFromTag(to, dir)
+    if (after === undefined) pluginLines.push(`- Removed ${name}`)
+    else if (before === undefined) pluginLines.push(`- Added ${name}: ${after}`)
+    else if (before !== after) pluginLines.push(`- Updated ${name}: ${after}`)
   }
-  if (patchLines.length > 0) lines.push('### Patch changes', '', ...patchLines, '')
+  if (pluginLines.length > 0) lines.push('### Plugin changes', '', ...pluginLines, '')
 
   return lines.join('\n')
 }

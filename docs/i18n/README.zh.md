@@ -88,7 +88,7 @@
 
 1. 在 `docs/i18n/languages.json` 中增加 `{ "code", "label" }` 条目。
 2. 为每篇纳入范围的文档和每个包 README 创建对应的语言文件，使用 `.<code>.md` 后缀。
-3. 为根目录主包（唯一的 DSH 插件）补充 `locale/<code>.json` 元数据，并按需补充该语言的详情文档。`packages/` 下的补丁包不是 DSH 插件，不需要 `locale/` 元数据。
+3. 为新增或更新的插件包（根目录主包以及需要独立多语言标题描述的 `packages/` 下 bundle 包）补充 `locale/<code>.json` 元数据，并按需补充详情文档。
 4. 运行 `vpx tools/i18n.ts sync` 更新所有已有文件的语言切换块。
 5. 按术语表完成翻译，然后运行 `vpx tools/i18n.ts confirm` 记录所有文档。
 6. 运行 `vpx tools/i18n.ts verify`，把新增语言文件、语言清单和翻译记录一起提交。

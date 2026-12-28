@@ -18,7 +18,9 @@ describe.skipIf(!existsSync(clientBundle))('built client bundle', () => {
   it('registers one DSH client module with the package id and baseline externals', async () => {
     const source = await readFile(clientBundle, 'utf8')
     expect(
-      source.startsWith('window.__ModuleLoader__.load({id:"@deepseek-ai/dsh-client-ui-workspace",factory:require=>{'),
+      source.startsWith(
+        'window.__ModuleLoader__.load({id:"@dsh-patch-pack/dsh-client-ui-workspace",factory:require=>{',
+      ),
     ).toBe(true)
     const externals = [...source.matchAll(/require\("([^"]+)"\)/g)].map((match) => match[1])
     expect(new Set(externals)).toEqual(baselineExternals)

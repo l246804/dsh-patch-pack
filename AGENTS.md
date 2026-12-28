@@ -1,27 +1,25 @@
 # AGENTS.md
 
-本仓库是 DeepSeek Harness 内置插件的功能级文件补丁集合。
+本仓库是 DeepSeek Harness 内置插件的功能级替换插件集合。
 
 ## 项目文档
 
-- 修改模块边界、目录结构、补丁清单契约或构建分发方式前，先读[架构指南](docs/ARCHITECTURE.zh.md)。
+- 修改模块边界、目录结构、行覆盖契约或构建分发方式前，先读[架构指南](docs/ARCHITECTURE.zh.md)。
 - 文档、插件说明与文案遵循[国际化规范](docs/i18n/README.zh.md)，多语言术语以 `docs/i18n/terminology.md` 为准。
 - 开发流程与命令见[贡献指南](CONTRIBUTING.zh.md)。
 
 ## 不可协商
 
-- 每个 `packages/<name>/` 是一个补丁包，包名为 `@dsh-patch-pack/<name>`，对应一个官方包的功能补丁。
-- 每个补丁包的 `patch.json` 用 `features[].edits[]` 的字节区间修改同一份官方原文件基线；同文件所有 edit 的 `beforeSha256` 必须一致。
-- 区间重叠必须合并成一个功能或在 `conflictsWith` 声明互斥；不得用安装顺序或优先级兜底；不得把已改文件当新的基线。
-- 只有仓库根目录的主包是 DSH 插件；它只插入自己的行，不覆盖官方行，通过 `plugins.bundle.config` 展示补丁列表。
-- 补丁列表由 `tools/patch-list.ts` 在构建期生成到 `src/patch-list.generated.ts`，不得手改生成文件。
-- state 只记 `installedPatches`；每次安装或还原都从原始基线重算目标文件，禁止存 per-file `afterSha256`。
+- 每个 `packages/<name>/` 是独立的 DSH Bundle 插件包 `@dsh-patch-pack/<name>`，通过自带 `cordis.patch.yml` 禁用目标官方行并插入本包行来接管功能，不改写 `$DSH_INSTALL_DIR` 下任何官方文件，不改 `app.asar`。
+- 覆盖官方行一律用 `- id: <官方行id>\n  disabled: true` 加 `- insert:` 新行，不直接改已有行的 `name`；新行 id 用 `patch-pack-*` 前缀；客户端包的客户端模块注册 id（`dshClientBundle({ id })`）必须等于本包 `package.json` 的 `name`，内部业务 key（如 `FILES_ID`）保持官方原值不变；一个声明了 `dsh.client` 的包在 patch 中只能被一个 active 行引用（避免 `client-modules` 多源冲突），纯 Host 包（如 `dsh-exec-host`）可插入多个不同子路径入口的行。若新行注册与官方行相同的独占 `Service`（如 `execHosts`），入口须像 `dsh-exec-host/src/host-entry.ts` 一样先监听 `internal/service` 等旧提供方完成注销再挂载（Loader `Group.update` 并发启动新行与 dispose 旧行，而 Cordis 会等依赖方释放后才注销服务）。
+- 主包 `dsh-patch-pack` 只插入自己的行、提供 `plugins.bundle.config` 面板；主包运行时只通过 `ctx.remote.pluginManager` 管理子包，禁止自建修改文件或写状态的 HTTP 路由，禁止恢复 `$DSH_HOME/dsh-patch-pack` 状态文件；`src/catalog.ts` 的 `CATALOG` 是列表内置条目的唯一清单，增删子包同步维护它。
+- 子包 `package.json` 必须声明 `dsh.bundle.patch`、`engines.dsh`、`files` 包含 `cordis.patch.yml` 与 `locale`；多语言标题描述放 `locale/<code>.json` 的 `meta.title`/`meta.description`，`files` 与 `exports` 不要混入 `patch.json` 或 `upstream.json`。
+- 子包 `src/` 是上游对应官方包源码的分支副本加本包功能修改（UI 定制在 `src/client/features/`），保留上游 LICENSE 与署名，不用 `@deepseek-ai` scope 发布；同步上游时更新 `upstream.json` 溯源记录，不生成字节补丁。
 - 手写代码、配置和脚本全部用 TypeScript。脚本放在 `tools/*.ts`，用 `vpx tools/<name>.ts` 运行。
 - 修改任一语言版本的文档时，同一次变更内同步其余已配置语言，并运行 `vpx tools/i18n.ts confirm` 更新翻译记录。正文不写死语言集合、数量或语言名称。
 - 不提交 `lib/`、`node_modules/`、本地 profile 或临时文件。
 - 不冒充官方，不使用 `@deepseek-ai` 名称发布，保留上游 LICENSE 与署名。
 - 不写双份代码（原版+补丁分支），不在进程内挂钩模块加载器，不改 DSH 源码目录。
-- 安装器只允许改 `$DSH_INSTALL_DIR/node_modules/@deepseek-ai/<package>/` 内 `patch.json` 列出的文件。
 
 ## 常用命令
 
@@ -33,14 +31,9 @@ vp run -r test
 vp run -r build
 vp run verify
 vp run doctor
-vp run verify:patches
 vp run i18n:verify
 vp run i18n:sync
 vp run i18n:confirm
-vp run patch:list
-vp run patch:status
-vp run patch:install -- <patch-id>
-vp run patch:restore -- <patch-id>
 vp run release
 vp run release:bootstrap
 vp run release:check
@@ -50,4 +43,4 @@ vp run release:pack
 
 ## 提交前
 
-运行 `vp run verify`（它按顺序执行 `vp check`、`vpx tools/i18n.ts verify`、`vpx tools/patch-list.ts --check`、`vp run -r build`、`vpx tools/verify-patches.ts` 和 `vp run -r test`；必须先构建再跑 `verify-patches`，因为 `lib/` 不提交）。新增或修改补丁时，在临时目录拷贝的官方包上验证安装与还原回到基线，并确认哈希不匹配时不会写入，同时确认不同目录下构建出的产物 sha256 一致。
+运行 `vp run verify`（按顺序执行 `vp check`、`vpx tools/i18n.ts verify`、`vp run -r build` 和 `vp run -r test`）。验证改动时：构建产物跨目录构建的 sha256 必须一致（`tools/client-bundle.ts` 规范化 CSS Modules 哈希和路径注释）；在隔离 `DSH_HOME` 的 profile 中用 `pluginManager` 实际安装、启停、更新、卸载子包，确认安装后官方行被接管、停用或卸载后官方行恢复。

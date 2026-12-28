@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vite-plus/test'
 import type { ObservableSnapshot } from '@deepseek-ai/dsh-client-store'
 import type { EnvironmentId, WorkspaceId, WorkspaceView } from '@deepseek-ai/dsh-api-workspace-controller/client'
 import type {} from '../client/contract/slots.ts'
-import { moveToTopAnchor, moveToTopMenuContribution } from '../client/patch/move-to-top.ts'
+import { moveToTopAnchor, moveToTopMenuContribution } from '../client/features/move-to-top.ts'
 import { zh } from '../client/locales.ts'
 import type { SessionGroupBy } from '../client/stores.ts'
 

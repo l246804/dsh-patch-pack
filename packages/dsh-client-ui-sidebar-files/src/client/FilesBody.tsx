@@ -30,7 +30,7 @@ import {
 import type { FilesInjected } from './face.ts'
 import type {} from './FileNavigator.tsx'
 import type {} from './locales.ts'
-import { FILES_PAGE_OPEN_PLACEMENT } from './patch/files-page-defaults.ts'
+import { FILES_PAGE_OPEN_PLACEMENT } from './features/files-page-defaults.ts'
 import type { createFilesStore } from './store.ts'
 import css from './FilesBody.module.css'
 

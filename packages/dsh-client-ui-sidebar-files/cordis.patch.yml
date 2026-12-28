@@ -1,0 +1,6 @@
+- id: ui-sidebar-files
+  disabled: true
+
+- insert:
+    - id: patch-pack-ui-sidebar-files
+      name: '@dsh-patch-pack/dsh-client-ui-sidebar-files'

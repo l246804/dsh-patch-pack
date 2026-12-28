@@ -9,7 +9,7 @@
 [English](README.md) | 简体中文
 <!-- /i18n:switcher -->
 
-面向 DeepSeek Harness 内置插件的社区补丁集合。主包是一个普通 DSH 插件，插件页设置里展示补丁列表，每个补丁都可以安装和还原。
+面向 DeepSeek Harness 内置插件的社区插件包。主包是一个 DSH bundle 插件。它的插件详情页显示一个插件列表，通过 DeepSeek Harness 内置的 `pluginManager` 安装、启停、更新和卸载独立的替换插件包。
 
 [![Built with Vite+](https://img.shields.io/badge/Built%20with%20Vite%2B-646CFF?style=flat-square)](https://viteplus.dev)
 [![TypeScript](https://img.shields.io/badge/Code-TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org)
@@ -20,45 +20,46 @@
 
 ## 仓库存在的原因
 
-DeepSeek Harness 随包发布内置插件的源码，所以社区可以修复那些等不到官方发版的问题。`dsh-patch-pack` 把这些修复变成插件页设置里的补丁列表。每个补丁都建立在一份精确的官方文件原始基线上，安装即应用补丁，还原即写回原始字节。
+DeepSeek Harness 随包发布内置插件的源码，所以社区可以修复那些等不到官方发版的问题。`dsh-patch-pack` 把每个修复做成独立的 DSH bundle 插件。bundle 禁用该功能对应的官方 Loader 行并插入自己的一行。`$DSH_INSTALL_DIR` 下不改任何文件，也不需要改 `app.asar`，因此打包后的桌面端也能使用。
 
 ## 核心特性
 
-- **插件页设置里的补丁列表**：主包展示每个可用补丁及其当前状态。
-- **按补丁安装与还原**：安装应用一个补丁，还原恢复官方文件的原始字节。
-- **每个文件共用一份原始基线**：每个补丁片段都基于一份未修改的官方文件原始字节，所以可以按字节区间合成。
-- **补丁记录在 `$DSH_HOME/dsh-patch-pack`**：安装状态和原文件备份都在这里。
+- **插件详情页里的插件列表**：主包在 DSH Patch Pack bundle 的官方插件详情页中增加插件列表面板。
+- **独立的替换插件包**：每个功能都是 `packages/<name>` 下自己的 DSH bundle 插件包，只有你选择时才从 npm 下载。
+- **安装、启停、更新与卸载**：所有操作都调用内置 `pluginManager`，共享它的权限与兼容性校验。
+- **不改安装文件**：bundle 只禁用官方 Loader 行并插入自己的一行。`$DSH_INSTALL_DIR` 下不改任何文件，也不需要改 `app.asar`。
 
-## 补丁列表
+## 插件列表
 
-补丁列表在主包构建时由补丁包生成。
+列表来自 `src/catalog.ts`（`CATALOG`）。已安装包的标题、描述和图标优先取 `BundleInfo.meta`，它读自包的 `locale/<code>.json` 和 `icon.svg`。
 
-| 补丁                     | 官方包                                     | 改动                                                                         |
-| ------------------------ | ------------------------------------------ | ---------------------------------------------------------------------------- |
-| 文件页搜索栏、标签与滚动 | `@deepseek-ai/dsh-client-ui-sidebar-files` | 文件页默认显示搜索栏，打开文件时替换页面标签，并让当前文件行在文件树中居中。 |
-| 工作区菜单移至顶部       | `@deepseek-ai/dsh-client-ui-workspace`     | 为工作区菜单增加移至顶部操作。                                               |
-| 执行主机 SSH 兼容性      | `@deepseek-ai/dsh-exec-host`               | 用可移植二进制编解码替换执行主机上的 V8 线协议序列化。                       |
+| 替换插件包               | 包                                            | 官方包                                     | 改动                                                                         |
+| ------------------------ | --------------------------------------------- | ------------------------------------------ | ---------------------------------------------------------------------------- |
+| 文件页搜索栏、标签与滚动 | `@dsh-patch-pack/dsh-client-ui-sidebar-files` | `@deepseek-ai/dsh-client-ui-sidebar-files` | 文件页默认显示搜索栏，打开文件时替换页面标签，并让当前文件行在文件树中居中。 |
+| 工作区菜单移至顶部       | `@dsh-patch-pack/dsh-client-ui-workspace`     | `@deepseek-ai/dsh-client-ui-workspace`     | 为工作区菜单增加移至顶部操作。                                               |
+| 执行主机 SSH 兼容性      | `@dsh-patch-pack/dsh-exec-host`               | `@deepseek-ai/dsh-exec-host`               | 用可移植二进制编解码替换执行主机上的 V8 线协议序列化。                       |
 
 ## 使用方法
 
-1. 运行以下命令把包安装进你运行 DSH 所用的 profile（`--profile` 为必填项，把 `web` 换成你的 profile 名称）：
+1. 运行以下命令把主包安装进你运行 DSH 所用的 profile（`--profile` 为必填项，把 `web` 换成你的 profile 名称）：
 
    ```sh
    dsh plugin --profile web add dsh-patch-pack
    ```
 
-   该命令会把 `dsh-patch-pack` 装进 profile 并启用 `dsh-patch-pack` 组合包。桌面 Electron 用户请在桌面应用内的插件页搜索并安装 `dsh-patch-pack`（`desktop` profile 只能由桌面应用管理，命令行会拒绝修改）。
+   该命令会把 `dsh-patch-pack` 装进 profile 并启用 `dsh-patch-pack` bundle。桌面 Electron 用户请在桌面应用内的插件页搜索并安装 `dsh-patch-pack`（`desktop` profile 只能由桌面应用管理，命令行会拒绝修改）。
 
-2. 打开 DSH 插件页，找到 `DSH Patch Pack`（`DSH 补丁包`）并打开其页面。
-3. 在补丁列表中找到需要的补丁并点击 **安装**，重启 DSH 后生效。点击 **还原** 把官方文件恢复为原始字节，再次重启 DSH。
+2. 打开 DSH 插件页，找到 `DSH Patch Pack` 并打开其详情页。
 
-在本地检出来开发时，先运行 `vp install && vp run -r build`，然后用 `dsh plugin --profile web add link:$(pwd)` 安装；也可以在检出目录的 shell 中运行 `vpx tools/patch.ts install <patch-id>` 安装、运行 `vpx tools/patch.ts restore <patch-id>` 还原（未设置 `DSH_INSTALL_DIR` 时加 `--install-dir <dir>`）。
+3. 在插件列表中点击某个 bundle 的 **安装**。安装会把精确版本写进 profile 的 `package.json` `dependencies`，并把该 bundle 加入 `dsh.profile.bundles`，随后 Loader 加载它的 `cordis.patch.yml` 接管官方行。启用 HMR 时变更立即生效；否则面板会显示重启横幅，请重启 DSH。点击 **检查更新** 和 **更新** 升级 bundle，或点击 **卸载** 移除并恢复官方插件。用开关启用或停用一个 bundle。
 
-在插件页安装补丁会写入当前 profile 解析官方包所在的 `$DSH_INSTALL_DIR/node_modules/@deepseek-ai/`；当安装目录使用扁平化依赖布局（如桌面运行时的 `node_modules`）时，会写入与 `@deepseek-ai/dsh` 同级的对应官方包目录。安装状态和原始文件字节保存在 `$DSH_HOME/dsh-patch-pack`。打包后的桌面应用把官方包放在只读的 `app.asar` 归档内，面板在这种环境下会禁用安装按钮并说明原因；请改用解包运行目录或在可写的源码检出目录中应用补丁。插件页的 HTTP 路由通过 `ctx.connection.fetch.register`（`Connection` API 注册表）挂载，而不是只接受 `GET` 和 `HEAD` 的 `webServer` resource 路由。
+在本地检出中开发时，先运行 `vp install && vp run -r build`，再用 `dsh plugin --profile web add link:$(pwd)` 安装主包，并用 `dsh plugin --profile web add link:$(pwd)/packages/<name>` 安装一个 bundle 包。
+
+面板只从 `pluginManager.listBundles({ names })` 读取安装状态，并监听 `plugin-manager/changed` 和 `plugin-manager/install-log` 事件。它没有 HTTP 路由、没有状态文件，也没有基线备份。所有管理操作都通过官方 `pluginManager`，它负责 Host 所有者或管理权限校验、`engines.dsh` 兼容性预检和互斥锁。因为这些 bundle 包本身就是标准 DSH bundle，安装后也会出现在官方插件页的“我的插件”里，在那边启停或卸载共享同一份 profile 状态。
 
 ## 兼容性
 
-补丁面向 DeepSeek Harness `0.4.0-rc.1`。安装补丁要求已安装的 DSH 版本与补丁声明的版本一致。
+bundle 面向 DeepSeek Harness `0.4.0-rc.1`。`pluginManager` 读取每个 bundle 的 `engines.dsh`，在安装前拒绝不兼容的版本。
 
 ## 文档
 
@@ -69,8 +70,8 @@ DeepSeek Harness 随包发布内置插件的源码，所以社区可以修复那
 
 ## 免责声明
 
-`dsh-patch-pack` 是社区项目，与 DeepSeek 无关。补丁基于 DSH `0.4.0-rc.1` 的内置插件源码与接口，后续 DSH 版本可能改变这些接口。升级 DSH 前请检查补丁包的兼容范围，并在测试安装中验证后再用于日常工作。
+`dsh-patch-pack` 是社区项目，与 DeepSeek 无关。替换插件包基于 DSH `0.4.0-rc.1` 的内置插件源码与接口，后续 DSH 版本可能改变这些接口。升级 DSH 前请检查 bundle 包的兼容范围，并在测试安装中验证后再用于日常工作。
 
 ## 许可证
 
-[MIT](./LICENSE)。从官方插件源码派生的补丁包同时保留上游 LICENSE 和版权声明。
+[MIT](./LICENSE)。从官方插件源码派生的替换插件包同时保留上游 LICENSE 和版权声明。

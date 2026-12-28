@@ -12,17 +12,15 @@
 `packages/` 下每个包和 workspace 根共用一个 semver 版本号。在根目录运行 `vp run release`（或 `pnpm release`）。它调用 `bump.config.ts` 里的 bumpp：
 
 1. bumpp 要求 Git 工作区干净（`noGitCheck: false`），提示下一版本，并写入根 `package.json` 和每个 `packages/*/package.json`。
-2. bumpp 的 `execute` 钩子先构建所有包（`vp run -r build`），运行 `tools/sync-patch-hashes.ts` 刷新每个 `patch.json` 中的产物 sha256 和 `src/patch-list.generated.ts`，再运行 `vp run verify`。这一步必须存在，因为 `dsh-exec-host` 的 `lib/daemon.js` 会把 `package.json` 版本写进文件头 banner，每次版本变化其 sha256 都会改变。
-3. bumpp 以 `chore(release): v<version>` 提交版本清单、更新后的 `patch.json` 和 `src/patch-list.generated.ts`，创建 `v<version>` tag，并推送 `main` 和该 tag。
-
-不要在 `patch.json` 哈希过旧时直接执行版本升级，也不要在未重新构建的情况下手改 `patch.json` 里的产物哈希。如果只是本地构建而未升版本，运行 `vpx tools/sync-patch-hashes.ts` 即可让 `patch.json` 与生成列表重新对齐 `lib/`。
+2. bumpp 的 `execute` 钩子构建所有包（`vp run -r build`），并运行 `vp run verify`。这一步必须存在，因为 `dsh-exec-host` 的 `lib/daemon.js` 会把 `package.json` 版本写进文件头 banner，每次版本变化其 sha256 都会改变。
+3. bumpp 以 `chore(release): v<version>` 提交版本清单，创建 `v<version>` tag，并推送 `main` 和该 tag。
 
 预发版使用显式版本，例如 `0.1.0-rc.1` 或 `0.1.0-beta.1`。发布工作流把其后缀映射到同名 npm dist-tag（`beta`、`rc`），并给 GitHub Release 加上 prerelease 标记，所以预发版不会占用 `latest` tag。稳定版发布到 `latest`。
 
 ## 发布前
 
 1. 提交或暂存收纳全部改动，确保 Git 工作区干净。
-2. 运行 `vp run verify`：它运行 `vp check`、`vpx tools/i18n.ts verify`、`vpx tools/patch-list.ts --check`、`vp run -r build`、`vpx tools/verify-patches.ts` 和 `vp run -r test`。在干净检出上运行一次，确认构建后 `verify-patches` 立即通过。
+2. 运行 `vp run verify`：它运行 `vp check`、`vpx tools/i18n.ts verify`、`vp run -r build` 和 `vp run -r test`。在干净检出上运行一次。
 3. 运行 `vpx tools/release.ts check` 和 `vpx tools/release.ts plan`，检查包元数据与待发布的 `name@version` 列表。
 
 ## 打包
@@ -55,10 +53,10 @@ npm 不能给尚不存在的包保存 trusted publisher 配置，也还不支持
 1. 用 `vpx tools/release-meta.ts --github-output --check-tag` 解析并校验发布元数据。
 2. 运行 `vpx tools/release.ts check` 和 `vp run verify`。
 3. 用 `pnpm -r publish --include-workspace-root --access public --no-git-checks --provenance --tag <npm_tag>` 发布所有包。发布步骤把 `NODE_AUTH_TOKEN` 设为空字符串，使 pnpm 使用 OIDC 认证并生成 provenance 证明。
-4. 用 `vpx tools/release-notes.ts` 从上一个 tag 到当前 tag 的差异推导 release notes，然后创建 GitHub Release（预发版带 `--prerelease`）。
+4. 用 `vpx tools/release-notes.ts` 从上一个 tag 到当前 tag 的差异（按包 `description` 变化和文件统计）推导 release notes，然后创建 GitHub Release（预发版带 `--prerelease`）。
 
 npm 已发布的版本不能覆盖或重发。如果部分包已发布成功而后续包失败，先修复原因并升级到新的版本号，再推送新 tag。
 
-## 删除补丁
+## 删除替换插件包
 
-删除 `packages/` 下的补丁包目录，从根 `package.json` 去掉该依赖，运行 `vp install` 更新 `pnpm-lock.yaml`，并运行 `vpx tools/patch-list.ts` 重新生成 `src/patch-list.generated.ts`。在 `README.md` 和 `README.zh.md` 中去掉该补丁并运行 `vpx tools/i18n.ts confirm`，再运行 `vp run verify`。所有包随后一起发布新的补丁列表。
+删除 `packages/` 下的该 bundle 包目录和 `src/catalog.ts` 中 `CATALOG` 的对应条目。运行 `vp install` 更新 `pnpm-lock.yaml`，更新 `README.md` 和 `README.zh.md` 中的插件列表，运行 `vpx tools/i18n.ts confirm`，再运行 `vp run verify`。所有包随后一起发布新的插件列表。

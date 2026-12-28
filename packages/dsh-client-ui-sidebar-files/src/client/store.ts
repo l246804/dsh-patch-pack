@@ -9,7 +9,7 @@ import type { PaneId } from '@deepseek-ai/dsh-client-ui-dockkit/client'
 import type { WorkspaceDirectoryEntry } from '@deepseek-ai/dsh-api-workspace-files/types'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { isAbsoluteWorkspacePath, parseFileAddress, relativePathUnder } from '@deepseek-ai/dsh-util-workspace-path'
-import { FILES_SEARCH_BAR_OPEN } from './patch/files-page-defaults.ts'
+import { FILES_SEARCH_BAR_OPEN } from './features/files-page-defaults.ts'
 
 /** The navigator's width before a pane has a preference, in CSS pixels. */
 export const DEFAULT_NAVIGATOR_WIDTH = 260

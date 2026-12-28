@@ -1,0 +1,11 @@
+- id: exec-host
+  disabled: true
+
+- id: exec-host-ssh-config
+  disabled: true
+
+- insert:
+    - id: patch-pack-exec-host
+      name: '@dsh-patch-pack/dsh-exec-host/host-entry'
+    - id: patch-pack-exec-host-ssh-config
+      name: '@dsh-patch-pack/dsh-exec-host/ssh-config'

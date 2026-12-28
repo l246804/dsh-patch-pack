@@ -12,10 +12,11 @@
     "lib",
     "src",
     "!src/tests",
-    "patch.json",
-    "upstream.json",
+    "cordis.patch.yml",
     "README*.md",
     "LICENSE",
+    "icon.svg",
+    "locale",
     "package.json"
   ],
   "type": "module",
@@ -30,7 +31,10 @@
       "default": "./lib/client.js"
     },
     "./src/*": "./src/*",
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./cordis.patch.yml": "./cordis.patch.yml"
   },
   "publishConfig": {
     "access": "public"
@@ -69,7 +73,24 @@
   "peerDependencies": {
     "@deepseek-ai/cordis": "catalog:deepseek-ai"
   },
+  "icon": "./icon.svg",
   "engines": {
     "dsh": "0.4.0-rc.1"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-api-workspace-files",
+        "@deepseek-ai/dsh-client-ui-sidebar-right",
+        "@deepseek-ai/dsh-client-ui-session",
+        "@deepseek-ai/dsh-api-remotes",
+        "@deepseek-ai/dsh-client-shortcuts",
+        "@deepseek-ai/dsh-client-ui-context-menu"
+      ]
+    }
   }
 }

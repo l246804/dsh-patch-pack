@@ -23,7 +23,7 @@ import type { WorkspaceFileWatchFrame, WorkspaceLocation } from '@deepseek-ai/ds
 import { RemoteError, remoteErrorOf } from '@deepseek-ai/dsh-typert-protocol'
 import { DirectoryNode } from './directory-node.ts'
 import { FILL_BELOW, FULLSCREEN_QUERY } from './navigator-layout.ts'
-import { CURRENT_FILE_SCROLL } from './patch/current-file-scroll.ts'
+import { CURRENT_FILE_SCROLL } from './features/current-file-scroll.ts'
 import type { WorkspaceSearchPreferenceBook } from './search-preferences.ts'
 import { enabledPaths, type WorkspaceSearchPreferences } from './search-rules.ts'
 import type { SearchWorkspace } from './search-workspace.ts'

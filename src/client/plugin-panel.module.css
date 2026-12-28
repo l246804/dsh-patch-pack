@@ -44,7 +44,10 @@
   white-space: nowrap;
 }
 
-.refreshButton {
+.headActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   flex: none;
 }
 
@@ -130,13 +133,6 @@
   overflow-wrap: anywhere;
 }
 
-.tags {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-}
-
 .description {
   margin: 0;
   font-size: 12.5px;
@@ -149,28 +145,20 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 12px;
-  margin-top: 2px;
+  gap: 8px;
+  margin-top: 1px;
   font-size: 11.5px;
   line-height: 17px;
   color: var(--dsw-alias-label-tertiary);
 }
 
-.metaLabel {
-  flex: none;
+.versionText {
+  font-variant-numeric: tabular-nums;
 }
 
-.targets {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: 4px 8px;
-  min-width: 0;
-}
-
-.target {
+.packageName {
   font-family: var(--dsw-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
   font-size: 11px;
-  line-height: 16px;
   color: var(--dsw-alias-label-tertiary);
   overflow-wrap: anywhere;
 }
@@ -180,8 +168,16 @@
   flex: none;
   flex-direction: column;
   align-items: flex-end;
+  gap: 7px;
+  min-width: 112px;
+}
+
+.buttonsRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
   gap: 6px;
-  min-width: 96px;
 }
 
 .stateText {
@@ -194,8 +190,17 @@
   white-space: nowrap;
 }
 
-.actionControl {
-  min-width: 76px;
+.versionHint {
+  font-size: 11.5px;
+  line-height: 16px;
+  color: var(--dsw-alias-state-business-primary);
+  white-space: nowrap;
+}
+
+.versionHintMuted {
+  font-size: 11.5px;
+  line-height: 16px;
+  color: var(--dsw-alias-label-tertiary);
 }
 
 .busyNote {
@@ -204,7 +209,7 @@
   gap: 6px;
   font-size: 11.5px;
   line-height: 16px;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--dsw-alias-label-secondary);
 }
 
 .statusBanner {
@@ -212,24 +217,14 @@
   align-items: flex-start;
   gap: 10px;
   padding: 12px 14px;
-  border: 0.5px solid color-mix(in srgb, var(--dsw-alias-state-success-primary) 24%, transparent);
+  border: 0.5px solid color-mix(in srgb, var(--dsw-alias-state-warn-primary) 28%, transparent);
   border-radius: var(--dsw-radius-lg);
-  background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 9%, transparent);
-}
-
-.statusBanner[data-pending='true'] {
-  border-color: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 28%, transparent);
   background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 10%, transparent);
 }
 
 .statusIcon {
   flex: none;
   margin-top: 2px;
-  color: var(--dsw-alias-state-success-primary);
-}
-
-.statusBanner[data-pending='true'] .statusIcon {
-  color: var(--dsw-alias-state-warn-primary);
 }
 
 .statusContent {
@@ -254,13 +249,6 @@
   color: var(--dsw-alias-label-secondary);
 }
 
-.bannerActions {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 6px;
-}
-
 .failureCard {
   display: flex;
   flex-wrap: wrap;
@@ -276,7 +264,7 @@
 
 .failureMain {
   display: flex;
-  flex: 1 1 100%;
+  flex: 1 1 320px;
   flex-direction: column;
   gap: 6px;
   min-width: 0;
@@ -284,10 +272,9 @@
 
 .failureHeadline {
   display: flex;
-  flex: 1 1 0;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  min-width: 0;
 }
 
 .failureTitle {
@@ -296,34 +283,6 @@
   font-weight: 500;
   color: var(--dsw-alias-label-primary);
   overflow-wrap: anywhere;
-}
-
-.failureCard {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-}
-
-.failureCard .failureMain {
-  display: contents;
-}
-
-.failureCard .failureHeadline {
-  grid-column: 1;
-  grid-row: 1;
-}
-
-.failureCard .errorHint {
-  grid-column: 1 / -1;
-  grid-row: 2;
-}
-
-.failureCard .failureActions {
-  grid-column: 2;
-  grid-row: 1;
-}
-
-.failureCard .errorHint {
-  margin: 0;
 }
 
 .failureActions {
@@ -335,68 +294,21 @@
   white-space: nowrap;
 }
 
-.details {
-  position: relative;
-  flex: none;
-}
-
-.detailsSummary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0 8px;
-  min-height: 28px;
-  border-radius: var(--dsw-radius-sm);
-  font-size: 12px;
-  line-height: 18px;
-  white-space: nowrap;
-  color: var(--dsw-alias-label-secondary);
-  cursor: pointer;
-  user-select: none;
-}
-
-.details[open] {
-  position: static;
-}
-
-.details[open] .errorDetail {
-  position: absolute;
-}
-
-.detailsSummary:hover {
-  background: var(--dsw-alias-interactive-bg-hover);
-  color: var(--dsw-alias-label-primary);
-}
-
-.failureCard:has(.details[open]) .failureActions {
-  position: relative;
-  flex-basis: 100%;
-  flex-direction: column;
-  align-items: stretch;
-}
-
-.failureCard:has(.details[open]) .details {
-  order: 2;
-}
-
-.failureCard:has(.details[open]) .errorDetail {
-  position: static;
-  width: 100%;
-  box-sizing: border-box;
-}
-
 .errorHint {
   margin: 0;
   font-size: 12px;
   line-height: 19px;
   color: var(--dsw-alias-label-primary);
-  opacity: 0.85;
+}
+
+.detailsBox {
+  flex-basis: 100%;
 }
 
 .errorDetail {
   margin: 6px 0 0;
   padding: 8px 10px;
-  max-height: 140px;
+  max-height: 220px;
   overflow: auto;
   border-radius: var(--dsw-radius-sm);
   background: var(--dsw-alias-bg-module-platform);
@@ -408,26 +320,48 @@
   overflow-wrap: anywhere;
 }
 
+.inlineError {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 6px;
+  border-top: 0.5px dashed var(--dsw-alias-border-l2);
+}
+
+.inlineErrorText {
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-state-error-primary);
+}
+
+.loadingCard,
 .emptyState {
   display: flex;
   align-items: center;
-  justify-content: center;
   gap: 8px;
-  min-height: 96px;
-  padding: 20px;
+  padding: 18px 16px;
   font-size: 13px;
   line-height: 20px;
   color: var(--dsw-alias-label-secondary);
 }
 
-.loadingCard {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 16px;
-  font-size: 13px;
-  line-height: 20px;
+.logBox {
+  margin-top: 8px;
+  padding: 8px 10px;
+  max-height: 200px;
+  overflow: auto;
+  border-radius: var(--dsw-radius-sm);
+  background: var(--dsw-alias-markdown-code-block, var(--dsw-alias-bg-module-platform));
+  font-family: var(--dsw-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 11px;
+  line-height: 16px;
   color: var(--dsw-alias-label-secondary);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 @media (max-width: 560px) {
@@ -441,9 +375,5 @@
     align-items: center;
     justify-content: space-between;
     padding-left: 46px;
-  }
-
-  .statusBanner {
-    flex-wrap: wrap;
   }
 }

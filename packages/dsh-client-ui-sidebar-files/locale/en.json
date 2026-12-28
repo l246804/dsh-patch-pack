@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Files page search, tab, and scroll",
+    "description": "Shows the files page search bar by default, replaces the page tab when a file opens, and centers the current file row in the tree."
+  }
+}

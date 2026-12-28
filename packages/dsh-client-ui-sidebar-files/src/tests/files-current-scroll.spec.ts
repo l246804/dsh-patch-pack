@@ -8,7 +8,7 @@ import { sessionFileAddress } from '@deepseek-ai/dsh-util-workspace-path'
 import { filesFace } from '../client/face.ts'
 import { createSearchPreferenceBook } from '../client/search-preferences.ts'
 import { createFilesStore } from '../client/store.ts'
-import { CURRENT_FILE_SCROLL } from '../client/patch/current-file-scroll.ts'
+import { CURRENT_FILE_SCROLL } from '../client/features/current-file-scroll.ts'
 
 const SESSION = 's-1' as SessionId
 const ROOT = '/work/app'

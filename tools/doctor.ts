@@ -5,12 +5,12 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { buildPatchList } from './patch-list.ts'
-import { patchStatuses } from '../src/patch-store.ts'
+import { CATALOG } from '../src/catalog.ts'
 
 interface Manifest {
   name?: string
   version?: string
+  dsh?: { bundle?: { patch?: string } }
 }
 
 interface DshInstall {
@@ -37,6 +37,9 @@ function manifestAt(path: string): Manifest | undefined {
   return {
     name: typeof record.name === 'string' ? record.name : undefined,
     version: typeof record.version === 'string' ? record.version : undefined,
+    ...(typeof (record.dsh as Manifest['dsh'] | undefined)?.bundle?.patch === 'string'
+      ? { dsh: { bundle: { patch: (record.dsh as NonNullable<Manifest['dsh']>).bundle!.patch! } } }
+      : {}),
   }
 }
 
@@ -60,8 +63,6 @@ const rootManifest = manifestAt(join(root, 'package.json'))
 const requiredFiles = ['package.json', 'pnpm-workspace.yaml', 'vite.config.ts', 'tsconfig.json']
 const missingFiles = requiredFiles.filter((file) => !existsSync(join(root, file)))
 const packages = listPackages()
-const patches = buildPatchList()
-const statuses = patchStatuses()
 const dsh = findDshInstall()
 const profile = process.env.DSH_PROFILE
 
@@ -71,13 +72,13 @@ console.log(`  node        ${process.versions.node}`)
 console.log(`  root files  ${missingFiles.length === 0 ? 'ok' : `missing ${missingFiles.join(', ')}`}`)
 console.log(`  packages    ${packages.length}`)
 for (const pkg of packages) {
-  console.log(`    - ${pkg.name ?? '(unnamed)'}@${pkg.version ?? '0.0.0'}`)
+  const patch = pkg.dsh?.bundle?.patch ?? '(none)'
+  console.log(`    - ${pkg.name ?? '(unnamed)'}@${pkg.version ?? '0.0.0'}  patch: ${patch}`)
 }
-console.log(`  patches     ${patches.length}`)
-for (const status of statuses) {
-  console.log(`    - ${status.id}  ${status.installed ? 'installed' : 'not installed'}`)
+console.log(`  catalog     ${CATALOG.length} plugins (managed via pluginManager)`)
+for (const entry of CATALOG) {
+  console.log(`    - ${entry.packageName}`)
 }
-console.log(`  state       $DSH_HOME/dsh-patch-pack/state.json`)
 
 if (dsh === undefined) {
   console.log('  dsh         DSH_INSTALL_DIR is not set; run inside a DSH session to inspect the installation')

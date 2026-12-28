@@ -5,25 +5,23 @@
 [English](CONTRIBUTING.md) | 简体中文
 <!-- /i18n:switcher -->
 
-本指南说明 `dsh-patch-pack` 的开发流程。修改补丁契约或包布局前，先读[架构参考](docs/ARCHITECTURE.zh.md)。文档改动遵循[国际化指南](docs/i18n/README.zh.md)。
+本指南说明 `dsh-patch-pack` 的开发流程。修改行覆盖契约或包布局前，先读[架构参考](docs/ARCHITECTURE.zh.md)。文档改动遵循[国际化指南](docs/i18n/README.zh.md)。
 
 ## 仓库布局
 
 ```text
 .
-├── src/                      # main package: the DSH plugin and plugin page settings
-│   └── tests/                # main package source tests
+├── src/                      # main bundle: plugin list panel, catalog and client entry
+│   └── tests/                # main bundle source tests
 ├── tests/                    # repository-level script tests
-├── locale/
+├── locale/                   # main bundle locale metadata
 ├── packages/
-│   └── <name>/               # patch package: patch.json, source tree and patch.json artifact files
+│   └── <name>/               # standalone replacement bundle: source, cordis.patch.yml and locale metadata
+│       ├── cordis.patch.yml  # row override: disable the official row, insert this bundle's row
+│       ├── locale/           # localized plugin metadata
 │       ├── src/tests/        # package source tests
 │       └── tests/            # package build-output tests
 ├── tools/
-│   ├── patch-list.ts         # generate the patch list metadata
-│   ├── sync-patch-hashes.ts  # refresh patch.json artifact sha256 from lib/
-│   ├── patch.ts              # install and restore from the command line
-│   ├── verify-patches.ts     # baseline, range and conflict checks
 │   ├── client-bundle.ts      # shared DSH client bundle build adapter
 │   ├── release.ts            # release checks and packing
 │   ├── bootstrap-oidc.ts     # first-time package + OIDC registration
@@ -46,58 +44,54 @@
 
 依赖版本统一取自 `pnpm-workspace.yaml` 的命名 catalog。在那里新增或修改条目，并以 `catalog:<name>` 引用；`catalogMode: strict` 会拒绝字面版本。
 
-| 命令                                 | 用途                                      |
-| ------------------------------------ | ----------------------------------------- |
-| `vp install`                         | 安装工作区依赖并同步锁文件                |
-| `vp check`                           | 检查格式、lint 与类型                     |
-| `vp fmt`                             | 格式化工作区                              |
-| `vp run -r test`                     | 运行所有包测试                            |
-| `vp run -r build`                    | 构建所有包                                |
-| `vp run verify`                      | 运行检查、i18n 校验、构建、补丁校验与测试 |
-| `vp run patch:list`                  | 重新生成补丁列表元信息                    |
-| `vp run patch:status`                | 查看补丁列表与安装状态                    |
-| `vp run patch:install -- <patch-id>` | 安装一个补丁                              |
-| `vp run patch:restore -- <patch-id>` | 还原一个补丁                              |
-| `vp run verify:patches`              | 构建后检查基线、产物哈希、区间与冲突      |
-| `vp run i18n:verify`                 | 校验多语言文档与翻译记录                  |
-| `vp run i18n:sync`                   | 刷新语言切换块                            |
-| `vp run i18n:confirm`                | 更新翻译记录                              |
-| `vp run release`                     | bumpp 升级根版本并同步子包版本            |
-| `vp run release:bootstrap`           | 为未上架新包发占位包并绑定 npm OIDC       |
-| `vp run release:check`               | 检查可发布包元数据                        |
-| `vp run release:plan`                | 打印待发布包列表                          |
-| `vp run release:pack`                | 构建并打包 tarball 到 `dist/release/`     |
-| `vp run doctor`                      | 打印本地工具链与 DSH 环境                 |
+| 命令                       | 用途                                  |
+| -------------------------- | ------------------------------------- |
+| `vp install`               | 安装工作区依赖并同步锁文件            |
+| `vp check`                 | 检查格式、lint 与类型                 |
+| `vp fmt`                   | 格式化工作区                          |
+| `vp run -r test`           | 运行所有包测试                        |
+| `vp run -r build`          | 构建所有包                            |
+| `vp run verify`            | 运行检查、i18n 校验、构建与测试       |
+| `vp run doctor`            | 打印本地工具链与 DSH 环境             |
+| `vp run i18n:verify`       | 校验多语言文档与翻译记录              |
+| `vp run i18n:sync`         | 刷新语言切换块                        |
+| `vp run i18n:confirm`      | 更新翻译记录                          |
+| `vp run release`           | bumpp 升级根版本并同步子包版本        |
+| `vp run release:bootstrap` | 为未上架新包发占位包并绑定 npm OIDC   |
+| `vp run release:check`     | 检查可发布包元数据                    |
+| `vp run release:plan`      | 打印待发布包列表                      |
+| `vp run release:pack`      | 构建并打包 tarball 到 `dist/release/` |
 
-当环境里没有设置 `DSH_INSTALL_DIR` 时（例如由 DSH `shell-env` 启动的 shell 已经设置了它），给 `patch:status`、`patch:install` 或 `patch:restore` 加上 `-- --install-dir <dir>`。
+`vp run doctor` 打印仓库、DSH 环境、每个包的 `dsh.bundle.patch` 路径和 `CATALOG` 插件清单。它是只读的，不检查安装状态。
+
+`vp run release:check` 检查所有四个包共享同一 semver 版本、声明 `MIT` 和 `publishConfig.access: public`、设置 `engines.dsh`、指向存在于 `files` 中并随附 `locale` 的 `dsh.bundle.patch` 文件，并定义 `build` 和 `test` 脚本。
 
 ## 定位原因
 
-从 DSH 安装目录里的官方包源码入手。读取问题现象附近的模块与调用路径，找到产生错误结果的分支，并把原因写进补丁 README。根因定位是代码阅读任务：不需要启动完整 `dsh web`，也不需要安装 Electron 桌面端。写新补丁前，先查看 GitHub 上最新的官方发布 tag 和本机安装的 `0.4.0-rc.1` 源码，确认问题没有被上游修复。
+从 DSH 安装目录里的官方包源码入手。读取问题现象附近的模块与调用路径，找到产生错误结果的分支，并把原因写进 bundle README。根因定位是代码阅读任务：不需要启动完整 `dsh web`，也不需要安装 Electron 桌面端。写新的替换插件包前，先查看 GitHub 上最新的官方发布 tag 和本机安装的 `0.4.0-rc.1` 源码，确认问题没有被上游修复。
 
-## 新增或修改补丁
+## 新增或修改替换插件包
 
-1. 在 `$DSH_INSTALL_DIR/node_modules/@deepseek-ai/` 下找到官方包和文件。把官方包的 `src/` 拷进对应的 `packages/<name>/src/`（新增的补丁模块放在 `src/patch/` 下），并在 `upstream.json` 记录上游包版本和原始文件的 sha256。
-2. 在 `src/` 中修改官方行行为，在补丁包目录运行 `vp pack`（或运行 `vp run -r build`），构建产物输出到 `packages/<name>/lib/`。`tools/client-bundle.ts` 会把 CSS Modules 类名哈希规范化并去掉与检出路径相关的模块注释，保证 `lib/*.js` 在任何检出目录构建出的字节一致；新增构建步骤时请保持这种确定性。
-3. 编辑 `packages/<name>/patch.json`，添加功能及其 `PatchEdit` 条目。每个 edit 的 `package` 和 `path` 指向目标官方包内的文件，`artifact` 是补丁包内替换它的相对文件（例如 `lib/client.js`）；`start` 和 `end` 是官方文件中的 UTF-8 字节区间（整文件替换取 `0` 到文件字节长度，新增文件取 `beforeSha256: null` 和 `0` 到 `0`）；`beforeSha256` 是官方文件的 sha256（新文件为 `null`），`sha256` 是构建产物的 sha256。请对原始字节计算 sha256（Linux 用 `sha256sum <file>`，macOS 用 `shasum -a 256 <file>`），不要对重新编码后的字符串计算。确认清单里用到的文件已在 `package.json` 的 `files` 数组中（默认已包含 `lib`、`patch.json` 和 `package.json`）。如果要同时修改一个关联官方包（例如 `*-ssh` 包），其产物文件放在本包 `lib/` 下并使用不同的文件名，在 `package` 字段中写明对应的官方包名。
-4. 如果区间与其他功能重叠，合并成一个功能，或用 `conflictsWith` 声明互斥。
-5. 同步更新 `README.md` 和 `README.zh.md` 中的补丁列表，并运行 `vpx tools/i18n.ts confirm`。
-6. 运行 `vpx tools/patch-list.ts` 重新生成 `src/patch-list.generated.ts`，再运行 `vp run verify`。
-7. 在临时目录中拷贝官方文件，验证安装、还原回到基线以及哈希不匹配时不写入（让 `installDir` 和 `stateDir` 指向临时路径，或给 `tools/patch.ts` 传 `--install-dir` 并临时设置 `DSH_HOME`，不要动正在使用的 DSH 安装目录）。更新 `patch.json` 前，还要确认在两个不同路径的检出目录中构建出的产物 sha256 一致。
+1. 在 `$DSH_INSTALL_DIR/node_modules/@deepseek-ai/` 下找到官方包。把官方包的 `src/` 作为完整源码副本拷进对应的 `packages/<name>/src/`，并在 `upstream.json` 记录上游包版本和原始文件的 sha256。保留上游 `LICENSE` 与署名。
+2. 在 `src/` 中修改行为。UI 定制代码放在 `src/client/features/`。在 bundle 包目录运行 `vp pack`（或 `vp run -r build`），产物输出到 `packages/<name>/lib/`。`tools/client-bundle.ts` 会把 CSS Modules 类名哈希规范化并去掉与检出路径相关的模块注释，保证 `lib/*.js` 在任何检出目录构建出的字节一致；新增构建步骤时请保持这种确定性。
+3. 编辑 `packages/<name>/cordis.patch.yml` 添加行覆盖：用 `- id: <官方行 id>` 和 `disabled: true` 按 id 禁用目标官方 Loader 行，再添加 `- insert:` 条目，其 id 以 `patch-pack-` 开头，`name` 是本包包名（或子路径入口，如 `@dsh-patch-pack/dsh-exec-host/ssh-config`）。不要修改已有行的 `name`。声明了 `dsh.client` 的包只能被一个 active 行引用。
+4. 更新 `packages/<name>/package.json`：声明 `dsh.bundle.patch: "./cordis.patch.yml"`、`engines.dsh`，并在 `files` 中包含 `cordis.patch.yml`、`locale`、`lib` 和 `icon.svg`；客户端包还要添加 `dsh.client`（`platform: "web"` 与官方包相同的 `inject` 包名）和 `exports["./client"]`。把多语言标题和描述放在 `locale/<code>.json` 的 `meta.title` 与 `meta.description` 下。不要在 `files` 或 `exports` 中列出 `patch.json` 或 `upstream.json`。
+5. 把条目加入 `src/catalog.ts` 的 `CATALOG`（`packageName`、兜底 `title` 和 `description`）；它是内置插件列表条目的唯一来源。更新 `README.md` 和 `README.zh.md` 中的插件列表，并运行 `vpx tools/i18n.ts confirm`。
+6. 运行 `vp run verify`。
+7. 确认两个不同检出路径构建出的 sha256 一致，并在隔离 `DSH_HOME` 的 profile 中验证真实安装：用 `pluginManager` 安装、启停、更新和卸载该 bundle，确认安装后官方行被接管、停用或卸载后官方行恢复。
 
-删除补丁时（例如官方发版已包含对应修复）：
+删除一个替换插件包时（例如官方发版已包含对应修复）：
 
-1. 删除 `packages/` 下的补丁包目录，从根 `package.json` 去掉该依赖。
+1. 删除 `packages/` 下的该包目录，并删除 `src/catalog.ts` 中 `CATALOG` 的对应条目。
 2. 运行 `vp install`（或 `pnpm install`）更新 `pnpm-lock.yaml`。
-3. 运行 `vpx tools/patch-list.ts` 重新生成 `src/patch-list.generated.ts`。
-4. 在 `README.md` 和 `README.zh.md` 中去掉该补丁并运行 `vpx tools/i18n.ts confirm`，再运行 `vp run verify`。
+3. 更新 `README.md` 和 `README.zh.md` 中的插件列表，运行 `vpx tools/i18n.ts confirm`，再运行 `vp run verify`。
 
 ## 验证
 
-运行完整门禁使用 `vp run verify`。它按顺序执行 `vp check`、`vpx tools/i18n.ts verify`、`vpx tools/patch-list.ts --check`、`vp run -r build`、`vpx tools/verify-patches.ts` 和 `vp run -r test`。构建排在 `verify-patches` 之前，因为 `lib/` 不提交，而 `verify-patches` 要核对 `patch.json` 中的产物哈希。
+运行完整门禁使用 `vp run verify`。它按顺序执行 `vp check`、`vpx tools/i18n.ts verify`、`vp run -r build` 和 `vp run -r test`。CI 运行 `vpx tools/release.ts check` 和 `pnpm run verify`。
 
-`src/tests/patch-store.spec.ts` 中的补丁存储测试用合成夹具覆盖安装、还原、基线不匹配和版本不匹配，`src/tests/patch-routes.spec.ts` 覆盖安装目录解析和 HTTP 路由。`tests/patch-list.spec.ts` 验证生成的元信息与所有 `patch.json` 功能一致，不写死具体的补丁 id 列表。各包自己的测试只覆盖本包功能和构建产物，不负责验证每个真实补丁安装到运行中的 DSH 目录。
+`src/tests/` 覆盖内置 catalog、插件列表视图模型和语言字典。`tests/` 覆盖发布元数据和确定性构建辅助函数。各包测试覆盖本包源码行为与构建产物。真实安装路径在隔离 `DSH_HOME` 的 profile 中验证：用 `pluginManager` 安装、启停、更新和卸载 bundle，确认安装后官方行被接管、停用或卸载后官方行恢复。
 
 ## 发布
 
-`@dsh-patch-pack` 下的所有包共用一个版本号，一起发布。见[发布指南](docs/RELEASING.zh.md)。
+`@dsh-patch-pack` 下所有包共用一个版本号，一起发布。见[发布指南](docs/RELEASING.zh.md)。

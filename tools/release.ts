@@ -9,7 +9,6 @@ import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { buildPatchList } from './patch-list.ts'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const packagesDir = join(root, 'packages')
@@ -66,12 +65,14 @@ function check(): string[] {
     for (const script of ['build', 'test'])
       if (manifest.scripts?.[script] === undefined) issues.push(`${manifest.name}: missing ${script} script`)
     if (manifest.engines?.dsh === undefined) issues.push(`${manifest.name}: missing engines.dsh`)
-    if (manifest.name === 'dsh-patch-pack') {
-      if (manifest.dsh?.bundle?.patch === undefined || !existsSync(join(dir, manifest.dsh.bundle.patch)))
-        issues.push(`${manifest.name}: main package needs dsh.bundle.patch`)
-    } else if (!manifest.files?.includes('patch.json')) {
-      issues.push(`${manifest.name}: files must include patch.json`)
+    const patchPath = manifest.dsh?.bundle?.patch
+    if (patchPath === undefined || !existsSync(join(dir, patchPath))) {
+      issues.push(`${manifest.name}: needs an existing dsh.bundle.patch file`)
+    } else {
+      const patchFileName = patchPath.replace(/^\.\//, '')
+      if (!manifest.files?.includes(patchFileName)) issues.push(`${manifest.name}: files must include ${patchFileName}`)
     }
+    if (!manifest.files?.includes('locale')) issues.push(`${manifest.name}: files must include locale`)
   }
   if (versions.size > 1) issues.push(`all packages must share one version: ${[...versions].join(', ')}`)
   if (
@@ -79,19 +80,6 @@ function check(): string[] {
     (JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as Manifest).version !== [...versions][0]
   )
     issues.push('root package.json version must match the shared package version')
-  const main = entries.find((entry) => entry.manifest.name === 'dsh-patch-pack')
-  if (main !== undefined) {
-    for (const { manifest } of entries) {
-      if (manifest.name === 'dsh-patch-pack') continue
-      if (main.manifest.dependencies?.[manifest.name] === undefined)
-        issues.push(`${manifest.name}: missing from dsh-patch-pack dependencies`)
-    }
-  }
-  try {
-    if (buildPatchList().length === 0) issues.push('no patches found')
-  } catch (error) {
-    issues.push(`patch manifests: ${(error as Error).message}`)
-  }
   return issues
 }
 

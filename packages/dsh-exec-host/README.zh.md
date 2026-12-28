@@ -1,4 +1,4 @@
-# 执行主机 SSH 兼容性补丁
+# 执行主机 SSH 兼容性替换插件包
 
 <!-- i18n:switcher -->
 
@@ -7,7 +7,7 @@
 
 ## 摘要
 
-面向 `@deepseek-ai/dsh-exec-host` 及其 SSH 提供方的社区补丁。它用可移植二进制编码替换执行主机线协议上的 `node:v8` 序列化，使桌面 Electron 主机能够与运行不同 V8 版本的执行守护进程通信。这是社区补丁，不是 DeepSeek Harness 官方发布。
+面向 `@deepseek-ai/dsh-exec-host` 及其 SSH 提供方的社区替换插件包。它用可移植二进制编码替换执行主机线协议上的 `node:v8` 序列化，使桌面 Electron 主机能够与运行不同 V8 版本的执行守护进程通信。这是社区替换插件包，不是 DeepSeek Harness 官方发布。
 
 ## 问题与原因
 
@@ -24,21 +24,22 @@ Error: Unable to deserialize cloned data due to invalid or unsupported version.
 | 桌面 Electron `44.11.5` | `24.22.3` | `15.2.124.45` | `0xff10`       |
 | 受管理远端 Node.js      | `24.22.3` | `13.6.233.17` | `0xff0f`       |
 
-## 补丁改动
+## 插件包改动
 
+- `cordis.patch.yml` 禁用官方 `exec-host` 和 `exec-host-ssh-config` 行，并插入 `patch-pack-exec-host`（指向 `@dsh-patch-pack/dsh-exec-host/host-entry`）和 `patch-pack-exec-host-ssh-config`（`@dsh-patch-pack/dsh-exec-host/ssh-config`）行。这是没有 `dsh.client` 的纯 Host bundle。`host-entry` 包装器会监听 `internal/service`，等上一个 `execHosts` 提供方完成注销后再挂载 `ExecHostRegistry`，因为 Loader `Group.update` 会并发启动新替换行并释放被替换行，而 Cordis 会保留已停止的服务直到其依赖方全部释放。
 - `src/codec.ts` 引入带版本的可移植二进制编码，魔数为 `DSHW`、格式版本为 `1`。它保留执行主机契约支持的结构化克隆值，包括二进制数据、循环引用、Map、Set、错误、Date、正则表达式、`undefined` 和 bigint 值。
 - `src/protocol.ts` 对所有帧使用可移植编解码器，并把 `EXEC_HOST_PROTOCOL_VERSION` 升为 `{ major: 2, minor: 0 }`。远端守护进程路径变为 `~/.cache/dsh/daemon/daemon-2.js`，因此未打补丁客户端安装的协议 1 文件永远不会被复用或覆盖。
 - 打过补丁的 SSH 传输从本包解析守护进程产物，并加载随包附带的打过补丁的 SSH 配置提供方。
-- 该补丁包同时替换 `@deepseek-ai/dsh-exec-host`、`@deepseek-ai/dsh-exec-host-ssh` 和 `@deepseek-ai/dsh-exec-host-ssh-config` 三个官方包的对应文件，因为三者必须使用同一套可移植协议。
+- 该替换插件包同时覆盖 `@deepseek-ai/dsh-exec-host`、`@deepseek-ai/dsh-exec-host-ssh` 和 `@deepseek-ai/dsh-exec-host-ssh-config` 三个官方包的对应源码，因为三者必须使用同一套可移植协议。
 
 ## 安装与启用
 
-1. 按根目录 [README](../../README.zh.md#使用方法) 中的步骤构建并把 `dsh-patch-pack` 添加到你的 DSH profile。
-2. 打开 DSH 插件页，进入 `DSH Patch Pack` 页面，在补丁列表中找到本补丁。
-3. 点击 **安装**，然后重启 DSH。
-4. 点击 **还原**，把官方文件恢复到原始字节。
+1. 按根目录 [README](../../README.zh.md#使用方法) 中的步骤把 `dsh-patch-pack` bundle 安装到你的 DSH profile。
+2. 打开 DSH 插件页，进入 `DSH Patch Pack` 详情页，在插件列表中找到本 bundle。
+3. 点击 **安装**。启用 HMR 时 bundle 立即生效；否则按面板提示重启 DSH。
+4. 用开关停用或重新启用本 bundle，用 **更新** 升级，用 **卸载** 移除。停用或卸载会恢复官方行。
 
-在仓库检出的 shell 环境中，`vpx tools/patch.ts install dsh-exec-host` 和 `vpx tools/patch.ts restore dsh-exec-host` 在命令行提供相同操作（未设置 `DSH_INSTALL_DIR` 时加上 `--install-dir <dir>`）。
+在检出的仓库根目录运行 `vp install && vp run -r build`，并用 `dsh plugin --profile web add link:$(pwd)/packages/dsh-exec-host` 添加本 bundle。
 
 ## 配置
 
@@ -54,7 +55,7 @@ Error: Unable to deserialize cloned data due to invalid or unsupported version.
 | `@deepseek-ai/dsh-exec-host-ssh`        | `src/ssh/*`                                                           | 改用本地 exec-host 模块，并从本包解析守护进程产物                     |
 | `@deepseek-ai/dsh-exec-host-ssh-config` | `src/ssh-config/*`、`src/ssh-config.ts`                               | 改为导入随包附带的 SSH 传输，而不是官方包                             |
 
-`patch.json` 属于新的社区元数据。本包不包含浏览器客户端 bundle，只构建 Node 入口（`lib/index.js`、`lib/ssh.js`、`lib/ssh-config.js`）和独立的守护进程产物（`lib/daemon.js`，会去掉相对路径模块注释，因此字节内容不依赖构建目录），均由 `src/` 通过 `vp pack` 构建。`upstream.json` 记录同步的包和源码文件摘要（`additionalUpstreams` 列出 `@deepseek-ai/dsh-exec-host-ssh` 和 `@deepseek-ai/dsh-exec-host-ssh-config`）。
+本包不包含浏览器客户端 bundle，因此不声明 `dsh.client`。它的 Node 入口（`lib/index.js`、`lib/host-entry.js`、`lib/ssh.js`、`lib/ssh-config.js`）和独立的守护进程产物（`lib/daemon.js`，会去掉相对路径模块注释，因此字节内容不依赖构建目录）均由 `src/` 通过 `vp pack` 构建。`upstream.json` 记录同步的包和源码文件摘要（`additionalUpstreams` 列出 `@deepseek-ai/dsh-exec-host-ssh` 和 `@deepseek-ai/dsh-exec-host-ssh-config`）。`locale/en.json` 和 `locale/zh.json` 提供插件列表中显示的标题和描述。
 
 ## 验证
 
@@ -64,13 +65,13 @@ Error: Unable to deserialize cloned data due to invalid or unsupported version.
 vp run verify
 ```
 
-它会核对 `patch.json` 中的构建产物哈希，并运行本包的编解码器、协议和构建后守护进程测试。补丁存储的安装、还原和基线哈希不匹配时不写入由仓库根目录 `src/tests/patch-store.spec.ts` 用合成夹具测试，而不是把某个具体补丁安装到运行中的 DSH 目录。
+它运行本包的编解码器、协议和构建后守护进程测试。在隔离 `DSH_HOME` 的 profile 中，真实安装用 `pluginManager` 安装、停用和卸载本 bundle，并确认官方行被接管和恢复。
 
 ## 已知限制
 
 - 线协议编解码器是全新的，只有执行主机帧使用它；worker 线程的 `postMessage` 仍然是运行时在单进程内的结构化克隆。
-- 协议 major 2 有意与官方协议 1 守护进程不兼容。一个目标机器可以同时存在 `daemon-1.js` 和 `daemon-2.js`，未打补丁的客户端与本补丁永远不会复用对方的守护进程文件。
-- 补丁只替换 SSH 和 SSH 配置两个执行主机行（`@deepseek-ai/dsh-exec-host-ssh` 和 `@deepseek-ai/dsh-exec-host-ssh-config`）。在 `0.4.0-rc.1` 中，官方包没有向 `ctx.execHosts` 注册其他提供方；本机命令不走这条跨机 SSH 守护进程线协议。
+- 协议 major 2 有意与官方协议 1 守护进程不兼容。一个目标机器可以同时存在 `daemon-1.js` 和 `daemon-2.js`，未打补丁的客户端与本 bundle 永远不会复用对方的守护进程文件。
+- 只禁用 `exec-host` 和 `exec-host-ssh-config` 两个官方行。在 `0.4.0-rc.1` 中，`ctx.execHosts` 没有其他官方包注册的提供方；本机命令不走这条跨机 SSH 守护进程线协议。
 
 ## 上游来源与许可
 

@@ -5,92 +5,77 @@
 English | [简体中文](ARCHITECTURE.zh.md)
 <!-- /i18n:switcher -->
 
-This document defines the package roles, the patch manifest contract, the generated patch list, and the install and restore model. Read it before you change a boundary or the contract.
+This document defines the package roles, the row override contract, the plugin list, and the plugin-manager-based install model. Read it before you change a boundary or the contract.
 
 ## 1. Roles
 
-- The main package `dsh-patch-pack` at the repository root is the only DSH plugin. Its `cordis.patch.yml` inserts only its own row, and its client registers a config panel in the `plugins.bundle.config` slot.
-- A patch package `packages/<name>` is an ordinary npm package named `@dsh-patch-pack/<name>`. It has no DSH bundle declaration: it carries a `patch.json` manifest (which can define one or more features) and its replacement artifact files.
-- The main package depends on every patch package. All packages share one version and are released together.
+- The main package `dsh-patch-pack` at the repository root is a DSH bundle. Its `package.json` declares `dsh.bundle.patch: "./cordis.patch.yml"` and `dsh.client`; its `cordis.patch.yml` only inserts its own row (`id: dsh-patch-pack`, `name: dsh-patch-pack`) and disables no official row. Its client registers the Plugin list panel in the official plugin detail page slot `plugins.bundle.config` with the key `dsh-patch-pack`, and renders it when `view === 'page'`.
+- Every package under `packages/<name>` is a standalone DSH bundle plugin package named `@dsh-patch-pack/<name>`. It declares `dsh.bundle.patch` pointing at its own `cordis.patch.yml` and `engines.dsh`. A client package also declares `dsh.client`; the pure Host package `dsh-exec-host` has no `dsh.client`.
+- The main package does not depend on the bundle packages: a user downloads only the bundle they install from the plugin list. All packages share one version and are released together.
 
 ## 2. Terms
 
-| Term           | Meaning                                                                           |
-| -------------- | --------------------------------------------------------------------------------- |
-| Patch          | One named entry in the plugin page patch list.                                    |
-| Patch package  | A package under `packages/<name>` whose `patch.json` defines one or more patches. |
-| Patch manifest | The `patch.json` file of a patch package.                                         |
-| Patch edit     | One byte-range replacement against an unmodified official file.                   |
-| Baseline       | The original bytes and sha256 of an official file before install.                 |
-| Patch list     | The generated metadata that the plugin page settings renders.                     |
-| Patch record   | `$DSH_HOME/dsh-patch-pack/state.json` and the baseline backups.                   |
+| Term               | Meaning                                                                                                               |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| Replacement bundle | A standalone DSH bundle package under `packages/<name>` that disables an official Loader row and inserts its own row. |
+| Row override       | Disabling an official Loader entry by id and inserting a replacement entry in a bundle `cordis.patch.yml`.            |
+| Bundle patch       | The `cordis.patch.yml` file a DSH bundle declares through `dsh.bundle.patch` to adjust Loader entries.                |
+| Plugin list        | The panel on the main bundle's detail page that manages replacement bundles through `pluginManager`.                  |
 
-## 3. Patch manifest contract
+## 3. Bundle package contract
 
-```ts
-/** One byte-range edit against an unmodified official file. */
-export interface PatchEdit {
-  package: string
-  path: string
-  beforeSha256: string | null
-  start: number
-  end: number
-  artifact: string
-  sha256: string
-}
+- Every bundle package's `package.json` declares `dsh.bundle.patch` pointing at `./cordis.patch.yml`, `engines.dsh` for the supported DSH version, and a `files` list that includes `lib`, `cordis.patch.yml`, `locale` and `icon.svg`. `files` and `exports` must not include `patch.json` or `upstream.json`.
+- A client bundle also declares `dsh.client` with `platform: "web"` and the same `inject` package names as the official package it replaces, plus an `exports["./client"]` entry. Its client module registration id (`dshClientBundle({ id: ... })`) must equal the package `name`; do not reuse the official package name, or a leftover row conflicts or registers twice.
+- Localized title and description live in `locale/<code>.json` under `meta.title` and `meta.description`, and `icon.svg` supplies the icon. The plugin list falls back to the bundled entry in `src/catalog.ts` and prefers `BundleInfo.meta` when the bundle is installed.
+- `src/` is a full source copy of the matching official `@deepseek-ai/*` package with this bundle's changes applied. UI customizations live in `src/client/features/`. Keep the upstream MIT `LICENSE` and attribution; never publish under the `@deepseek-ai` scope. `upstream.json` records the upstream source version and file hashes for maintenance only: it is not published in `files` or `exports` and does not participate at runtime.
 
-export type LocalizedText = string | { en: string; [locale: string]: string }
+## 4. Row overrides
 
-export interface PatchFeature {
-  id: string
-  title: LocalizedText
-  description: LocalizedText
-  conflictsWith?: string[]
-  edits: PatchEdit[]
-}
+The shape of a bundle `cordis.patch.yml`:
 
-export interface PatchManifest {
-  dsh: string
-  features: PatchFeature[]
-}
+```yaml
+- id: <official-row-id>
+  disabled: true
+
+- insert:
+    - id: patch-pack-<name>
+      name: '<package name or subpath entry>'
 ```
 
 Rules:
 
-- All `PatchEdit.beforeSha256` items of one `package` and `path` must be equal and match the current installed original file sha256. `null` means the file did not exist before install.
-- Ranges use UTF-8 byte offsets in `[start, end)` and must not be inverted or out of bounds. Disjoint edits compose into one file.
-- Overlapping ranges must not auto-compose. Merge them into one feature or declare mutual exclusion in `conflictsWith`.
-- Identical range edits with the same `sha256` are one shared edit and may collapse.
-- `sha256` must equal the byte hash of `packages/<name>/<artifact>`; `dsh` must be an exact version.
-- Client bundles built by `tools/client-bundle.ts` hash CSS Modules class names deterministically and strip checkout-relative module comments, so `lib/*.js` builds to identical sha256 bytes from any checkout directory.
+- Never change the `name` of an existing row: Cordis include has a `name mismatch` guard. New row ids use the `patch-pack-` prefix.
+- When a target id does not exist in the profile, Cordis only warns and does not fail, so a bundle patch is safe on a profile without that row (for example a profile without `exec-host`).
+- A package that declares `dsh.client` may be referenced by only one active inserted row, or `client-modules` reports multiple sources for the same module. A pure Host package such as `dsh-exec-host` may insert several rows with different subpath entries.
 
-## 4. Generated patch list
+| Package                                | Official rows disabled              | Inserted rows                                                                                                                                       |
+| -------------------------------------- | ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `packages/dsh-client-ui-workspace`     | `ui-workspace`                      | `patch-pack-ui-workspace` → `@dsh-patch-pack/dsh-client-ui-workspace`                                                                               |
+| `packages/dsh-client-ui-sidebar-files` | `ui-sidebar-files`                  | `patch-pack-ui-sidebar-files` → `@dsh-patch-pack/dsh-client-ui-sidebar-files`                                                                       |
+| `packages/dsh-exec-host`               | `exec-host`, `exec-host-ssh-config` | `patch-pack-exec-host` → `@dsh-patch-pack/dsh-exec-host/host-entry`; `patch-pack-exec-host-ssh-config` → `@dsh-patch-pack/dsh-exec-host/ssh-config` |
 
-`tools/patch-list.ts` reads every `packages/*/patch.json` and writes `src/patch-list.generated.ts`. The generated module exports `PATCH_LIST` with one entry per feature: id, package name, dsh version, title, description, targets, conflicts and edits. The main package imports it; no code searches npm or release tags at runtime.
+## 5. Plugin list and the plugin manager
 
-The main package `build` script runs the generator before the package build. `vpx tools/patch-list.ts --check` fails when the generated file is stale.
+The main package client registers in the official plugin detail page slot `plugins.bundle.config` with the key `dsh-patch-pack` and renders the Plugin list only when `view === 'page'`. The panel calls `ctx.remote.pluginManager` directly. `pluginManager.listBundles({ names })` is the only source of install state: the returned `BundleInfo` carries `installed`, `enabled`, `version`, `removable`, `update`, `meta` and `error`. The panel also listens to the `plugin-manager/changed` and `plugin-manager/install-log` events and refreshes on both. The main package has no HTTP route of its own, no `src/patch-store.ts`, no `$DSH_HOME/dsh-patch-pack/state.json` state file and no baseline backup directory.
 
-## 5. Install and restore
+`src/catalog.ts` exports `CATALOG`, the single list of built-in entries: each entry has a `packageName`, a fallback `title` and a fallback `description`. For an installed package the title, description and icon come first from `BundleInfo.meta`, which is read from the package's `locale/<code>.json` `meta.title` and `meta.description` and `icon.svg`.
 
-- `$DSH_HOME/dsh-patch-pack/state.json` stores only `installedPatches: string[]`.
-- `$DSH_HOME/dsh-patch-pack/baseline/<official package>/<path>` keeps the original bytes captured before the first change.
-- `installPatch(id)` checks the DSH version, `conflictsWith`, and every `beforeSha256`; it recomposes each affected file from the baseline plus the edits of all installed patches and writes atomically.
-- `restorePatch(id)` removes the id from `installedPatches`, recomposes from the baseline plus the remaining patches, and writes the baseline when no patch remains.
-- Every switch recomputes from the baseline. Do not store a per-file `afterSha256`; it is only the result of one switch set.
-- The installation directory defaults to `process.env.DSH_INSTALL_DIR` (`PatchStoreOptions.installDir` overrides it). The plugin page server route passes `dirname(profileContext.installAnchor)` explicitly, matching how `shell-env` computes `DSH_INSTALL_DIR` for shells. This keeps plugin page install and restore working even when the host process environment does not set `DSH_INSTALL_DIR`.
+- Install: `pluginManager.installBundle(packageName, { saveExact: true })` downloads the package from the configured npm registry, writes an exact version into the profile `package.json` `dependencies` and adds it to `dsh.profile.bundles`. The Loader then loads the bundle patch and takes over the official row. When the profile has HMR (enabled by default in `dsh-base`), `application` is `'applied'` and the change is live without a restart and without editing `app.asar`, so packaged desktop builds work. When the profile has no HMR, `application` is `'restart-required'` and the panel shows a "Restart DSH to apply changes" banner at the top.
+- Enable switch: the `Switch` on an installed row calls `pluginManager.setBundleEnabled(packageName, enabled)`. Disabling leaves the bundle in the profile dependencies but no longer selects it; the Cordis Loader unloads our row and the official row returns. Enabling takes over again.
+- Check for updates: `pluginManager.listVersions(packageName, {})` and take the newest version with `bundle === true && incompatible === undefined`. Only a `BundleInfo.update === 'registry'` package (a registry exact-version dependency) can be updated this way; a `link:` or `file:` install has another `update` value and `listVersions` returns `refused` with `not-updatable`, which the panel handles silently without showing an error.
+- Update: the Update button calls `pluginManager.updateBundle(packageName, version, { registry })`. The official `updateBundle` rolls back on failure and replaces the code hot under HMR.
+- Uninstall: the Uninstall button opens a confirmation `Modal` that explains the package will be removed from the current profile and the replaced official plugin will be enabled again, then calls `pluginManager.removeBundle(packageName)`. The official path unselects the bundle first and then runs `pnpm remove`.
+- Permissions and safety: every management call goes through the official `pluginManager`, which checks Host owner or management permission, runs the `engines.dsh` compatibility precheck and takes a mutex. For a non-owner or a caller without permission the panel shows the matching error.
+- Relationship with the official plugin page: because these subpackages are ordinary bundles, after install they also appear under "My plugins" on the official Plugins page; enabling, disabling or uninstalling there is equally effective because both share the same profile state. A subpackage needs only its `cordis.patch.yml` row override; it does not change any file under `$DSH_INSTALL_DIR` and does not hook the in-process module loader.
 
-## 6. Main package plugin page
-
-The main package registers exact fetch routes through `ctx.connection.fetch.register` on `/api/dsh-patch-pack/state` (`methods: ['GET']`), `/api/dsh-patch-pack/install`, and `/api/dsh-patch-pack/restore` (`methods: ['GET', 'POST']` so a wrong-method call reaches the handler's JSON 405 with `Allow: POST`). Connection enforces authentication and Host/Origin checks on `/api`. Do not register these paths as `webServer` `resource` routes: `webServer` only forwards `GET` and `HEAD` to `resource` handlers and answers `POST` with an empty-body 405. Target official package files are resolved under `installDir/node_modules/<package>` first and, when `installDir` is `.../node_modules/@deepseek-ai/dsh` and the package sits beside it, in that sibling directory; paths inside `app.asar` are refused with `code: 'asar-read-only'` and `PatchStatus.readOnlyReason: 'asar'`. The client panel registers in `plugins.bundle.config` and renders only for `view === 'page'`, listing each patch with its title, description, target packages, install state, and an **Install** or **Restore** button built from `@deepseek-ai/dsh-client-ui-primitives` and `--dsw-*` tokens. Failures are classified by `src/client/panel-error.ts` so stale-host 405 replies (from a host running older code before restart) show a restart hint, and diagnostics stay in a collapsible details block. The page tells the user to restart DSH after a change because Node has already cached the old module. Client strings use the locale dictionaries in `src/client/locales.ts` via the slot `locale` option, and the plugin title and description use `locale/<code>.json`.
-
-## 7. Build and verification
+## 6. Build and verification
 
 - All handwritten code, configuration and scripts are TypeScript. Scripts live in `tools/*.ts` and run with `vpx tools/<name>.ts`.
-- `vp run -r build` builds each package's `lib` output; `lib/` is not committed. `tools/client-bundle.ts` makes `lib/client.js` independent of the checkout path, and `dsh-exec-host`'s daemon entry strips relative-path module headers.
-- `vpx tools/verify-patches.ts` always checks artifact `sha256` and invalid `start`/`end` bounds, and checks pairwise overlaps and `conflictsWith`. Because `lib/` is not committed, `vp run verify` runs `vp run -r build` before `verify-patches`. Only when `DSH_INSTALL_DIR` is set and the installed DSH version matches every manifest's `dsh` (and all manifests share one `dsh` version) does it also check baseline `beforeSha256`, range upper bounds and composition of compatible pairs; otherwise it prints a warning and skips those baseline checks.
-- Tests in `src/tests/` cover install, restore, baseline mismatch, version mismatch, overlap rejection, install directory resolution and HTTP routes with synthetic fixtures; `tests/` covers generated list consistency, release metadata mapping and deterministic bundle helpers. Package tests cover their own source behavior and build artifacts.
-- Run `vp run verify` for the full pre-commit gate. See [Contributing](../CONTRIBUTING.md#verification) for the ordered steps.
+- `vp run -r build` builds each package's `lib` output; `lib/` is not committed. `tools/client-bundle.ts` normalizes CSS Modules class hashes and strips checkout-relative module comments, so a client `lib/client.js` is byte-identical from any checkout directory. `dsh-exec-host`'s daemon entry also strips relative-path module headers.
+- `vp run verify` runs `vp check`, `vpx tools/i18n.ts verify`, `vp run -r build` and `vp run -r test`, in that order. `vp run doctor` prints the repository, the DSH environment, every package's `dsh.bundle.patch` path and the `CATALOG` plugin list; it is read-only and does not check install state.
+- `src/tests/` covers the built-in catalog, the plugin list view model and the locale dictionaries; `tests/` covers release metadata and deterministic bundle helpers. Package tests cover their own source behavior and build artifacts.
+- The real install path is checked in a profile with an isolated `DSH_HOME`: use `pluginManager` to install, enable, disable, update and uninstall a bundle, and confirm the official row is taken over after install and restored after disable or uninstall. Building the same package from two different checkout paths must produce the same sha256.
 
-## 8. Release model
+## 7. Release model
 
-Every package under `packages/` and the workspace root share one semver version. `vp run release` invokes bumpp: it updates the root `package.json` and every package manifest, runs `execute` (`vp run -r build`, `vpx tools/sync-patch-hashes.ts` to refresh artifact sha256 values such as `daemon.js` after version changes, then `vp run verify`), commits the manifests, updated `patch.json` files and `src/patch-list.generated.ts`, creates the `v<version>` tag, and pushes. A pushed `v<version>` tag runs `release.yml`: it verifies, publishes every package to npm with trusted publishing (OIDC) under the npm dist-tag derived from the version suffix (prerelease suffixes never use `latest`), derives release notes from the previous tag's diff, and creates a GitHub Release. When an official release contains a fix, remove the patch package following the removal steps in [Contributing](../CONTRIBUTING.md#add-or-change-a-patch).
+Every package under `packages/` and the workspace root share one semver version. `vp run release` invokes bumpp: it updates the root `package.json` and every package manifest, runs the `execute` hook (`vp run -r build`, then `vp run verify`; the rebuild is needed because `dsh-exec-host`'s `lib/daemon.js` embeds the package version in its banner and changes sha256 on every version bump), commits the manifests with `chore(release): v<version>`, creates the `v<version>` tag and pushes it. A pushed `v<version>` tag runs `release.yml`: it verifies, publishes every package to npm with trusted publishing (OIDC) under the npm dist-tag derived from the version suffix (prerelease suffixes never use `latest`), derives release notes from the previous tag's diff from package `description` changes and file stats, and creates a GitHub Release. When an official release contains a fix, remove the bundle package following the removal steps in [Contributing](../CONTRIBUTING.md#add-or-change-a-replacement-bundle).

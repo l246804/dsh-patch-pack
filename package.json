@@ -1,7 +1,7 @@
 {
   "name": "dsh-patch-pack",
   "version": "0.1.1",
-  "description": "Community patch pack for DeepSeek Harness built-in plugins.",
+  "description": "Community replacement plugins and plugin-manager UI for DeepSeek Harness.",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -41,32 +41,27 @@
     "check": "vp check",
     "fmt": "vp fmt",
     "test": "vp test run --dir src/tests && vp test run --dir tests",
-    "build": "vpx tools/patch-list.ts && vp pack",
-    "verify": "vp check && vpx tools/i18n.ts verify && vpx tools/patch-list.ts --check && vp run -r build && vpx tools/verify-patches.ts && vp run -r test",
+    "build": "vp pack",
+    "verify": "vp check && vpx tools/i18n.ts verify && vp run -r build && vp run -r test",
     "doctor": "vpx tools/doctor.ts",
     "i18n:verify": "vpx tools/i18n.ts verify",
     "i18n:sync": "vpx tools/i18n.ts sync",
     "i18n:confirm": "vpx tools/i18n.ts confirm",
-    "patch:list": "vpx tools/patch-list.ts",
-    "patch:sync-hashes": "vpx tools/sync-patch-hashes.ts",
-    "patch:status": "vpx tools/patch.ts status",
-    "patch:install": "vpx tools/patch.ts install",
-    "patch:restore": "vpx tools/patch.ts restore",
-    "verify:patches": "vpx tools/verify-patches.ts",
     "release": "bumpp",
     "release:bootstrap": "vpx tools/bootstrap-oidc.ts",
     "release:check": "vpx tools/release.ts check",
     "release:plan": "vpx tools/release.ts plan",
     "release:pack": "vpx tools/release.ts pack"
   },
-  "dependencies": {
-    "@dsh-patch-pack/dsh-client-ui-sidebar-files": "workspace:*",
-    "@dsh-patch-pack/dsh-client-ui-workspace": "workspace:*",
-    "@dsh-patch-pack/dsh-exec-host": "workspace:*"
-  },
   "devDependencies": {
     "@deepseek-ai/cordis": "catalog:deepseek-ai",
+    "@deepseek-ai/dsh-api-remote-access": "catalog:deepseek-ai",
+    "@deepseek-ai/dsh-api-remotes": "catalog:deepseek-ai",
+    "@deepseek-ai/dsh-client-connection": "catalog:deepseek-ai",
+    "@deepseek-ai/dsh-client-locale": "catalog:deepseek-ai",
     "@deepseek-ai/dsh-client-ui-primitives": "catalog:deepseek-ai",
+    "@deepseek-ai/dsh-plugin-manager": "0.4.0-rc.1",
+    "@deepseek-ai/dsh-typert-protocol": "catalog:deepseek-ai",
     "@types/node": "catalog:tooling",
     "@types/react": "catalog:react",
     "@types/react-dom": "catalog:react",
@@ -96,7 +91,13 @@
       "patch": "./cordis.patch.yml"
     },
     "client": {
-      "platform": "web"
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-api-remotes",
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-primitives",
+        "@deepseek-ai/dsh-client-ui-plugin-manager"
+      ]
     }
   }
 }

@@ -5,92 +5,77 @@
 [English](ARCHITECTURE.md) | 简体中文
 <!-- /i18n:switcher -->
 
-本文档定义包职责、补丁清单契约、生成的补丁列表，以及安装与还原模型。修改边界或契约前先读本文件。
+本文档定义包职责、行覆盖契约、插件列表，以及基于 pluginManager 的安装模型。修改边界或契约前先读本文件。
 
 ## 1. 包职责
 
-- 位于仓库根目录的主包 `dsh-patch-pack` 是唯一的 DSH 插件。它的 `cordis.patch.yml` 只插入自己的一行，客户端在 `plugins.bundle.config` 槽位注册配置面板。
-- 补丁包 `packages/<name>` 是普通的 npm 包，名为 `@dsh-patch-pack/<name>`。它没有 DSH bundle 声明，携带 `patch.json` 清单（可定义一个或多个功能）和替换产物文件。
-- 主包依赖所有补丁包。所有包共用一个版本号并一起发布。
+- 位于仓库根目录的主包 `dsh-patch-pack` 是一个 DSH bundle。它的 `package.json` 声明 `dsh.bundle.patch: "./cordis.patch.yml"` 和 `dsh.client`；它的 `cordis.patch.yml` 只插入自己的一行（`id: dsh-patch-pack`，`name: dsh-patch-pack`），不禁用任何官方行。它的客户端在官方插件详情页插槽 `plugins.bundle.config` 中以 key `dsh-patch-pack` 注册插件列表面板，并在 `view === 'page'` 时渲染。
+- `packages/<name>` 下的每个包都是独立的 DSH bundle 插件包，名为 `@dsh-patch-pack/<name>`。它声明指向自己 `cordis.patch.yml` 的 `dsh.bundle.patch` 和 `engines.dsh`。客户端包还会声明 `dsh.client`；纯 Host 包 `dsh-exec-host` 没有 `dsh.client`。
+- 主包不依赖这些 bundle 包：用户从插件列表安装哪个 bundle，就只下载哪个包。所有包共用一个版本号并一起发布。
 
 ## 2. 术语
 
-| 术语     | 含义                                                           |
-| -------- | -------------------------------------------------------------- |
-| 补丁     | 插件页补丁列表里的一条具名条目。                               |
-| 补丁包   | `packages/<name>` 下通过 `patch.json` 定义一个或多个补丁的包。 |
-| 补丁清单 | 补丁包的 `patch.json` 文件。                                   |
-| 补丁片段 | 对一份未修改官方文件的字节区间替换。                           |
-| 原始基线 | 安装前官方文件的原始字节和 sha256。                            |
-| 补丁列表 | 插件页设置渲染的生成元信息。                                   |
-| 补丁记录 | `$DSH_HOME/dsh-patch-pack/state.json` 与原始基线备份。         |
+| 术语           | 含义                                                                                    |
+| -------------- | --------------------------------------------------------------------------------------- |
+| 替换插件包     | `packages/<name>` 下通过禁用官方 Loader 行并插入本包行来接管功能的独立 DSH Bundle 包。  |
+| 行覆盖         | 在 bundle 的 `cordis.patch.yml` 中按 id 禁用官方 Loader 行并插入替换行的做法。          |
+| 组合包补丁清单 | DSH bundle 通过 `dsh.bundle.patch` 声明、用于调整 Loader 行的 `cordis.patch.yml` 文件。 |
+| 插件列表       | 主包详情页中通过 `pluginManager` 管理替换插件包的面板。                                 |
 
-## 3. 补丁清单契约
+## 3. Bundle 包契约
 
-```ts
-/** One byte-range edit against an unmodified official file. */
-export interface PatchEdit {
-  package: string
-  path: string
-  beforeSha256: string | null
-  start: number
-  end: number
-  artifact: string
-  sha256: string
-}
+- 每个 bundle 包的 `package.json` 必须声明指向 `./cordis.patch.yml` 的 `dsh.bundle.patch`、面向受支持 DSH 版本的 `engines.dsh`，以及包含 `lib`、`cordis.patch.yml`、`locale` 和 `icon.svg` 的 `files` 列表。`files` 和 `exports` 不得包含 `patch.json` 或 `upstream.json`。
+- 客户端 bundle 还要声明 `dsh.client`（`platform: "web"` 以及与被替换官方包相同的 `inject` 包名列表），并添加 `exports["./client"]` 入口。客户端模块注册 id（`dshClientBundle({ id: ... })`）必须等于本包 `name`；不要沿用官方包名，否则会跟残留行冲突或重复注册。
+- 多语言标题和描述放在 `locale/<code>.json` 的 `meta.title` 与 `meta.description` 下，`icon.svg` 提供图标。插件列表的内置条目来自 `src/catalog.ts`，已安装包优先使用 `BundleInfo.meta`。
+- `src/` 是对应官方 `@deepseek-ai/*` 包的完整源码副本并应用了本包的修改。UI 定制代码放在 `src/client/features/`。保留上游 MIT `LICENSE` 与署名；绝不发布到 `@deepseek-ai` scope。`upstream.json` 只用于维护时记录上游源码版本与文件哈希：它不在 `files` 或 `exports` 中发布，也不参与运行时。
 
-export type LocalizedText = string | { en: string; [locale: string]: string }
+## 4. 行覆盖
 
-export interface PatchFeature {
-  id: string
-  title: LocalizedText
-  description: LocalizedText
-  conflictsWith?: string[]
-  edits: PatchEdit[]
-}
+bundle `cordis.patch.yml` 的结构：
 
-export interface PatchManifest {
-  dsh: string
-  features: PatchFeature[]
-}
+```yaml
+- id: <official-row-id>
+  disabled: true
+
+- insert:
+    - id: patch-pack-<name>
+      name: '<package name or subpath entry>'
 ```
 
 规则：
 
-- 同一个 `package` 和 `path` 的所有 `PatchEdit.beforeSha256` 必须相等，并匹配当前安装的官方文件 sha256。`null` 表示安装前文件不存在。
-- 区间使用 `[start, end)` 的 UTF-8 字节偏移，不得倒置或越界。不相交的片段会合成一个文件。
-- 区间重叠的片段不能自动合成。合并成一个功能，或在 `conflictsWith` 声明互斥。
-- 区间相同且 `sha256` 相同的片段是共享片段，可以折叠。
-- `sha256` 必须等于 `packages/<name>/<artifact>` 的字节哈希；`dsh` 必须是精确版本。
-- 由 `tools/client-bundle.ts` 构建的客户端 bundle 使用确定性的 CSS Modules 类名哈希并去掉与检出路径相关的模块注释，因此在任何检出目录下构建出的 `lib/*.js` 字节 sha256 完全一致。
+- 不要修改已有行的 `name`：Cordis include 有 `name mismatch` 保护。新行 id 使用 `patch-pack-` 前缀。
+- 目标 id 在 profile 中不存在时，Cordis 只 warn 不报错，因此 bundle 补丁对没有该行的 profile（例如没有挂 `exec-host` 的 profile）也安全。
+- 一个声明了 `dsh.client` 的包只能被一个 active 插入行引用，否则 `client-modules` 会报告同模块多源。纯 Host 包（如 `dsh-exec-host`）可以插入多个不同子路径入口的行。
 
-## 4. 生成的补丁列表
+| 包                                     | 禁用的官方行                        | 插入的行                                                                                                                                            |
+| -------------------------------------- | ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `packages/dsh-client-ui-workspace`     | `ui-workspace`                      | `patch-pack-ui-workspace` → `@dsh-patch-pack/dsh-client-ui-workspace`                                                                               |
+| `packages/dsh-client-ui-sidebar-files` | `ui-sidebar-files`                  | `patch-pack-ui-sidebar-files` → `@dsh-patch-pack/dsh-client-ui-sidebar-files`                                                                       |
+| `packages/dsh-exec-host`               | `exec-host`, `exec-host-ssh-config` | `patch-pack-exec-host` → `@dsh-patch-pack/dsh-exec-host/host-entry`; `patch-pack-exec-host-ssh-config` → `@dsh-patch-pack/dsh-exec-host/ssh-config` |
 
-`tools/patch-list.ts` 读取每个 `packages/*/patch.json`，写出 `src/patch-list.generated.ts`。生成的模块导出 `PATCH_LIST`，每个功能一条：id、包名、dsh 版本、标题、描述、目标包、互斥和 edits。主包导入它；运行时不搜索 npm 或发布 tag。
+## 5. 插件列表与 pluginManager
 
-主包的 `build` 脚本在构建包之前运行生成器。生成文件过期时 `vpx tools/patch-list.ts --check` 失败。
+主包客户端在官方插件详情页插槽 `plugins.bundle.config` 中以 key `dsh-patch-pack` 注册，并只在 `view === 'page'` 时渲染插件列表。面板直接调用 `ctx.remote.pluginManager`。`pluginManager.listBundles({ names })` 是安装状态的唯一来源：返回的 `BundleInfo` 携带 `installed`、`enabled`、`version`、`removable`、`update`、`meta` 和 `error`。面板还监听 `plugin-manager/changed` 和 `plugin-manager/install-log` 事件并据此刷新。主包没有任何自建 HTTP 路由、没有 `src/patch-store.ts`、没有 `$DSH_HOME/dsh-patch-pack/state.json` 状态文件，也没有基线备份目录。
 
-## 5. 安装与还原
+`src/catalog.ts` 导出 `CATALOG`，它是内置条目的唯一清单：每个条目有 `packageName`、兜底的 `title` 和 `description`。已安装包的标题、描述和图标优先取 `BundleInfo.meta`，它读自包的 `locale/<code>.json` 的 `meta.title`、`meta.description` 和 `icon.svg`。
 
-- `$DSH_HOME/dsh-patch-pack/state.json` 只存 `installedPatches: string[]`。
-- `$DSH_HOME/dsh-patch-pack/baseline/<官方包>/<path>` 保存首次修改前抓取的原始字节。
-- `installPatch(id)` 检查 DSH 版本、`conflictsWith` 和每个 `beforeSha256`；从原始基线加全部已安装补丁的 edits 重新合成每个受影响文件并原子写入。
-- `restorePatch(id)` 从 `installedPatches` 去掉 id，从原始基线加剩余补丁重新合成；没有补丁时写回原始基线。
-- 每次切换都从原始基线重算。不要存每文件的 `afterSha256`；它只是某组开关的结果。
-- 安装目录默认取 `process.env.DSH_INSTALL_DIR`（可用 `PatchStoreOptions.installDir` 覆盖）。插件页服务端路由显式传入 `dirname(profileContext.installAnchor)`，与 `shell-env` 为 shell 计算 `DSH_INSTALL_DIR` 的规则一致。因此即使宿主进程环境变量里没有 `DSH_INSTALL_DIR`，插件页安装和还原也能正常工作。
+- 安装：`pluginManager.installBundle(packageName, { saveExact: true })` 从配置的 npm registry 下载，把精确版本写进 profile `package.json` 的 `dependencies` 并加入 `dsh.profile.bundles`。随后 Loader 加载 bundle patch 并接管官方行。profile 启用 HMR（`dsh-base` 默认自带）时 `application` 为 `'applied'`，热生效无需重启，也不用改 `app.asar`，因此支持打包桌面端。profile 没有 HMR 时 `application` 为 `'restart-required'`，面板顶部显示“重启 DSH 使变更生效”横幅。
+- 启停开关：已安装行右侧的 `Switch` 调用 `pluginManager.setBundleEnabled(packageName, enabled)`。停用时 bundle 仍在 profile 依赖里但不再选中，Cordis Loader 卸载我们的行并自动恢复官方行。再打开开关即重新接管。
+- 检查更新：`pluginManager.listVersions(packageName, {})`，筛选 `bundle === true && incompatible === undefined` 的最新版本。只有 `BundleInfo.update === 'registry'` 的包（作为 registry 精确版本依赖安装的包）才能这样升级；本地 `link:` 或 `file:` 安装的包 `update` 不是 `'registry'`，`listVersions` 会返回 `refused`（`not-updatable`），面板对此静默处理不显示错误。
+- 更新：点“更新”按钮调 `pluginManager.updateBundle(packageName, version, { registry })`。官方 `updateBundle` 自带失败回滚，并在 HMR 下热替换。
+- 卸载：点“卸载”弹出确认 `Modal`（说明将从当前 profile 移除该插件包，被替换的官方插件会恢复启用），确认后调 `pluginManager.removeBundle(packageName)`。官方自动先取消选择再运行 `pnpm remove`。
+- 权限与安全：所有管理操作由官方 `pluginManager` 做权限校验（需要 Host 所有者/管理权限）、DSH 版本兼容预检（读 `engines.dsh`）和互斥锁。非所有者或无权限时面板显示对应错误提示。
+- 与官方插件管理页的关系：因为这些子包本身就是标准 bundle，安装后也会出现在官方插件页“我的插件”里，在那边启停或卸载同样有效（共享同一份 profile 状态）。子包只需一个 `cordis.patch.yml` 行覆盖，不改 `$DSH_INSTALL_DIR` 下任何文件，不挂钩进程内模块加载器。
 
-## 6. 主包插件页
-
-主包通过 `ctx.connection.fetch.register` 注册三个精确 fetch 路由：`/api/dsh-patch-pack/state`（`methods: ['GET']`）返回补丁列表与安装状态，`/api/dsh-patch-pack/install` 和 `/api/dsh-patch-pack/restore`（`methods: ['GET', 'POST']`）修改一个补丁，使错误方法的请求进入 handler 返回带 `Allow: POST` 的 JSON 405。Connection 统一对 `/api` 执行鉴权和 Host/Origin 校验。不要把这三个路径挂成 `webServer` 的 `resource` 路由：`webServer` 只把 `GET` 和 `HEAD` 交给 `resource` handler，对 `POST` 直接返回空响应体的 405。目标官方包文件先查 `installDir/node_modules/<官方包>`；当 `installDir` 是 `.../node_modules/@deepseek-ai/dsh` 且同级存在该包时，使用同级目录（桌面扁平化布局）。位于 `app.asar` 内的路径会被拒绝并返回 `code: 'asar-read-only'`，`PatchStatus.readOnlyReason` 设为 `'asar'`。客户端面板注册在 `plugins.bundle.config`，只在 `view === 'page'` 时渲染，使用 `@deepseek-ai/dsh-client-ui-primitives` 组件与 `--dsw-*` 令牌列出每个补丁的标题、描述、目标包、安装状态以及 **安装** 或 **还原** 按钮。`src/client/panel-error.ts` 对失败原因分类，把宿主尚未重启而返回的 405 识别为旧进程并提示重启，原始诊断放在可折叠详情里。因为 Node 已缓存旧模块，页面在修改后提示用户重启 DSH。客户端文案通过插槽 `locale` 选项使用 `src/client/locales.ts` 的语言字典，插件标题和描述使用 `locale/<code>.json`。
-
-## 7. 构建与验证
+## 6. 构建与验证
 
 - 所有手写代码、配置和脚本都是 TypeScript。脚本放在 `tools/*.ts`，用 `vpx tools/<name>.ts` 运行。
-- `vp run -r build` 构建每个包的 `lib` 输出；`lib/` 不提交。`tools/client-bundle.ts` 让 `lib/client.js` 与检出路径无关，`dsh-exec-host` 的守护进程入口也会去掉相对路径模块头注释。
-- `vpx tools/verify-patches.ts` 始终检查产物 `sha256` 和倒置的 `start`/`end` 边界，并检查两两区间重叠与 `conflictsWith`。由于 `lib/` 不提交，`vp run verify` 先运行 `vp run -r build` 再运行 `verify-patches`。只有设置了 `DSH_INSTALL_DIR`、所有清单的 `dsh` 一致且安装的 DSH 版本与之匹配时，才会额外检查原始基线 `beforeSha256`、区间上界，并合成可兼容的配对；否则打印警告并跳过这些基线检查。
-- `src/tests/` 中的测试使用合成夹具覆盖安装、还原、基线不匹配、版本不匹配、重叠拒绝、安装目录解析和 HTTP 路由；`tests/` 覆盖生成列表一致性、发布元数据映射和确定性构建辅助函数。各包测试只覆盖本包源码行为与构建产物。
-- 提交前完整门禁运行 `vp run verify`。具体顺序见[贡献指南](../CONTRIBUTING.zh.md#验证)。
+- `vp run -r build` 构建每个包的 `lib` 输出；`lib/` 不提交。`tools/client-bundle.ts` 会规范化 CSS Modules 类名哈希并去掉与检出路径相关的模块注释，因此客户端 `lib/client.js` 在任何检出目录下字节一致。`dsh-exec-host` 的守护进程入口也会去掉相对路径模块头注释。
+- `vp run verify` 按顺序运行 `vp check`、`vpx tools/i18n.ts verify`、`vp run -r build` 和 `vp run -r test`。`vp run doctor` 打印仓库、DSH 环境、每个包的 `dsh.bundle.patch` 路径和 `CATALOG` 插件清单；它是只读的，不检查安装状态。
+- `src/tests/` 覆盖内置 catalog、插件列表视图模型和语言字典；`tests/` 覆盖发布元数据和确定性构建辅助函数。各包测试只覆盖本包源码行为与构建产物。
+- 真实安装路径在隔离 `DSH_HOME` 的 profile 中验证：用 `pluginManager` 安装、启停、更新和卸载 bundle，确认安装后官方行被接管、停用或卸载后官方行恢复。同一包在两个不同检出目录构建出的 sha256 必须一致。
 
-## 8. 发布模型
+## 7. 发布模型
 
-`packages/` 下所有包和 workspace 根共用一个 semver 版本号。`vp run release` 调用 bumpp：它更新根 `package.json` 和每个包清单，运行 `execute`（`vp run -r build`，用 `vpx tools/sync-patch-hashes.ts` 刷新 `daemon.js` 等随版本变化的产物 sha256，再运行 `vp run verify`），提交各版本清单、更新后的 `patch.json` 和 `src/patch-list.generated.ts`，创建并推送 `v<version>` tag。推送 `v<version>` tag 会运行 `release.yml`：它验证后用 npm Trusted Publishing（OIDC）把每个包发布到由版本后缀推导的 npm dist-tag（预发版后缀不使用 `latest`），从上一个 tag 的差异推导 release notes，并创建 GitHub Release。官方发布包含修复时，按[贡献指南](../CONTRIBUTING.zh.md#新增或修改补丁)中的删除步骤移除对应补丁包。
+`packages/` 下所有包和 workspace 根共用一个 semver 版本号。`vp run release` 调用 bumpp：它更新根 `package.json` 和每个包清单，运行 `execute` 钩子（`vp run -r build`，再运行 `vp run verify`；这一步必须存在，因为 `dsh-exec-host` 的 `lib/daemon.js` 会把 package 版本写进文件头 banner，每次版本变化其 sha256 都会改变），以 `chore(release): v<version>` 提交各版本清单，创建并推送 `v<version>` tag。推送 `v<version>` tag 会运行 `release.yml`：它验证后用 npm Trusted Publishing（OIDC）把每个包发布到由版本后缀推导的 npm dist-tag（预发版后缀不使用 `latest`），从上一个 tag 的差异中按包 `description` 变化和文件统计生成 release notes，并创建 GitHub Release。官方发布包含修复时，按[贡献指南](../CONTRIBUTING.zh.md#新增或修改替换插件包)中的删除步骤移除对应 bundle 包。

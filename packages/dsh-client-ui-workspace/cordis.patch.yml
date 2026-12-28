@@ -1,0 +1,6 @@
+- id: ui-workspace
+  disabled: true
+
+- insert:
+    - id: patch-pack-ui-workspace
+      name: '@dsh-patch-pack/dsh-client-ui-workspace'

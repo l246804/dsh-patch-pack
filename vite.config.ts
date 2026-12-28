@@ -25,7 +25,6 @@ export default defineConfig({
     singleQuote: true,
     semi: false,
     printWidth: 120,
-    ignorePatterns: ['src/patch-list.generated.ts'],
   },
   pack: [
     {
