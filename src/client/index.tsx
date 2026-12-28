@@ -304,8 +304,8 @@ export function PatchListPanel({ view, t, locale }: { view?: string; t: Translat
                     </div>
                     <div className={css.actionArea}>
                       <span className={css.stateText}>
-                        <StateDot state={readOnly ? 'warning' : patch.installed ? 'done' : 'idle'} />
-                        {readOnly ? t('readOnlyAsarTag') : patch.installed ? t('installed') : t('notInstalled')}
+                        <StateDot state={patch.installed ? 'done' : 'idle'} />
+                        {patch.installed ? t('installed') : t('notInstalled')}
                       </span>
                       <Button
                         className={css.actionControl}
