@@ -106,6 +106,62 @@ describe('patch store', () => {
     expect(() => composeEdits(Buffer.from('abcdef'), [edit(0, 3, 'X'), edit(2, 4, 'Y')], read)).toThrow('overlapping')
   })
 
+  it('resolves official packages hoisted beside @deepseek-ai/dsh without touching nested node_modules', () => {
+    const f = fixture()
+    const runtimeRoot = f.installDir
+    rmSync(runtimeRoot, { recursive: true, force: true })
+    const hoistedInstall = join(runtimeRoot, 'node_modules/@deepseek-ai/dsh')
+    const hoistedTarget = join(runtimeRoot, 'node_modules/@deepseek-ai/dsh-demo/lib/index.js')
+    mkdirSync(join(hoistedInstall), { recursive: true })
+    mkdirSync(join(hoistedTarget, '..'), { recursive: true })
+    writeFileSync(
+      join(hoistedInstall, 'package.json'),
+      JSON.stringify({ name: '@deepseek-ai/dsh', version: '0.4.0-rc.1' }),
+    )
+    writeFileSync(join(hoistedTarget, '../../package.json'), JSON.stringify({ name: '@deepseek-ai/dsh-demo' }))
+    writeFileSync(hoistedTarget, 'abcdef')
+
+    const options = { ...f, installDir: hoistedInstall, patches: [f.patch] }
+    installPatch('demo', options)
+    expect(readFileSync(hoistedTarget, 'utf8')).toBe('XYZdef')
+    expect(existsSync(join(hoistedInstall, 'node_modules'))).toBe(false)
+
+    restorePatch('demo', options)
+    expect(readFileSync(hoistedTarget, 'utf8')).toBe('abcdef')
+  })
+
+  it('refuses to write official files inside a packaged app.asar and flags them read-only in statuses', () => {
+    const root = mkdtempSync(join(tmpdir(), 'dsh-patch-asar-'))
+    try {
+      const install = join(root, 'resources/app.asar/node_modules/@deepseek-ai/dsh')
+      const target = join(install, 'node_modules/@deepseek-ai/dsh-demo/lib/index.js')
+      const stateDir = join(root, 'state')
+      mkdirSync(join(target, '..'), { recursive: true })
+      writeFileSync(join(install, 'package.json'), JSON.stringify({ name: '@deepseek-ai/dsh', version: '0.4.0-rc.1' }))
+      writeFileSync(target, 'abcdef')
+      const base = fixture()
+      const options = { ...base, installDir: install, stateDir, patches: [base.patch] }
+
+      expect(() => installPatch('demo', options)).toThrow(/app\.asar/)
+      expect(readFileSync(target, 'utf8')).toBe('abcdef')
+      expect(existsSync(join(stateDir, 'state.json'))).toBe(false)
+      expect(existsSync(join(stateDir, 'baseline'))).toBe(false)
+      expect(patchStatuses(options)).toEqual([
+        {
+          id: 'demo',
+          title: 'Demo patch',
+          description: 'Changes the demo file.',
+          dsh: '0.4.0-rc.1',
+          targets: ['@deepseek-ai/dsh-demo'],
+          installed: false,
+          readOnlyReason: 'asar',
+        },
+      ])
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
+  })
+
   it('reports the patch list and installed state together', () => {
     const f = fixture()
     installPatch('demo', { ...f, patches: [f.patch] })

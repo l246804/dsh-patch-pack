@@ -30,6 +30,24 @@ describe('deterministic client bundle output', () => {
     }
   })
 
+  it('keeps class names that share a prefix (such as sectionHead and sectionHeadLeft) distinct in CSS and JS maps', () => {
+    const css =
+      '.sectionHead_hash1 { display: flex; } .sectionHeadLeft_hash2 { display: flex; } .targets_hash3 { display: flex; }'
+    const chunk = [
+      'var EditProjectDialog_module_default = {',
+      '"sectionHead": "sectionHead_hash1",',
+      '"sectionHeadLeft": "sectionHeadLeft_hash2",',
+      '"targets": "targets_hash3"',
+      '};',
+    ].join('\n')
+    const result = stabilizeClientClasses(css, [chunk])
+    const mapBody = /= (\{[^;]*\})/.exec(result.chunks[0] ?? '')?.[1] ?? '{}'
+    const mapped = JSON.parse(mapBody) as Record<string, string>
+    for (const local of ['sectionHead', 'sectionHeadLeft', 'targets'] as const) {
+      expect(result.css).toContain(`.${mapped[local]} { display: flex; }`)
+    }
+  })
+
   it('matches the CSS escape produced by real Lightning CSS for leading-digit hashes', () => {
     const chunk = 'var EditProjectDialog_module_default = {\n\t"dialog": "2FE8W_dialog"\n};'
     // Real escaped selector captured from a non-deterministic build: .\32 FE8W_dialog

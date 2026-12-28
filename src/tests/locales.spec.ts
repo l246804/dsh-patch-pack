@@ -15,7 +15,7 @@ describe('client locale dictionaries', () => {
 
   it('fills the localized title placeholder in status messages', () => {
     expect(dictionaries.en.installedStatus.replace('{title}', 'Demo')).toBe('Installed "Demo". Restart DSH to apply.')
-    expect(dictionaries.zh.restoredStatus.replace('{title}', '演示')).toBe('已还原「演示」，官方文件回到原始基线。')
+    expect(dictionaries.zh.restoredStatus.replace('{title}', '演示')).toBe('已还原「演示」，重启 DSH 后加载原始文件。')
   })
 
   it('keeps the plugin page metadata localized in every locale file', () => {

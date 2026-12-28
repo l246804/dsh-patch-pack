@@ -81,7 +81,7 @@ export interface PatchManifest {
 
 ## 6. 主包插件页
 
-主包暴露三个路由：`GET /api/dsh-patch-pack/state` 返回补丁列表与安装状态，`POST /api/dsh-patch-pack/install?id=<id>` 和 `POST /api/dsh-patch-pack/restore?id=<id>` 修改一个补丁。三个路由都挂在 `/api/dsh-patch-pack` 前缀下并要求 `auth: 'required'`，对安装或还原路由的非 POST 请求返回 405。客户端面板注册在 `plugins.bundle.config`，只在 `view === 'page'` 时渲染，列出每个补丁的标题、描述、安装状态，以及 **安装** 或 **还原** 按钮。因为 Node 已缓存旧模块，页面在修改后提示用户重启 DSH。客户端文案使用 `src/client/locales.ts` 的语言字典，插件标题和描述使用 `locale/<code>.json`。
+主包通过 `ctx.connection.fetch.register` 注册三个精确 fetch 路由：`/api/dsh-patch-pack/state`（`methods: ['GET']`）返回补丁列表与安装状态，`/api/dsh-patch-pack/install` 和 `/api/dsh-patch-pack/restore`（`methods: ['GET', 'POST']`）修改一个补丁，使错误方法的请求进入 handler 返回带 `Allow: POST` 的 JSON 405。Connection 统一对 `/api` 执行鉴权和 Host/Origin 校验。不要把这三个路径挂成 `webServer` 的 `resource` 路由：`webServer` 只把 `GET` 和 `HEAD` 交给 `resource` handler，对 `POST` 直接返回空响应体的 405。目标官方包文件先查 `installDir/node_modules/<官方包>`；当 `installDir` 是 `.../node_modules/@deepseek-ai/dsh` 且同级存在该包时，使用同级目录（桌面扁平化布局）。位于 `app.asar` 内的路径会被拒绝并返回 `code: 'asar-read-only'`，`PatchStatus.readOnlyReason` 设为 `'asar'`。客户端面板注册在 `plugins.bundle.config`，只在 `view === 'page'` 时渲染，使用 `@deepseek-ai/dsh-client-ui-primitives` 组件与 `--dsw-*` 令牌列出每个补丁的标题、描述、目标包、安装状态以及 **安装** 或 **还原** 按钮。`src/client/panel-error.ts` 对失败原因分类，把宿主尚未重启而返回的 405 识别为旧进程并提示重启，原始诊断放在可折叠详情里。因为 Node 已缓存旧模块，页面在修改后提示用户重启 DSH。客户端文案通过插槽 `locale` 选项使用 `src/client/locales.ts` 的语言字典，插件标题和描述使用 `locale/<code>.json`。
 
 ## 7. 构建与验证
 

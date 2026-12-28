@@ -54,7 +54,7 @@ DeepSeek Harness 随包发布内置插件的源码，所以社区可以修复那
 
 在本地检出来开发时，先运行 `vp install && vp run -r build`，然后用 `dsh plugin --profile web add link:$(pwd)` 安装；也可以在检出目录的 shell 中运行 `vpx tools/patch.ts install <patch-id>` 安装、运行 `vpx tools/patch.ts restore <patch-id>` 还原（未设置 `DSH_INSTALL_DIR` 时加 `--install-dir <dir>`）。
 
-在插件页安装补丁会写入当前 profile 解析官方包所在的 `$DSH_INSTALL_DIR/node_modules/@deepseek-ai/`。安装状态和原始文件字节保存在 `$DSH_HOME/dsh-patch-pack`。打包后的桌面应用资源目录可能是只读的；如果原地写入失败，请检查该目录的写权限，或用命令行工具对可写的安装目录执行补丁操作。
+在插件页安装补丁会写入当前 profile 解析官方包所在的 `$DSH_INSTALL_DIR/node_modules/@deepseek-ai/`；当安装目录使用扁平化依赖布局（如桌面运行时的 `node_modules`）时，会写入与 `@deepseek-ai/dsh` 同级的对应官方包目录。安装状态和原始文件字节保存在 `$DSH_HOME/dsh-patch-pack`。打包后的桌面应用把官方包放在只读的 `app.asar` 归档内，面板在这种环境下会禁用安装按钮并说明原因；请改用解包运行目录或在可写的源码检出目录中应用补丁。插件页的 HTTP 路由通过 `ctx.connection.fetch.register`（`Connection` API 注册表）挂载，而不是只接受 `GET` 和 `HEAD` 的 `webServer` resource 路由。
 
 ## 兼容性
 

@@ -71,20 +71,30 @@ export function stabilizeClientClasses(css: string, chunks: string[]): { css: st
     ),
   )
   if (renames.size === 0) return { css, chunks: nextChunks }
-  let nextCss = css
-  const renamedChunks = nextChunks.map((code) => {
-    let next = code
-    for (const [from, to] of renames) next = next.split(from).join(to)
-    return next
-  })
+  const escapeRegExp = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const codeNames = [...renames.keys()].sort((a, b) => b.length - a.length)
+  const codePattern = new RegExp(codeNames.map(escapeRegExp).join('|'), 'g')
+  const renamedChunks = nextChunks.map((code) => code.replace(codePattern, (name) => renames.get(name) ?? name))
+
+  const cssNames = [
+    ...new Set(
+      codeNames.flatMap((name) => {
+        const escaped = escapeCssIdentifier(name)
+        return escaped === name ? [name] : [escaped, name]
+      }),
+    ),
+  ].sort((a, b) => b.length - a.length)
+  const cssLookup = new Map<string, string>()
   for (const [from, to] of renames) {
-    nextCss = nextCss.split(from).join(to)
-    const escapedFrom = escapeCssIdentifier(from)
-    const escapedTo = escapeCssIdentifier(to)
-    if (escapedFrom !== from) nextCss = nextCss.split(escapedFrom).join(escapedTo)
+    cssLookup.set(from, to)
+    cssLookup.set(escapeCssIdentifier(from), escapeCssIdentifier(to))
   }
-  for (const from of renames.keys()) {
-    if (nextCss.includes(from)) throw new Error(`client-bundle: unreplaced CSS module class ${from}`)
+  const nextCss = css.replace(
+    new RegExp(`\\.(${cssNames.map(escapeRegExp).join('|')})(?![\\w-]|\\\\[0-9a-fA-F]{1,6}[ \\t]?|\\\\[^\\s])`, 'g'),
+    (_full, name: string) => `.${cssLookup.get(name) ?? name}`,
+  )
+  for (const from of cssNames) {
+    if (nextCss.includes(`.${from}`)) throw new Error(`client-bundle: unreplaced CSS module class ${from}`)
   }
   return { css: nextCss, chunks: renamedChunks }
 }

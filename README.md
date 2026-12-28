@@ -54,7 +54,7 @@ The patch list is generated from the patch packages when the main package builds
 
 When developing from a local checkout, run `vp install && vp run -r build`, then install it with `dsh plugin --profile web add link:$(pwd)` or install and restore a patch from the checkout with `vpx tools/patch.ts install <patch-id>` and `vpx tools/patch.ts restore <patch-id>` (pass `--install-dir <dir>` when `DSH_INSTALL_DIR` is not set).
 
-Installing a patch from the Plugins page writes to `$DSH_INSTALL_DIR/node_modules/@deepseek-ai/`, where the running profile resolves its official packages. The install state and the original file bytes are kept in `$DSH_HOME/dsh-patch-pack`. A packaged desktop app's resources may be read-only; if patching there fails, check write permission on that directory or apply the checkout with the command-line tool against a writable installation.
+Installing a patch from the Plugins page writes to `$DSH_INSTALL_DIR/node_modules/@deepseek-ai/`, or to the matching package directory beside `@deepseek-ai/dsh` when the installation hoists its `node_modules` packages (such as the Desktop runtime). The install state and the original file bytes are kept in `$DSH_HOME/dsh-patch-pack`. Packaged Desktop builds store official packages inside the read-only `app.asar` archive; the panel disables install buttons in that environment and explains why. Use an unpacked runtime or apply changes from a writable checkout instead. The HTTP routes use `ctx.connection.fetch.register` (the `Connection` API registry) rather than `webServer` resource routes, which only accept `GET` and `HEAD`.
 
 ## Compatibility
 

@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { homedir } from 'node:os'
-import { dirname, join, resolve, sep } from 'node:path'
+import { basename, dirname, join, resolve, sep } from 'node:path'
 import { PATCH_LIST } from './patch-list.generated.ts'
 import type { LocalizedText, PatchEdit, PatchListEntry, PatchState } from './patch-types.ts'
 
@@ -14,6 +14,16 @@ export interface PatchStatus {
   dsh: string
   targets: readonly string[]
   installed: boolean
+  readOnlyReason?: 'asar'
+}
+
+export class PatchStoreError extends Error {
+  readonly code: string
+  constructor(code: string, message: string) {
+    super(message)
+    this.name = 'PatchStoreError'
+    this.code = code
+  }
 }
 
 /** Dependency-injection points for tests. */
@@ -80,6 +90,30 @@ function resolveInstallDir(options: PatchStoreOptions): string {
   return dir
 }
 
+function isAsarPath(path: string): boolean {
+  return path.split(sep).includes('app.asar')
+}
+
+function resolveOfficialPackageDir(installDir: string, packageName: string): string {
+  const nested = join(installDir, 'node_modules', packageName)
+  if (existsSync(join(nested, 'package.json'))) return nested
+  const scopeDir = dirname(installDir)
+  if (basename(scopeDir) === '@deepseek-ai' && packageName.startsWith('@deepseek-ai/')) {
+    const hoisted = join(scopeDir, basename(packageName))
+    if (existsSync(join(hoisted, 'package.json'))) return hoisted
+  }
+  return nested
+}
+
+function assertWritableInstall(installDir: string): void {
+  if (isAsarPath(installDir)) {
+    throw new PatchStoreError(
+      'asar-read-only',
+      `DSH installation ${installDir} is inside app.asar, which cannot be patched in place`,
+    )
+  }
+}
+
 function readArtifactFromPackage(patch: PatchListEntry, edit: PatchEdit): Buffer {
   const packageDir = dirname(require.resolve(`${patch.packageName}/package.json`))
   return readFileSync(assertInside(packageDir, edit.artifact))
@@ -125,7 +159,7 @@ function baselineFile(stateDir: string, edit: PatchEdit): string {
 }
 
 function targetFile(installDir: string, edit: PatchEdit): string {
-  return assertInside(join(installDir, 'node_modules', edit.package), edit.path)
+  return assertInside(resolveOfficialPackageDir(installDir, edit.package), edit.path)
 }
 
 function ensureBaseline(stateDir: string, installDir: string, edit: PatchEdit): Buffer {
@@ -188,6 +222,7 @@ function applyState(previous: readonly string[], next: readonly string[], option
   const involved = [...new Set([...previous, ...next])]
     .map((id) => byId.get(id))
     .filter((patch): patch is PatchListEntry => patch !== undefined)
+  assertWritableInstall(installDir)
   const keys = new Set(involved.flatMap((patch) => patch.edits.map(fileKey)))
 
   const writes: { path: string; bytes: Buffer | null }[] = []
@@ -259,6 +294,7 @@ export function restorePatch(id: string, options: PatchStoreOptions = {}): Patch
 /** Build the patch list the plugin page settings renders. */
 export function patchStatuses(options: PatchStoreOptions = {}): PatchStatus[] {
   const state = readPatchState(options.stateDir ?? defaultStateDir())
+  const installDir = options.installDir ?? (process.env.DSH_INSTALL_DIR || undefined)
   return (options.patches ?? PATCH_LIST).map((patch) => ({
     id: patch.id,
     title: patch.title,
@@ -266,6 +302,7 @@ export function patchStatuses(options: PatchStoreOptions = {}): PatchStatus[] {
     dsh: patch.dsh,
     targets: patch.targets,
     installed: state.installedPatches.includes(patch.id),
+    ...(installDir !== undefined && isAsarPath(installDir) ? { readOnlyReason: 'asar' as const } : {}),
   }))
 }
 
