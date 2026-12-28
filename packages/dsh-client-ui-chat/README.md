@@ -53,8 +53,8 @@ vp check
 vpx tools/i18n.ts verify
 vpx tools/patch-list.ts --check
 vpx tools/verify-patches.ts
-vp run -r test
 vp run -r build
+vp run -r test
 ```
 
 Verification covers install and restore, and no write on an original hash mismatch.

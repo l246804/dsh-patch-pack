@@ -18,6 +18,7 @@
 │   ├── patch-list.ts         # generate the patch list metadata
 │   ├── patch.ts              # install and restore from the command line
 │   ├── verify-patches.ts     # baseline, range and conflict checks
+│   ├── client-bundle.ts      # shared DSH client bundle build adapter
 │   ├── release.ts            # release checks and packing
 │   ├── release-meta.ts       # release metadata from the version tag
 │   ├── release-notes.ts      # release notes from the tag diff
@@ -79,8 +80,8 @@
 - `vpx tools/i18n.ts verify`
 - `vpx tools/patch-list.ts --check`
 - `vpx tools/verify-patches.ts`
-- `vp run -r test`
 - `vp run -r build`
+- `vp run -r test`
 
 补丁存储测试覆盖安装、还原、基线不匹配和版本不匹配。补丁列表测试证明生成的元信息与补丁清单一致。
 

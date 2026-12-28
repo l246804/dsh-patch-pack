@@ -13,7 +13,7 @@ A community patch pack for DeepSeek Harness built-in plugins. The main package i
 
 [![Built with Vite+](https://img.shields.io/badge/Built%20with%20Vite%2B-646CFF?style=flat-square)](https://viteplus.dev)
 [![TypeScript](https://img.shields.io/badge/Code-TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org)
-[![DSH](https://img.shields.io/badge/DSH-0.4.0--alpha.1-1F6FEB?style=flat-square)](https://github.com/deepseek-ai/deepseek-harness)
+[![DSH](https://img.shields.io/badge/DSH-0.4.0--rc.1-1F6FEB?style=flat-square)](https://github.com/deepseek-ai/deepseek-harness)
 [![License](https://img.shields.io/badge/License-MIT-2EA043?style=flat-square)](./LICENSE)
 
 </div>

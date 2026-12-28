@@ -10,7 +10,7 @@
     "fmt": "vp fmt",
     "test": "vp run -r test",
     "build": "vpx tools/patch-list.ts && vp run -r build",
-    "verify": "vp check && vpx tools/i18n.ts verify && vpx tools/patch-list.ts --check && vpx tools/verify-patches.ts && vp run -r test && vp run -r build",
+    "verify": "vp check && vpx tools/i18n.ts verify && vpx tools/patch-list.ts --check && vpx tools/verify-patches.ts && vp run -r build && vp run -r test",
     "doctor": "vpx tools/doctor.ts",
     "i18n:verify": "vpx tools/i18n.ts verify",
     "i18n:sync": "vpx tools/i18n.ts sync",

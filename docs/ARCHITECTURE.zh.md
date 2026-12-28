@@ -87,7 +87,7 @@ export interface PatchManifest {
 - `vp run -r build` 构建每个包的 `lib` 输出；`lib/` 不提交。
 - `vpx tools/verify-patches.ts` 检查原始基线哈希、区间边界、产物哈希与两两冲突，并实际合成可兼容的配对。只有安装的 DSH 版本与清单 dsh 一致时才检查原始基线；否则打印警告并跳过该检查。
 - 测试覆盖安装、还原、基线不匹配、版本不匹配、重叠拒绝与生成列表的新鲜度。
-- `vp check`、`vpx tools/i18n.ts verify`、`vpx tools/patch-list.ts --check`、`vpx tools/verify-patches.ts`、`vp run -r test` 和 `vp run -r build` 全部通过。
+- `vp check`、`vpx tools/i18n.ts verify`、`vpx tools/patch-list.ts --check`、`vpx tools/verify-patches.ts`、`vp run -r build` 和 `vp run -r test` 全部通过。
 
 ## 8. 发布模型
 

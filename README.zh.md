@@ -13,7 +13,7 @@
 
 [![Built with Vite+](https://img.shields.io/badge/Built%20with%20Vite%2B-646CFF?style=flat-square)](https://viteplus.dev)
 [![TypeScript](https://img.shields.io/badge/Code-TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org)
-[![DSH](https://img.shields.io/badge/DSH-0.4.0--alpha.1-1F6FEB?style=flat-square)](https://github.com/deepseek-ai/deepseek-harness)
+[![DSH](https://img.shields.io/badge/DSH-0.4.0--rc.1-1F6FEB?style=flat-square)](https://github.com/deepseek-ai/deepseek-harness)
 [![License](https://img.shields.io/badge/License-MIT-2EA043?style=flat-square)](./LICENSE)
 
 </div>
@@ -39,7 +39,7 @@ DeepSeek Harness 随包发布内置插件的源码，所以社区可以修复那
 
 | 补丁                     | 官方包                                     | 改动                                                                         |
 | ------------------------ | ------------------------------------------ | ---------------------------------------------------------------------------- |
-| 文件链接引用选择         | `@deepseek-ai/dsh-client-ui-chat`          | 让从 Markdown 文件链接开始选区时也能引用整行文字。                           |
+| 文件链接引用选择         | `@deepseek-ai/dsh-client-ui-chat`          | 让从 Markdown 文件链接开始的选区也能引用整行文字。                           |
 | 文件页搜索栏、标签与滚动 | `@deepseek-ai/dsh-client-ui-sidebar-files` | 文件页默认显示搜索栏，打开文件时替换页面标签，并让当前文件行在文件树中居中。 |
 | 工作区菜单移至顶部       | `@deepseek-ai/dsh-client-ui-workspace`     | 为工作区菜单增加移至顶部操作。                                               |
 | 执行主机 SSH 兼容性      | `@deepseek-ai/dsh-exec-host`               | 用可移植二进制编解码替换执行主机上的 V8 线协议序列化。                       |

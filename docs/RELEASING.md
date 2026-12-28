@@ -15,7 +15,7 @@ Use an explicit version such as `0.1.0-rc.1` or `0.1.0-beta.1` for a prerelease.
 
 ## Before release
 
-1. Run `vp run verify`: it runs `vp check`, `vpx tools/i18n.ts verify`, `vpx tools/patch-list.ts --check`, `vpx tools/verify-patches.ts`, `vp run -r test` and `vp run -r build`.
+1. Run `vp run verify`: it runs `vp check`, `vpx tools/i18n.ts verify`, `vpx tools/patch-list.ts --check`, `vpx tools/verify-patches.ts`, `vp run -r build` and `vp run -r test`.
 2. Run `vpx tools/release.ts check`: it checks the package scope, the shared version, `license`, `repository`, `publishConfig.access`, `files`, and the main package's `dsh.bundle.patch`.
 3. Run `vpx tools/release.ts plan`: it prints the `name@version` list to publish.
 
@@ -25,7 +25,7 @@ Use an explicit version such as `0.1.0-rc.1` or `0.1.0-beta.1` for a prerelease.
 
 ## Publish
 
-Pushing a `v<version>` tag runs `.github/workflows/release.yml`. It resolves the release metadata, runs `vp run verify`, publishes all packages with `pnpm -r publish --access public --no-git-checks --provenance --tag <npm_tag>`, derives release notes from the diff between the previous tag and this tag with `vpx tools/release-notes.ts`, and creates a GitHub Release. The npm publish needs a repository secret named `NPM_TOKEN`. Use `vpx tools/release.ts pack` for a manual pack; do not edit or commit `dist/`.
+Pushing a `v<version>` tag runs `.github/workflows/release.yml`. It resolves the release metadata, runs `vpx tools/release.ts check`, runs `vp run verify`, publishes all packages with `pnpm -r publish --access public --no-git-checks --provenance --tag <npm_tag>`, derives release notes from the diff between the previous tag and this tag with `vpx tools/release-notes.ts`, and creates a GitHub Release. The npm publish needs a repository secret named `NPM_TOKEN`. Use `vpx tools/release.ts pack` for a manual pack; do not edit or commit `dist/`.
 
 ## Remove a patch
 

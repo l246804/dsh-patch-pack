@@ -49,4 +49,4 @@ vp run release:pack
 
 ## 提交前
 
-运行 `vp check`、`vpx tools/i18n.ts verify`、`vpx tools/patch-list.ts --check`、`vpx tools/verify-patches.ts`、`vp run -r test`、`vp run -r build`。新增或修改补丁时，在临时目录拷贝的官方包上验证安装与还原回到基线，并确认哈希不匹配时不会写入。
+运行 `vp check`、`vpx tools/i18n.ts verify`、`vpx tools/patch-list.ts --check`、`vpx tools/verify-patches.ts`、`vp run -r build`、`vp run -r test`。新增或修改补丁时，在临时目录拷贝的官方包上验证安装与还原回到基线，并确认哈希不匹配时不会写入。

@@ -53,8 +53,8 @@ vp check
 vpx tools/i18n.ts verify
 vpx tools/patch-list.ts --check
 vpx tools/verify-patches.ts
-vp run -r test
 vp run -r build
+vp run -r test
 ```
 
 验证覆盖安装与还原，以及原文件哈希不匹配时不写入。

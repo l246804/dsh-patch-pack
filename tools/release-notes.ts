@@ -43,15 +43,6 @@ function text(value: string | Record<string, string>): string {
   return typeof value === 'string' ? value : (value.en ?? Object.values(value)[0] ?? '')
 }
 
-function readPatchManifest(path: string): PatchManifest | undefined {
-  try {
-    const raw: unknown = JSON.parse(readFileSync(join(root, path), 'utf8'))
-    return raw as PatchManifest
-  } catch {
-    return undefined
-  }
-}
-
 function patchesFromTag(tag: string, path: string): PatchManifest | undefined {
   try {
     return JSON.parse(git(['show', `${tag}:${path}`])) as PatchManifest
@@ -108,7 +99,7 @@ function buildNotes(from: string | undefined, to: string): string {
   for (const name of [...stats.keys()].sort()) {
     const path = `packages/${name}/patch.json`
     const before = patchesFromTag(from, path)?.features ?? []
-    const after = readPatchManifest(path)?.features ?? []
+    const after = patchesFromTag(to, path)?.features ?? []
     const beforeById = new Map(before.map((feature) => [feature.id, feature]))
     const afterById = new Map(after.map((feature) => [feature.id, feature]))
     for (const [id, feature] of afterById) {

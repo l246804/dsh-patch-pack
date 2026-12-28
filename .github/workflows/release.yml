@@ -27,6 +27,7 @@ jobs:
       - name: Resolve release metadata
         id: meta
         run: pnpm exec vpx tools/release-meta.ts --github-output --check-tag
+      - run: pnpm exec vpx tools/release.ts check
       - run: pnpm run verify
       - name: Publish npm packages
         env:

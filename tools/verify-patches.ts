@@ -26,8 +26,10 @@ const installedVersion =
   install !== undefined
     ? (JSON.parse(readFileSync(join(install, 'package.json'), 'utf8')) as { version?: string }).version
     : undefined
-const baselineCheck = install !== undefined && installedVersion === entries[0]?.dsh
-if (install !== undefined && !baselineCheck)
+const baselineCheck =
+  install !== undefined && new Set(entries.map((entry) => entry.dsh)).size === 1 && installedVersion === entries[0]?.dsh
+if (install === undefined) console.warn('verify-patches: DSH_INSTALL_DIR is not set; skipping baseline checks')
+else if (!baselineCheck)
   console.warn(
     `verify-patches: DSH ${installedVersion ?? 'unknown'} does not match ${entries[0]?.dsh ?? 'no manifest'}; skipping baseline checks`,
   )
@@ -48,6 +50,7 @@ for (const entry of entries) {
     report(`${entry.id}: patch package directory missing for ${entry.packageName}`)
     continue
   }
+  if (entry.dsh !== entries[0]?.dsh) report(`${entry.id}: dsh ${entry.dsh} differs from ${entries[0]?.dsh}`)
   for (const edit of entry.edits) {
     const artifact = join(packageDir, edit.artifact)
     if (!existsSync(artifact) || sha256(readFileSync(artifact)) !== edit.sha256)

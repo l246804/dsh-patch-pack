@@ -55,8 +55,8 @@ vp check
 vpx tools/i18n.ts verify
 vpx tools/patch-list.ts --check
 vpx tools/verify-patches.ts
-vp run -r test
 vp run -r build
+vp run -r test
 ```
 
 验证覆盖安装与还原，以及原文件哈希不匹配时不写入。
@@ -65,7 +65,7 @@ vp run -r build
 
 - 操作把工作区移到可见同级顺序的顶部；在工作区树分组中不会把它移出目录层级。
 - 菜单操作需要 `workspace/insertBefore` 权限，宿主只授予所有者。
-- 补丁包替换整个官方 `ui-workspace` 行，因此上游发布新版本后需要重新同步。
+- 补丁绑定精确的 DSH 版本，因此上游发布新版本后需要重新同步。
 
 ## 上游来源与许可
 

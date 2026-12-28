@@ -87,7 +87,7 @@ The main package exposes three routes: `GET /api/dsh-patch-pack/state` returns t
 - `vp run -r build` builds each package's `lib` output; `lib/` is not committed.
 - `vpx tools/verify-patches.ts` checks baseline hashes, in-bounds ranges, artifact hashes and pairwise conflicts, and composes compatible pairs. It checks the baseline only when the installed DSH version matches the manifest dsh; otherwise it prints a warning and skips that check.
 - Tests cover install, restore, baseline mismatch, version mismatch, overlap rejection and generated list freshness.
-- `vp check`, `vpx tools/i18n.ts verify`, `vpx tools/patch-list.ts --check`, `vpx tools/verify-patches.ts`, `vp run -r test` and `vp run -r build` all pass.
+- `vp check`, `vpx tools/i18n.ts verify`, `vpx tools/patch-list.ts --check`, `vpx tools/verify-patches.ts`, `vp run -r build` and `vp run -r test` all pass.
 
 ## 8. Release model
 
