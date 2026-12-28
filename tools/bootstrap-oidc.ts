@@ -15,9 +15,10 @@
  * Run with:
  *   vp run release:bootstrap
  */
-import { spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
+import { spawnSync as nodeSpawnSync } from 'node:child_process'
+import { createRequire } from 'node:module'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -88,8 +89,9 @@ export async function runNpm(args: string[], options: NpmRunnerOptions = {}): Pr
   const runOnce = (extra: string[]): CommandResult => {
     // Keep flags after positionals and use `--key=value`: npm's nopt parser rejects
     // positionals that follow space-separated flags in strict commands like `trust`.
-    const flags = [`--registry=${REGISTRY}`, `--cache=${cacheDir}`, ...extra]
-    const result = spawnSync('npm', [...args, ...flags], {
+    // Pass `--json` so EOTP prints unredacted authUrl/doneUrl in JSON (text output masks them as `***`).
+    const flags = [`--registry=${REGISTRY}`, `--cache=${cacheDir}`, '--json', ...extra]
+    const result = nodeSpawnSync('npm', [...args, ...flags], {
       encoding: 'utf8',
       ...(options.cwd ? { cwd: options.cwd } : {}),
       env: { ...process.env, npm_config_yes: 'true' },
@@ -97,27 +99,59 @@ export async function runNpm(args: string[], options: NpmRunnerOptions = {}): Pr
     return { status: result.status ?? 1, stdout: result.stdout ?? '', stderr: result.stderr ?? '' }
   }
 
+  const pollDoneUrl = async (doneUrl: string): Promise<string> => {
+    const npmBin = process.env.npm_execpath ?? ''
+    const npmDir = npmBin.includes('node_modules/npm/')
+      ? npmBin.slice(0, npmBin.indexOf('node_modules/npm/') + 'node_modules/npm/'.length)
+      : '/usr/lib/node_modules/npm/'
+    const npmFetch = createRequire(join(npmDir, 'package.json'))('npm-registry-fetch') as (
+      url: string,
+      opts: Record<string, unknown>,
+    ) => Promise<{ status: number; json: () => Promise<unknown> }>
+    for (let attempt = 0; attempt < 60; attempt += 1) {
+      await sleep(2000)
+      try {
+        const res = await npmFetch(doneUrl, { registry: REGISTRY })
+        if (res.status === 200) {
+          const body = (await res.json()) as { token?: string }
+          if (typeof body.token === 'string') return body.token
+        }
+      } catch (error) {
+        const statusCode = (error as { statusCode?: number }).statusCode
+        if (statusCode === 202) continue
+        throw error
+      }
+    }
+    throw new Error('2FA confirmation timed out')
+  }
+
   try {
     let result = runOnce([])
     if (result.status === 0 || !result.stderr.includes('EOTP')) return result
-    const authMatch = /https:\/\/\S*npmjs\.com\/auth\/cli\/\S+/.exec(result.stderr)
-    const doneMatch = /https:\/\/\S+\/-\/v1\/done\?[^\s"']+/.exec(result.stderr)
-    if (authMatch === null || doneMatch === null) return result
+    let authUrl: string | undefined
+    let doneUrl: string | undefined
+    for (const candidate of [result.stdout, result.stderr]) {
+      const start = candidate.indexOf('{')
+      if (start === -1) continue
+      try {
+        const parsed = JSON.parse(candidate.slice(start)) as { error?: { authUrl?: string; doneUrl?: string } }
+        if (parsed.error?.authUrl && parsed.error.doneUrl) {
+          authUrl = parsed.error.authUrl
+          doneUrl = parsed.error.doneUrl
+          break
+        }
+      } catch {
+        // Not a JSON object in this stream.
+      }
+    }
+    if (authUrl === undefined || doneUrl === undefined) return result
 
     log('')
-    log(`[2FA required] Open this link in your browser and confirm:\n  ${authMatch[0]}\nWaiting for confirmation...`)
-    const doneUrl = doneMatch[0]
-    for (let attempt = 0; attempt < 60; attempt += 1) {
-      await sleep(2000)
-      const response = await fetchImpl(doneUrl, { headers: { accept: 'application/json' } })
-      if (response.status === 202) continue
-      if (response.status !== 200) throw new Error(`2FA poll failed with HTTP ${response.status}`)
-      const body = (await response.json()) as { token?: string }
-      if (typeof body.token !== 'string') throw new Error('2FA response did not include a token')
-      log('2FA confirmed, retrying command...')
-      result = runOnce([`--otp=${body.token}`])
-      return result
-    }
+    log(`[2FA required] Open this link in your browser and confirm:\n  ${authUrl}\nWaiting for confirmation...`)
+    const token = await pollDoneUrl(doneUrl)
+    log('2FA confirmed, retrying command...')
+    result = runOnce([`--otp=${token}`])
+    return result
     throw new Error('2FA confirmation timed out')
   } finally {
     rmSync(cacheDir, { recursive: true, force: true })
