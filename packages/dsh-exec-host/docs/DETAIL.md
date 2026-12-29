@@ -1,24 +1,26 @@
-<!-- i18n:no-switcher -->
+# Execution host SSH compatibility
 
-Community replacement for the official `@deepseek-ai/dsh-exec-host` and `@deepseek-ai/dsh-exec-host-ssh-config` bundles. It replaces remote execution host communication and SSH alias discovery, and is not an official DeepSeek Harness release.
+<!-- i18n:switcher -->
+
+English | [简体中文](DETAIL.zh.md)
+<!-- /i18n:switcher -->
+
+Replaces the official `@deepseek-ai/dsh-exec-host` and `@deepseek-ai/dsh-exec-host-ssh-config` bundles. Fixes remote execution host connections from desktop builds by replacing V8-dependent message encoding with a portable binary format.
 
 ## The problem
 
-On desktop builds such as Electron, the embedded runtime can run a different V8 version from the Node.js daemon on a remote SSH host. The official execution host serializes messages with `node:v8`, whose binary format changes with V8 versions. When the two V8 versions disagree, remote calls fail with `Unable to deserialize cloned data due to invalid or unsupported version` even when both sides report the same Node.js version.
+Desktop builds such as Electron bundle a different V8 engine version from the Node.js runtime running on remote SSH servers. The official execution host serializes messages with `node:v8`, whose wire format depends on the V8 version.
 
-## What changes
+When desktop Electron writes V8 serialization version `0xff10` but a remote Node.js `24.22.3` daemon only accepts `0xff0f`, every remote call fails with `Unable to deserialize cloned data due to invalid or unsupported version` — even though both sides report the same Node.js version, and downgrading or upgrading the remote Node.js release does not fix the mismatch.
 
-- **Portable wire format**: messages between DSH and the execution daemon use a binary encoding that does not depend on the V8 version. Text, binary data, dates, regular expressions, maps, sets, large integers, and cyclic objects are preserved across the connection.
-- **Coexistence with unpatched clients**: this bundle stores its daemon under a version-2 file name in the remote cache directory. It never overwrites or reuses the official version-1 daemon file, so patched and unpatched clients can share the same remote machine with the default settings.
-- **SSH config aliases keep working**: hosts declared in your SSH config file continue to be discovered and listed automatically, and edits to that file refresh the host list.
+## What it does
 
-## Configuration and restore
+- **Version-independent wire format**: messages between DSH and the remote execution daemon use a binary codec that does not depend on V8. Structured data, binary buffers, dates, regular expressions, maps, sets, bigints, cyclic references, and errors all survive the trip intact.
+- **Safe alongside unpatched clients**: the patched daemon installs on remote hosts under its own versioned file name. It never overwrites or reuses the official daemon file, so with default settings a patched desktop app and an unpatched CLI can connect to the same SSH machine without breaking each other.
+- **SSH config aliases work as before**: hosts and aliases in your SSH config file are still discovered automatically, and editing the file updates the host list.
 
-Official configuration fields (such as the SSH config file path, host allowlist, and handle prefix) keep their names and defaults. While this bundle is enabled, the main `dsh-patch-pack` bundle keeps its settings synchronized in both directions with the replaced official plugins and keeps the official rows inactive so the two never conflict.
+## Limitations
 
-Disabling or uninstalling this bundle restores the official execution host and SSH config plugins, which resume using the official protocol and daemon. Daemon files already uploaded to remote hosts are left on disk and are not deleted.
-
-## Scope and limitations
-
-- Only SSH execution hosts are affected. Local machine commands do not use this wire protocol.
-- This bundle only talks to daemons using its own version 2 protocol. If you explicitly configure a shared fixed `daemonPath` that already holds an official version 1 daemon, connections fail safely with a version mismatch error instead of overwriting it; set different `daemonPath` values for the two setups.
+- Applies to SSH execution hosts only. Local machine commands do not use this protocol.
+- The patched bundle only talks to daemons speaking its version 2 protocol; it never reuses an official version 1 daemon.
+- If you explicitly set a custom `daemonPath` shared with an unpatched client, each side expects its own protocol at that path. Keep the default daemon path (or give each setup a distinct `daemonPath`) so neither side tries to connect to a daemon running a different protocol.

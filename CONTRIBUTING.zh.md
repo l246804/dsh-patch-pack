@@ -79,7 +79,7 @@
    - `packages/<name>/cordis.patch.yml`：用 `- id: <官方行 id>` 加 `disabled: true` 禁用官方行，再用 `- insert:` 插入 id 以 `patch-pack-` 开头、`name` 为本包名或子路径入口的行。不要改已有行的 `name`；声明了 `dsh.client` 的包只能被一个 active 行引用。
    - `packages/<name>/vite.config.ts`：与现有子包一致，调用 `tools/client-bundle.ts` 的 `dshClientBundle({ id: '@dsh-patch-pack/<name>' })`。
    - `packages/<name>/icon.svg`。
-   - `packages/<name>/docs/DETAIL.md` 与 `docs/DETAIL.zh.md`：首行写 `<!-- i18n:no-switcher -->`，然后是一段「替代官方 `<上游包名>` 的社区插件包」说明，再加固定 4 节（`The problem`/`解决的问题`、`What changes`/`改动后的效果`、`Configuration and restore`/`配置与恢复`、`Scope and limitations`/`适用范围与限制`）。只写用户能感知的痛点、界面和操作变化、设置同步与停用恢复、用户侧限制；不写 `src/` 文件路径、安装步骤、HMR、版本号或仓库维护文件（由 `tools/detail-doc.ts` 校验）。
+   - `packages/<name>/docs/DETAIL.md` 与 `docs/DETAIL.zh.md`：面向 GitHub 读者，首行是 H1 标题，运行 `vp run i18n:sync` 自动生成中英文切换块，接一段定位说明和固定 3 节（`The problem`/`解决的问题`、`What it does`/`使用效果`、`Limitations`/`注意事项`）。只写用户能感知的痛点、界面与操作变化、真实限制；配置同步/停用恢复、安装步骤、HMR、`src/` 路径、版本号和仓库维护文件都不写（由 `tools/detail-doc.ts` 校验）。
 3. 先执行 `vp run upstream:sync` 生成上游原样 `src/`、`package.json` 和 `locale/`（只需 `cordis.patch.yml` 存在即可），然后在 `src/` 里直接做最小源码修改。运行 `vpx tools/upstream.ts capture <name>` 把差异导出为 `patches/<name>/0001-feature.patch`，再运行 `vp run upstream:sync` 同步一次 `package.json` 和 `tsconfig.json`。
 4. 把条目加入 `src/catalog.ts` 的 `CATALOG`（`packageName` 与 `title`/`description` 必须与 `patches.json` 完全一致），并同步根 `README.md` 和 `README.zh.md` 的列表。
 5. 运行 `vp install`（同步 `pnpm-lock.yaml`）、`vpx tools/i18n.ts confirm` 和 `vp run verify`。

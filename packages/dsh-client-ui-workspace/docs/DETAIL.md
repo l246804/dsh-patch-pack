@@ -1,28 +1,27 @@
-<!-- i18n:no-switcher -->
+# Workspace menu Move to top
 
-Community replacement for the official `@deepseek-ai/dsh-client-ui-workspace` bundle. It replaces the sidebar Workspace list behavior only and is not an official DeepSeek Harness release.
+<!-- i18n:switcher -->
+
+English | [简体中文](DETAIL.zh.md)
+<!-- /i18n:switcher -->
+
+Replaces the official `@deepseek-ai/dsh-client-ui-workspace` bundle with an enhanced sidebar Workspace list. Adds a one-click **Move to top** action to the Workspace context menu, so you never have to drag a Workspace across a long sidebar again.
 
 ## The problem
 
-In the official sidebar, Workspaces are ordered by dragging their rows. Moving a Workspace near the bottom of a long list to the top takes a long drag, and the Workspace menu offers no shortcut for it.
+In the official sidebar, Workspace order can only be changed by dragging rows. When a Workspace sits near the bottom of a long list, moving it to the top means a long, imprecise drag, and the Workspace context menu has no reordering shortcut.
 
-## What changes
+## What it does
 
-- **Move to top** appears in the menu of a Workspace row, between **Edit workspace…** and **Archive all sessions**, with its own icon and localized label.
-- Clicking it moves the Workspace to the front of its visible sibling order and saves the new order:
-  - In flat list grouping, it moves above all other Workspaces.
-  - In Workspace Tree grouping, it moves above its siblings under the same parent Workspace without changing its parent.
-- The entry stays hidden when the Workspace is already at the top of its group or your account does not have permission to reorder Workspaces.
-- If the move fails on the Host, a localized failure notice appears in the sidebar.
+- Adds **Move to top** to the Workspace right-click menu, right below **Edit workspace…**, with its own icon and translations in all supported languages.
+- Clicking it moves the Workspace straight to the top and saves the new order:
+  - **Flat grouping**: moves to the very top of the Workspace list.
+  - **Workspace Tree grouping**: moves to the top of its sibling group under the same parent Workspace.
+- Hides the entry when the Workspace is already first or when you do not have permission to reorder it, so the menu stays clean.
+- Shows a localized error notice in the sidebar if the Host fails to apply the reorder.
 
-## Configuration and restore
+## Limitations
 
-This bundle adds no configuration fields; official settings and defaults stay unchanged. While it is enabled, the main `dsh-patch-pack` bundle keeps the two plugins' settings synchronized in both directions and keeps the official row inactive so the two never conflict.
-
-Disabling or uninstalling this bundle turns off **Move to top** and re-enables the official Workspace list plugin. Your Workspaces, folders, and current order are kept.
-
-## Scope and limitations
-
-- Moving to top reorders within the current hierarchy only; it never moves a child Workspace out of its parent.
-- Reordering requires the same permission that dragging uses. Accounts without that permission do not see the entry.
-- Manual ordering applies only to manual view preferences; switching to last-updated sorting orders Workspaces by time as usual.
+- In Workspace Tree grouping, a Workspace moves only among its siblings and is never reparented.
+- Moving a Workspace requires the same permission that dragging uses.
+- The new position applies to manual ordering; if your view is sorted by last-updated time, time-based sorting takes precedence until you switch back to manual order.

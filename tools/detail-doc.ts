@@ -1,16 +1,16 @@
 /**
  * Layout contract for child package docs/DETAIL.md and docs/DETAIL.zh.md.
  *
- * These files render inside the official plugin detail page, below the host's own
- * title, icon, summary and version metadata. They describe user-observable behavior
- * only, never source file paths, build/runtime mechanics or repository internals.
+ * The primary audience reads these pages on GitHub, so they carry a normal H1
+ * title and a working language switcher. Content answers three user questions:
+ * what problem it fixes, what using it looks like, and what limits apply. Shared
+ * host behavior (config sync, disable/uninstall restoring official rows) belongs
+ * to the main package README, not repeated in every child document.
  */
 
-export const DETAIL_NO_SWITCHER = '<!-- i18n:no-switcher -->'
-
 export const DETAIL_HEADINGS = {
-  en: ['The problem', 'What changes', 'Configuration and restore', 'Scope and limitations'],
-  zh: ['解决的问题', '改动后的效果', '配置与恢复', '适用范围与限制'],
+  en: ['The problem', 'What it does', 'Limitations'],
+  zh: ['解决的问题', '使用效果', '注意事项'],
 } as const
 
 const FORBIDDEN_PATTERNS: Array<{ pattern: RegExp; reason: string }> = [
@@ -35,29 +35,48 @@ const FORBIDDEN_PATTERNS: Array<{ pattern: RegExp; reason: string }> = [
     pattern: /\d+\.\d+\.\d+(?:-rc\.|-beta\.)\d*/,
     reason: 'hardcoded version numbers drift on every release; `engines.dsh` owns compatibility',
   },
-  { pattern: /^#\s+/m, reason: 'the official detail page already renders the package title above the document body' },
 ]
 
 export function checkDetailDocument(content: string, lang: keyof typeof DETAIL_HEADINGS): string[] {
   const issues: string[] = []
-  const trimmed = content.trim()
-  if (!trimmed.startsWith(DETAIL_NO_SWITCHER)) {
-    issues.push(`must start with ${DETAIL_NO_SWITCHER} (relative switcher links are not clickable in the detail page)`)
+  const lines = content.split('\n')
+  const h1Indexes = lines.map((l, i) => (/^# \S/.test(l) ? i : -1)).filter((i) => i >= 0)
+  const switcherStart = lines.indexOf('<!-- i18n:switcher -->')
+  const switcherEnd = lines.indexOf('<!-- /i18n:switcher -->')
+
+  if (h1Indexes.length !== 1) {
+    issues.push(`must have exactly one H1 heading (found ${h1Indexes.length})`)
   }
-  if (content.includes('<!-- i18n:switcher -->')) {
-    issues.push('must not include an i18n:switcher block')
+
+  if (lines[0]?.startsWith('# ') !== true || h1Indexes[0] !== 0) {
+    issues.push('H1 heading must be the first line of the document')
+  }
+  if (switcherStart === -1 || switcherEnd === -1 || switcherEnd <= switcherStart) {
+    issues.push(
+      'must include a language switcher block (<!-- i18n:switcher --> ... <!-- /i18n:switcher -->) after the H1',
+    )
+  }
+  if (content.includes('<!-- i18n:no-switcher -->')) {
+    issues.push('must not include i18n:no-switcher; DETAIL documents target GitHub where relative links work')
+  }
+  if (switcherStart !== -1 && h1Indexes[0] !== undefined && switcherStart !== h1Indexes[0] + 2) {
+    issues.push('language switcher block must sit two lines below the H1 heading (standard generated position)')
   }
 
   const headings = [...content.matchAll(/^## (.+)$/gm)].map((m) => m[1])
   const expected = [...DETAIL_HEADINGS[lang]]
   if (headings.join(' | ') !== expected.join(' | ')) {
     issues.push(
-      `headings must be exactly: ${expected.map((h) => `## ${h}`).join(', ')} (found: ${headings.join(', ')})`,
+      `sections must be exactly: ${expected.map((h) => `## ${h}`).join(', ')} (found: ${headings.join(', ')})`,
     )
   }
 
-  const body = trimmed.slice(DETAIL_NO_SWITCHER.length)
+  const bodyStart = switcherEnd !== -1 ? switcherEnd : 0
+  const body = lines.slice(bodyStart).join('\n')
   const sections = body.split(/^## .+$/m).slice(1)
+  const leadText = body.split(/^## .+$/m)[0]?.trim() ?? ''
+  if (leadText.length < 20)
+    issues.push('needs a short introductory paragraph between the switcher and the first section')
   for (let i = 0; i < expected.length; i += 1) {
     if ((sections[i] ?? '').trim().length < 20) {
       issues.push(`section "## ${expected[i]}" is empty or too short to be useful`)
