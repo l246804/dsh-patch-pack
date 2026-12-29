@@ -23,7 +23,6 @@ export function matchCatalog(entry: CatalogEntry, b?: BundleInfo) {
     ...entry,
     bundle: b,
     label,
-    title: label,
     description: metaText(b?.meta?.description, entry.description),
   }
 }

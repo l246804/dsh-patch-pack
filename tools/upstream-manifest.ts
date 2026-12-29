@@ -19,7 +19,7 @@ export interface ExtraSource {
   from: string
   to: string
   renames: RenameRule[]
-  literals?: Record<string, string>
+  replacements?: Array<{ path: string; from: string; to: string }>
 }
 
 export { buildScopeSummary, summarizeFeatures, type FeatureItem }

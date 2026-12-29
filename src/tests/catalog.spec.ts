@@ -56,7 +56,7 @@ describe('built-in plugin catalog', () => {
       update: 'registry',
       meta: { title: { en: 'From meta', zh: '元数据标题' } },
     })
-    expect(view.title).toEqual({ en: 'From meta', zh: '元数据标题' })
+    expect(view.label).toEqual({ en: 'From meta', zh: '元数据标题' })
     expect(view.description).toEqual(entry.description)
     expect(view.bundle?.version).toBe('0.1.1')
     expect(view.bundle?.update).toBe('registry')

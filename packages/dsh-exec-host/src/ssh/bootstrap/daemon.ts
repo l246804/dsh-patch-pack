@@ -347,7 +347,7 @@ function decide(host: string, file: DaemonFile, bundle: DaemonBundle): 'reuse' |
   }
   const missing = bundle.capabilities.filter(name => !file.capabilities.includes(name))
   if (missing.length === 0) {
-    return file.version === bundle.version && file.digest !== bundle.digest ? 'replace' : 'reuse'
+    return !isNewer(file, bundle) && file.digest !== bundle.digest ? 'replace' : 'reuse'
   }
   if (valid(file.version) === null) {
     throw new SshExecHostError('EXEC_HOST_SSH_DAEMON_INCOMPATIBLE', `Daemon on ${host} at ${file.daemonPath} speaks protocol ${file.protocol.major}.${file.protocol.minor} of version ${file.version}, which is not a semantic version, and lacks ${missing.join(', ')}. Its release cannot be ordered against ${bundle.version}; remove the file after inspection or configure an absent daemon path.`)

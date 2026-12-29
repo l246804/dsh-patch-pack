@@ -36,6 +36,9 @@ catalogs:
     '@deepseek-ai/dsh-api-workspace-files':
       specifier: 0.4.0-rc.1
       version: 0.4.0-rc.1
+    '@deepseek-ai/dsh-app-boot':
+      specifier: 0.4.0-rc.1
+      version: 0.4.0-rc.1
     '@deepseek-ai/dsh-brand':
       specifier: 0.4.0-rc.1
       version: 0.4.0-rc.1
@@ -72,6 +75,9 @@ catalogs:
     '@deepseek-ai/dsh-client-ui-layout':
       specifier: 0.4.0-rc.1
       version: 0.4.0-rc.1
+    '@deepseek-ai/dsh-client-ui-plugin-manager':
+      specifier: 0.4.0-rc.1
+      version: 0.4.0-rc.1
     '@deepseek-ai/dsh-client-ui-primitives':
       specifier: 0.4.0-rc.1
       version: 0.4.0-rc.1
@@ -93,10 +99,16 @@ catalogs:
     '@deepseek-ai/dsh-client-ui-slots':
       specifier: 0.4.0-rc.1
       version: 0.4.0-rc.1
+    '@deepseek-ai/dsh-config-editor':
+      specifier: 0.4.0-rc.1
+      version: 0.4.0-rc.1
     '@deepseek-ai/dsh-exec-host-local':
       specifier: 0.4.0-rc.1
       version: 0.4.0-rc.1
     '@deepseek-ai/dsh-fs':
+      specifier: 0.4.0-rc.1
+      version: 0.4.0-rc.1
+    '@deepseek-ai/dsh-hmr':
       specifier: 0.4.0-rc.1
       version: 0.4.0-rc.1
     '@deepseek-ai/dsh-home-paths':
@@ -106,6 +118,9 @@ catalogs:
       specifier: 0.4.0-rc.1
       version: 0.4.0-rc.1
     '@deepseek-ai/dsh-llm':
+      specifier: 0.4.0-rc.1
+      version: 0.4.0-rc.1
+    '@deepseek-ai/dsh-plugin-manager':
       specifier: 0.4.0-rc.1
       version: 0.4.0-rc.1
     '@deepseek-ai/dsh-sandbox':
@@ -248,7 +263,7 @@ importers:
         specifier: catalog:deepseek-ai
         version: 0.4.0-rc.1(@deepseek-ai/cordis@4.3.0)(@deepseek-ai/dsh-scope@0.4.0-rc.1(@deepseek-ai/cordis@4.3.0))
       '@deepseek-ai/dsh-app-boot':
-        specifier: 0.4.0-rc.1
+        specifier: catalog:deepseek-ai
         version: 0.4.0-rc.1(@deepseek-ai/cordis-plugin-group@1.3.0(@deepseek-ai/cordis-plugin-loader@1.3.0)(@deepseek-ai/cordis@4.3.0))(@deepseek-ai/cordis-plugin-include@1.3.0)(@deepseek-ai/cordis-plugin-loader@1.3.0)(@deepseek-ai/cordis@4.3.0)(@deepseek-ai/dsh-error@0.4.0-rc.1(@deepseek-ai/cordis@4.3.0))(@deepseek-ai/dsh-home-paths@0.4.0-rc.1(@deepseek-ai/cordis@4.3.0))(@deepseek-ai/dsh-launch-environment@0.4.0-rc.1(@deepseek-ai/cordis@4.3.0))
       '@deepseek-ai/dsh-client-connection':
         specifier: catalog:deepseek-ai
@@ -257,28 +272,28 @@ importers:
         specifier: catalog:deepseek-ai
         version: 0.4.0-rc.1(@deepseek-ai/cordis@4.3.0)
       '@deepseek-ai/dsh-client-ui-plugin-manager':
-        specifier: 0.4.0-rc.1
+        specifier: catalog:deepseek-ai
         version: 0.4.0-rc.1(@deepseek-ai/cordis@4.3.0)(@deepseek-ai/dsh-error@0.4.0-rc.1(@deepseek-ai/cordis@4.3.0))
       '@deepseek-ai/dsh-client-ui-primitives':
         specifier: catalog:deepseek-ai
         version: 0.4.0-rc.1(@deepseek-ai/cordis@4.3.0)
       '@deepseek-ai/dsh-client-ui-renderer':
-        specifier: 0.4.0-rc.1
+        specifier: catalog:deepseek-ai
         version: 0.4.0-rc.1(@deepseek-ai/cordis@4.3.0)
       '@deepseek-ai/dsh-client-ui-slots':
-        specifier: 0.4.0-rc.1
+        specifier: catalog:deepseek-ai
         version: 0.4.0-rc.1(@deepseek-ai/cordis@4.3.0)
       '@deepseek-ai/dsh-config-editor':
-        specifier: 0.4.0-rc.1
+        specifier: catalog:deepseek-ai
         version: 0.4.0-rc.1(ee670cb42b503fd4530f0c59d89422ec)
       '@deepseek-ai/dsh-hmr':
-        specifier: 0.4.0-rc.1
+        specifier: catalog:deepseek-ai
         version: 0.4.0-rc.1(@deepseek-ai/cordis-plugin-include@1.3.0)(@deepseek-ai/cordis-plugin-loader@1.3.0)(@deepseek-ai/cordis-plugin-timer@1.4.0(@deepseek-ai/cordis@4.3.0))(@deepseek-ai/cordis@4.3.0)(@deepseek-ai/dsh-app-boot@0.4.0-rc.1(@deepseek-ai/cordis-plugin-group@1.3.0(@deepseek-ai/cordis-plugin-loader@1.3.0)(@deepseek-ai/cordis@4.3.0))(@deepseek-ai/cordis-plugin-include@1.3.0)(@deepseek-ai/cordis-plugin-loader@1.3.0)(@deepseek-ai/cordis@4.3.0)(@deepseek-ai/dsh-error@0.4.0-rc.1(@deepseek-ai/cordis@4.3.0))(@deepseek-ai/dsh-home-paths@0.4.0-rc.1(@deepseek-ai/cordis@4.3.0))(@deepseek-ai/dsh-launch-environment@0.4.0-rc.1(@deepseek-ai/cordis@4.3.0)))(@deepseek-ai/dsh-cmdline@0.4.0-rc.1(@deepseek-ai/cordis-plugin-loader@1.3.0)(@deepseek-ai/cordis@4.3.0))
       '@deepseek-ai/dsh-plugin-manager':
-        specifier: 0.4.0-rc.1
+        specifier: catalog:deepseek-ai
         version: 0.4.0-rc.1(f21ce0ac281abd2372b37007043fb019)
       '@deepseek-ai/dsh-system-prompt':
-        specifier: 0.4.0-rc.1
+        specifier: catalog:deepseek-ai
         version: 0.4.0-rc.1(@deepseek-ai/cordis@4.3.0)(@deepseek-ai/dsh-llm@0.4.0-rc.1(@deepseek-ai/cordis@4.3.0)(@deepseek-ai/dsh-error@0.4.0-rc.1(@deepseek-ai/cordis@4.3.0)))(@deepseek-ai/dsh-scope@0.4.0-rc.1(@deepseek-ai/cordis@4.3.0))(@deepseek-ai/dsh-session-projection@0.4.0-rc.1(@deepseek-ai/cordis@4.3.0)(@deepseek-ai/dsh-session-data@0.4.0-rc.1(@deepseek-ai/cordis@4.3.0)(@deepseek-ai/dsh-session@0.4.0-rc.1(@deepseek-ai/cordis@4.3.0)(@deepseek-ai/dsh-llm@0.4.0-rc.1(@deepseek-ai/cordis@4.3.0)(@deepseek-ai/dsh-error@0.4.0-rc.1(@deepseek-ai/cordis@4.3.0)))))(@deepseek-ai/dsh-session@0.4.0-rc.1(@deepseek-ai/cordis@4.3.0)(@deepseek-ai/dsh-llm@0.4.0-rc.1(@deepseek-ai/cordis@4.3.0)(@deepseek-ai/dsh-error@0.4.0-rc.1(@deepseek-ai/cordis@4.3.0)))))(@deepseek-ai/dsh-session@0.4.0-rc.1(@deepseek-ai/cordis@4.3.0)(@deepseek-ai/dsh-llm@0.4.0-rc.1(@deepseek-ai/cordis@4.3.0)(@deepseek-ai/dsh-error@0.4.0-rc.1(@deepseek-ai/cordis@4.3.0))))
       '@deepseek-ai/dsh-typert-protocol':
         specifier: catalog:deepseek-ai
@@ -2880,8 +2895,8 @@ packages:
     resolution: {integrity: sha512-WkUDrojuJs0xkgGf2udWxa3yGBRxPtxUkB79i6aCZLRgc7PM8fZe9TosfPDcvEpQZbuFASnHYmRLBLUbmLOIIA==}
     engines: {node: '>= 12.0.0'}
 
-  lru-cache@11.6.6:
-    resolution: {integrity: sha512-Heyr7jU6mBSH7OHibrSrq9YqnGbWmIoYpJgGwhht+5bKBRHK1yPNf/OFk+1MnWTewID1IoALBqctcte5zvu/Kw==}
+  lru-cache@11.5.3:
+    resolution: {integrity: sha512-U4N8FgzmWxc8k1VH8Kr6lQg18U7Fjvby6wXHVRX/ZZ7IwWbRMgrRbP0Wrb5q5NVinryp4SQampHKdvtecItxUg==}
     engines: {node: 20 || >=22}
 
   lz-string@1.5.0:
@@ -5421,7 +5436,7 @@ snapshots:
 
   hosted-git-info@9.0.3:
     dependencies:
-      lru-cache: 11.6.6
+      lru-cache: 11.5.3
 
   html-encoding-sniffer@6.0.0:
     dependencies:
@@ -5461,7 +5476,7 @@ snapshots:
       decimal.js: 10.6.0
       html-encoding-sniffer: 6.0.0
       is-potential-custom-element-name: 1.0.1
-      lru-cache: 11.6.6
+      lru-cache: 11.5.3
       parse5: 8.0.1
       saxes: 6.0.0
       symbol-tree: 3.2.4
@@ -5547,7 +5562,7 @@ snapshots:
       lightningcss-win32-arm64-msvc: 1.33.0
       lightningcss-win32-x64-msvc: 1.33.0
 
-  lru-cache@11.6.6: {}
+  lru-cache@11.5.3: {}
 
   lz-string@1.5.0: {}
 

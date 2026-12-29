@@ -31,23 +31,23 @@ DeepSeek Harness ships the source of its built-in plugins with the package, so t
 
 ## Plugin list
 
-The list is built from `src/catalog.ts` (`CATALOG`). For an installed package, the title, description and icon come first from `BundleInfo.meta`, which is read from the package's `locale/<code>.json` and `icon.svg`. Each child package is built from official npm sources plus minimal patches: upstream READMEs and unchanged files stay byte-identical, patch notes are served through the official `meta.detail` field, and provenance plus patches live in root `patches.json` and `patches/`.
+The list is derived from `patches.json` into `src/catalog.ts` (`CATALOG`). For an installed package, the title, description and icon come first from `BundleInfo.meta`, which is read from the package's `locale/<code>.json` and `icon.svg`. Each child package is built from official npm sources plus minimal patches: upstream READMEs and unchanged files stay byte-identical, patch notes are served through the official `meta.detail` field, and provenance plus patches live in root `patches.json` and `patches/`.
 
-| Replacement bundle | Package                                       | Official package                           | What it changes                                                                     |
-| ------------------ | --------------------------------------------- | ------------------------------------------ | ----------------------------------------------------------------------------------- |
-| Files panel        | `@dsh-patch-pack/dsh-client-ui-sidebar-files` | `@deepseek-ai/dsh-client-ui-sidebar-files` | Search bar open by default; replace page tab on open; center active file in tree.   |
-| Workspace list     | `@dsh-patch-pack/dsh-client-ui-workspace`     | `@deepseek-ai/dsh-client-ui-workspace`     | Move to top.                                                                        |
-| Execution hosts    | `@dsh-patch-pack/dsh-exec-host`               | `@deepseek-ai/dsh-exec-host`               | Replaces the V8 wire serialization on execution hosts with a portable binary codec. |
+| Replacement bundle | Package                                       | Official package                                                        | What it changes                                                                     |
+| ------------------ | --------------------------------------------- | ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Files panel        | `@dsh-patch-pack/dsh-client-ui-sidebar-files` | `@deepseek-ai/dsh-client-ui-sidebar-files`                              | Search bar open by default; replace page tab on open; center active file in tree.   |
+| Workspace list     | `@dsh-patch-pack/dsh-client-ui-workspace`     | `@deepseek-ai/dsh-client-ui-workspace`                                  | Move to top.                                                                        |
+| Execution hosts    | `@dsh-patch-pack/dsh-exec-host`               | `@deepseek-ai/dsh-exec-host`<br>`@deepseek-ai/dsh-exec-host-ssh-config` | Replaces the V8 wire serialization on execution hosts with a portable binary codec. |
 
 ## How to use
 
 1. Install the main package into the profile you run DSH with (`--profile` is required; replace `web` with your profile name):
 
    ```sh
-   dsh plugin --profile web add dsh-patch-pack
+   dsh plugin --profile web add dsh-patch-pack@beta
    ```
 
-   This installs `dsh-patch-pack` into the profile and activates the `dsh-patch-pack` bundle. For the desktop Electron profile, install `dsh-patch-pack` from the Plugins page inside the desktop app (`desktop` is managed exclusively by the Electron application and is rejected by the CLI).
+   The `beta` tag points to the `0.2.0` series built on the official plugin manager, while `latest` still points to the legacy `0.1.1` line that rewrote installation file bytes. Do not mix the two architectures. This command installs `dsh-patch-pack` into the profile and activates its bundle. If you previously installed `0.1.x`, run its restore action to revert official installation files before switching to `0.2.0`. For the desktop Electron profile, install `dsh-patch-pack` version `0.2.0` or later from the Plugins page inside the desktop app (`desktop` is managed exclusively by the Electron application and is rejected by the CLI).
 
 2. Open the DSH Plugins page, find `DSH Patch Pack` and open its detail page.
 

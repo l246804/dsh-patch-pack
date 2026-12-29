@@ -84,7 +84,13 @@ describe('upstream child manifest generation', () => {
         { from: '@deepseek-ai/dsh-exec-host', to: 'src/types.ts', kind: 'type' },
         { from: '@deepseek-ai/dsh-exec-host', to: 'src/protocol.ts', kind: 'value' },
       ],
-      literals: { '@deepseek-ai/dsh-exec-host/daemon.js': '@dsh-patch-pack/dsh-exec-host/daemon.js' },
+      replacements: [
+        {
+          path: 'src/ssh/bootstrap/daemon.ts',
+          from: '@deepseek-ai/dsh-exec-host/daemon.js',
+          to: '@dsh-patch-pack/dsh-exec-host/daemon.js',
+        },
+      ],
     }
     const input = [
       "import { A } from '@deepseek-ai/dsh-exec-host'",
@@ -94,7 +100,7 @@ describe('upstream child manifest generation', () => {
     const out = rewriteImportText(input, '/pkg/src/ssh/bootstrap/daemon.ts', '/pkg', extra)
     expect(out.split('\n')[0]).toBe("import { A } from '../../protocol.ts'")
     expect(out.split('\n')[1]).toBe("import type { B } from '../../types.ts'")
-    expect(out.split('\n')[2]).toContain('@dsh-patch-pack/dsh-exec-host/daemon.js')
+    expect(out.split('\n')[2]).toContain('@deepseek-ai/dsh-exec-host/daemon.js')
   })
 
   it('has real patches.json schema coverage for every child package on disk', () => {

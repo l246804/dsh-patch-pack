@@ -87,7 +87,7 @@ export function upstreamDir(root: string, name: string, cacheDir = CACHE_DIR): s
 const IMPORT_FROM_RE = /(^\s*import\s+(type\s+)?[\s\S]*?\s+from\s+)['"]([^'"]+)['"]/gm
 
 export function rewriteImportText(text: string, filePath: string, pkgRoot: string, spec: ExtraSource): string {
-  let next = text.replace(IMPORT_FROM_RE, (whole, prefix: string, typeKw: string | undefined, specName: string) => {
+  return text.replace(IMPORT_FROM_RE, (whole, prefix: string, typeKw: string | undefined, specName: string) => {
     const rule = spec.renames.find(
       (r) => r.from === specName && (r.kind === undefined || (r.kind === 'type') === (typeKw !== undefined)),
     )
@@ -96,12 +96,17 @@ export function rewriteImportText(text: string, filePath: string, pkgRoot: strin
     const rel = relPath.startsWith('.') ? relPath : `./${relPath}`
     return `${prefix}'${rel}'`
   })
-  for (const [from, to] of Object.entries(spec.literals ?? {})) next = next.split(from).join(to)
-  return next
 }
 
-function rewriteExtraImports(file: string, spec: ExtraSource, pkgRoot: string): void {
-  writeFileSync(file, rewriteImportText(readFileSync(file, 'utf8'), file, pkgRoot, spec))
+function rewriteExtraImports(file: string, spec: ExtraSource, pkgRoot: string, relInDest: string): void {
+  let text = rewriteImportText(readFileSync(file, 'utf8'), file, pkgRoot, spec)
+  for (const r of spec.replacements ?? []) {
+    if (r.path !== relInDest) continue
+    if (!text.includes(r.from))
+      throw new Error(`extraSources replacement not found in ${relInDest}: ${r.from.slice(0, 80)}`)
+    text = text.split(r.from).join(r.to)
+  }
+  writeFileSync(file, text)
 }
 
 /** Materialize the unpatched baseline (src/, locale/, README*, LICENSE) of one child package into destDir. */
@@ -117,7 +122,8 @@ export function materializeBaseline(root: string, spec: PackageSpec, destDir: st
     const toAbs = join(destDir, extra.to)
     copyDir(join(extraDir, extra.from), toAbs)
     for (const file of walkFiles(toAbs)) {
-      if (file.endsWith('.ts') || file.endsWith('.tsx')) rewriteExtraImports(join(toAbs, file), extra, destDir)
+      if (file.endsWith('.ts') || file.endsWith('.tsx'))
+        rewriteExtraImports(join(toAbs, file), extra, destDir, `${extra.to}/${file}`)
     }
   }
 }

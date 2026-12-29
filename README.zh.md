@@ -31,23 +31,23 @@ DeepSeek Harness 随包发布内置插件的源码，所以社区可以修复那
 
 ## 插件列表
 
-列表来自 `src/catalog.ts`（`CATALOG`）。已安装包的标题、描述和图标优先取 `BundleInfo.meta`，它读自包的 `locale/<code>.json` 和 `icon.svg`。每个子包直接由官方 npm 源码加最小补丁构建：上游 README 和未改源码逐字节保留上游原样，子包说明通过官方 `meta.detail` 单独展示；上游来源和补丁统一记录在仓库根目录的 `patches.json` 与 `patches/` 中。
+列表条目由 `patches.json` 自动派生到 `src/catalog.ts`（`CATALOG`）。已安装包的标题、描述和图标优先取 `BundleInfo.meta`，它读自包的 `locale/<code>.json` 和 `icon.svg`。每个子包直接由官方 npm 源码加最小补丁构建：上游 README 和未改源码逐字节保留上游原样，子包说明通过官方 `meta.detail` 单独展示；上游来源和补丁统一记录在仓库根目录的 `patches.json` 与 `patches/` 中。
 
-| 替换插件包   | 包                                            | 官方包                                     | 改动                                                               |
-| ------------ | --------------------------------------------- | ------------------------------------------ | ------------------------------------------------------------------ |
-| 文件浏览面板 | `@dsh-patch-pack/dsh-client-ui-sidebar-files` | `@deepseek-ai/dsh-client-ui-sidebar-files` | 默认展开搜索栏；打开文件时替换页面标签；当前文件居中显示。         |
-| 工作区列表   | `@dsh-patch-pack/dsh-client-ui-workspace`     | `@deepseek-ai/dsh-client-ui-workspace`     | 移至顶部。                                                         |
-| 执行主机     | `@dsh-patch-pack/dsh-exec-host`               | `@deepseek-ai/dsh-exec-host`               | 跨 V8 版本线协议编码；与未打补丁客户端共存；SSH 配置别名照常可用。 |
+| 替换插件包   | 包                                            | 官方包                                                                  | 改动                                                               |
+| ------------ | --------------------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| 文件浏览面板 | `@dsh-patch-pack/dsh-client-ui-sidebar-files` | `@deepseek-ai/dsh-client-ui-sidebar-files`                              | 默认展开搜索栏；打开文件时替换页面标签；当前文件居中显示。         |
+| 工作区列表   | `@dsh-patch-pack/dsh-client-ui-workspace`     | `@deepseek-ai/dsh-client-ui-workspace`                                  | 移至顶部。                                                         |
+| 执行主机     | `@dsh-patch-pack/dsh-exec-host`               | `@deepseek-ai/dsh-exec-host`<br>`@deepseek-ai/dsh-exec-host-ssh-config` | 跨 V8 版本线协议编码；与未打补丁客户端共存；SSH 配置别名照常可用。 |
 
 ## 使用方法
 
 1. 运行以下命令把主包安装进你运行 DSH 所用的 profile（`--profile` 为必填项，把 `web` 换成你的 profile 名称）：
 
    ```sh
-   dsh plugin --profile web add dsh-patch-pack
+   dsh plugin --profile web add dsh-patch-pack@beta
    ```
 
-   该命令会把 `dsh-patch-pack` 装进 profile 并启用 `dsh-patch-pack` bundle。桌面 Electron 用户请在桌面应用内的插件页搜索并安装 `dsh-patch-pack`（`desktop` profile 只能由桌面应用管理，命令行会拒绝修改）。
+   当前 `beta` 标签指向基于官方插件管理器的 `0.2.0` 系列，`latest` 标签仍为旧版 `0.1.1`（直接修改安装文件字节的旧架构，不要混装）。该命令会把 `dsh-patch-pack` 装进 profile 并启用 `dsh-patch-pack` bundle。如果你以前安装过 `0.1.x` 旧版，请先用旧版的还原功能恢复官方安装文件后再改用 `0.2.0` 系列。桌面 Electron 用户请在桌面应用内的插件页搜索 `dsh-patch-pack` 并选择 `0.2.0` 以上版本安装（`desktop` profile 只能由桌面应用管理，命令行会拒绝修改）。
 
 2. 打开 DSH 插件页，找到 `DSH Patch Pack` 并打开其详情页。
 

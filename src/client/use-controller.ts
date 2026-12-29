@@ -164,7 +164,7 @@ export function useController(t: Translate, ctx: ClientContext, view?: string) {
     const info = versions[f.packageName]
     if (!info?.latest) return
     setVersions((prev) => ({ ...prev, [f.packageName]: {} }))
-    void runChange(f.packageName, f.title.en, async () => {
+    void runChange(f.packageName, f.label.en, async () => {
       const res = await pm.updateBundle(f.packageName, info.latest!, info.registry ? { registry: info.registry } : {})
       if (!res.ok) return res
       return { ok: true as const, value: res.value.result }

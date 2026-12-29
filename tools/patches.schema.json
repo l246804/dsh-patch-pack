@@ -76,10 +76,17 @@
                     }
                   }
                 },
-                "literals": {
-                  "type": "object",
-                  "additionalProperties": {
-                    "type": "string"
+                "replacements": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": ["path", "from", "to"],
+                    "additionalProperties": false,
+                    "properties": {
+                      "path": { "type": "string", "minLength": 1 },
+                      "from": { "type": "string", "minLength": 1 },
+                      "to": { "type": "string" }
+                    }
                   }
                 }
               }

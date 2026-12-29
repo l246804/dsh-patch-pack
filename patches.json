@@ -113,9 +113,18 @@
               "to": "src/protocol.ts"
             }
           ],
-          "literals": {
-            "@deepseek-ai/dsh-exec-host/daemon.js": "@dsh-patch-pack/dsh-exec-host/daemon.js"
-          }
+          "replacements": [
+            {
+              "path": "src/ssh/bootstrap/daemon.ts",
+              "from": "@deepseek-ai/dsh-exec-host/daemon.js",
+              "to": "@dsh-patch-pack/dsh-exec-host/daemon.js"
+            },
+            {
+              "path": "src/ssh/bootstrap/daemon.ts",
+              "from": "if (missing.length === 0) {\n    return file.version === bundle.version && file.digest !== bundle.digest ? 'replace' : 'reuse'\n  }",
+              "to": "if (missing.length === 0) {\n    return !isNewer(file, bundle) && file.digest !== bundle.digest ? 'replace' : 'reuse'\n  }"
+            }
+          ]
         },
         {
           "package": "@deepseek-ai/dsh-exec-host-ssh-config",
