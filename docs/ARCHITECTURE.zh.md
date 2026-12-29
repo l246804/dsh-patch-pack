@@ -52,7 +52,7 @@
 
 - 映射解析：只读取子包官方声明 `dsh.bundle.patch` 指向的补丁文件，将非 `insert` 且 `disabled: true` 的非本包行与 `insert` 的本包行按声明顺序配对，不需要任何私有 manifest 字段。实现位于 `src/host/overrides.ts`。
 - 受管禁用块：主包在 profile `cordis.patch.yml` 末尾的标记注释之间（`# >>> dsh-patch-pack managed replacements ...`）写入每个被覆盖官方行的 `disabled: true`，停用时移除。profile `cordis.patch.yml` 在组合顺序上位于所有 bundle patch 之后，因此无论 `dsh.profile.bundles` 顺序如何（例如官方 `client-ui-exec-host` 被追加在替换包后面），官方行都不会被重新启用；受管块编辑不触碰块外的用户配置和注释。
-- 双向配置同步：对每一对 `(target, row)`，主包读取官方 `configEditor.configuration()` 得到的磁盘层配置（不依赖禁用中间态的运行时对象），监听 `app-boot/config-reload`、`loader/config-update` 和 `internal/commit`（只在根 `AsyncResource` 上下文中调度以避开 HMR 嵌套事务限制），检测哪一侧发生了持久化变更并把配置写入另一侧（修改 `profile cordis.patch.yml` 的最后一条该 id 配置项或追加新项）。首次配对以官方行配置合并替换行默认配置；禁止用空配置覆盖非空配置。停用或卸载替换包后，官方行恢复启用并保留同步后的最新配置。
+- 双向配置同步：对每一对 `(target, row)`，主包读取官方 `configEditor.configuration()` 得到的磁盘层配置（不依赖禁用中间态的运行时对象），监听 `app-boot/config-reload`、`loader/config-update` 和 `internal/commit`（只在根 `AsyncResource` 上下文中调度以避开 HMR 嵌套事务限制），检测哪一侧发生了持久化变更并把配置写入另一侧。替换行通过官方 `configEditor.editRow` 写入；官方行则更新受管块之外不带 `disabled` 的配置项（或在受管块之前新增配置项），避免官方 `editRow` 把配置写进受管块的禁用行。受管块内只保留纯 `{ id, disabled: true }` 行，若外部工具往标记内追加了非受管项，重写受管块时会将其移到标记块之前保留，`disabled: true` 只留在标记块内，确保停用后官方行不被残留禁用。首次配对以官方行配置合并替换行默认配置；禁止用空配置覆盖非空配置。停用或卸载替换包后，官方行恢复启用并保留同步后的最新配置。
 - 会话系统提示词：主包通过 `ctx.inject(['systemPrompt'], ...)` 注册名为 `dsh-patch-pack:replacements` 的 prompt section（`order: 3050`），动态输出当前生效的 `官方行 -> 替换行` 映射和双向配置同步规则，提示 agent 优先改替换行配置、不要手动重新启用被禁用的官方行，也不需要手动调整 `bundles` 顺序。
 
 子包层面的规则：
@@ -85,7 +85,7 @@
 ## 6. 构建与验证
 
 - 所有手写代码、配置和脚本都是 TypeScript。脚本放在 `tools/*.ts`，用 `vpx tools/<name>.ts` 运行。
-- `vp run -r build` 构建每个包的 `lib` 输出；`lib/` 不提交。`tools/client-bundle.ts` 会规范化子包 CSS Modules 的类名哈希并去掉与检出路径相关的模块注释，因此子包 `lib/client.js` 在任何检出目录下字节一致；主包客户端不使用 CSS Modules，而是像 `dsh-pstack` 一样通过 `src/client/styles.css?inline` 导出普通前缀类名（`dpp-`）的 `stylesheets` 元数据由模块加载器注入（`?inline` 的类型由 `tsconfig.json` 引入的 `vite-plus/client` 官方类型提供，不手写 CSS 模块声明）。`dsh-exec-host` 的守护进程入口也会去掉相对路径模块头注释。
+- `vp run -r build` 构建每个包的 `lib` 输出；`lib/` 不提交。`tools/client-bundle.ts` 负责把 CJS 包包装成 `window.__ModuleLoader__.load` 注册格式并把 CSS 转成 `meta().stylesheets`，同时去掉与检出路径相关的模块头注释。子包的 CSS Modules 由 `css.modules.generateScopedName: 'dshp_[content-hash]_[local]'`（Lightning CSS 按文件内容算哈希）直接生成稳定类名与 `@keyframes` 名，不需要后处理正则重命名，因此子包 `lib/client.js` 在任何检出目录下字节一致。主包客户端不使用 CSS Modules，而是像 `dsh-pstack` 一样通过 `src/client/styles.css?inline` 导出普通前缀类名（`dpp-`）的 `stylesheets` 元数据由模块加载器注入（`?inline` 的类型由 `tsconfig.json` 引入的 `vite-plus/client` 官方类型提供，不手写 CSS 模块声明）。`dsh-exec-host` 的守护进程入口也会去掉相对路径模块头注释。
 - `tools/upstream.ts` 提供 `sync`（从上游 tarball + `patches/*.patch` 重建子包）、`capture`（把子包 `src/` 改动导出为 `patches/<name>/*.patch`）、`diff`（查看子包相对上游的差异）和 `check`（校验上游未改文件字节一致、补丁可干净应用、无自定义元文件）。
 - `vp run verify` 按顺序运行 `vp check`、`vpx tools/i18n.ts verify`、`vpx tools/upstream.ts check`、`vp run -r build` 和 `vp run -r test`。`vp run doctor` 打印仓库、DSH 环境、每个包的 `dsh.bundle.patch` 路径和 `CATALOG` 插件清单；它是只读的，不检查安装状态。
 - `src/tests/` 覆盖内置 catalog、插件列表视图模型、行覆盖推导和语言字典；根 `tests/` 覆盖发布元数据、确定性构建辅助函数、exports 完整性和上游同步脚本；子包测试放在各自 `tests/` 目录，覆盖功能源码行为与构建产物。

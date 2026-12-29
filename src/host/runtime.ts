@@ -28,7 +28,6 @@ export class OverrideRuntime {
   private disposed = false
   private reconcileBusy = false
   private reconcileAgain = false
-  private configBusy = false
   private refreshTimer: ReturnType<typeof setTimeout> | undefined
   private configTimer: ReturnType<typeof setTimeout> | undefined
   private readonly disposers: Array<() => void> = []
@@ -103,15 +102,12 @@ export class OverrideRuntime {
   }
 
   private scheduleConfig(delay: number): void {
-    if (this.disposed || this.configBusy) return
+    if (this.disposed) return
     if (this.configTimer) clearTimeout(this.configTimer)
     this.configTimer = setTimeout(() => {
       this.configTimer = undefined
-      this.configBusy = true
       outOfBand(() => {
-        void this.syncer.runAll(this.pairs).finally(() => {
-          this.configBusy = false
-        })
+        void this.syncer.runAll(this.pairs).catch(() => {})
       })
     }, delay)
     this.configTimer.unref?.()
@@ -153,8 +149,11 @@ export class OverrideRuntime {
       }
       this.activeView = view
       this.pairs = view.map(({ target, row }) => ({ target, row }))
-      const changed = await writeManagedBlockFile(this.ctx.profileContext.patchPath, this.pairs)
-      if (changed && !this.ctx.get('hmr')) await this.refreshInclude()
+      const hmr = this.ctx.get('hmr')
+      const update = () => writeManagedBlockFile(this.ctx.profileContext.patchPath, this.pairs)
+      // Serialize profile patch writes with official HMR exclusivity to avoid clobbering configEditor.
+      const changed = await (hmr ? hmr.runExclusive(update) : update())
+      if (changed && !hmr) await this.refreshInclude()
     } catch (err) {
       this.ctx.logger.warn('dsh-patch-pack: failed to update managed block: %o', err)
     }

@@ -87,7 +87,7 @@ export function buildSystemPromptText(active: readonly ActiveOverride[]): string
   return head.join('\n')
 }
 
-export function configKey(value: Record<string, unknown>): string {
+export function configKey(value: unknown): string {
   const norm = (v: unknown): unknown => {
     if (isJsExpr(v) || v === null || typeof v !== 'object') return v
     if (Array.isArray(v)) return v.map(norm)

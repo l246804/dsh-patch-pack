@@ -26,7 +26,6 @@ export default defineConfig({
       sourcemap: true,
       clean: false,
       deps: { neverBundle: [...DSH_CLIENT_BASELINE_EXTERNALS] },
-      css: { fileName: 'client.css' },
       ...dshClientBundle({ id: '@dsh-patch-pack/dsh-client-ui-workspace' }),
     },
   ],

@@ -1,5 +1,41 @@
-import { describe, expect, it } from 'vite-plus/test'
-import { stabilizeClientClasses, stripModulePathComments } from '../tools/client-bundle.ts'
+import { createHash } from 'node:crypto'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import vm from 'node:vm'
+import { afterEach, describe, expect, it } from 'vite-plus/test'
+import { build } from 'vite-plus/pack'
+import { dshClientBundle, stripModulePathComments } from '../tools/client-bundle.ts'
+
+const tempDirs: string[] = []
+
+afterEach(() => {
+  for (const dir of tempDirs.splice(0)) rmSync(dir, { recursive: true, force: true })
+})
+
+function loadClientMeta(code: string): Record<string, { text: () => string }> {
+  let loaded:
+    | {
+        factory: (require: (id: string) => unknown) => unknown
+        meta: () => { stylesheets: Record<string, { text: () => string }> }
+      }
+    | undefined
+  vm.runInNewContext(code, {
+    window: {
+      __ModuleLoader__: {
+        load(spec: typeof loaded) {
+          loaded = spec
+        },
+      },
+    },
+  })
+  if (!loaded) throw new Error('client bundle did not register with __ModuleLoader__')
+  const stubRequire = new Proxy((..._args: unknown[]) => stubRequire, {
+    get: (_target, prop) => (prop === 'default' ? stubRequire : stubRequire),
+  })
+  loaded.factory(() => stubRequire)
+  return loaded.meta().stylesheets
+}
 
 describe('deterministic client bundle output', () => {
   it('strips checkout-relative module path comments while keeping package-relative headers', () => {
@@ -12,80 +48,76 @@ describe('deterministic client bundle output', () => {
     expect(stripModulePathComments(code)).toBe(['// src/client/index.ts', 'const a = 1;', 'const b = 2;'].join('\n'))
   })
 
-  it('produces identical class maps and stylesheet selectors from different build paths', () => {
-    const buildWithSuffix = (suffix: string) => {
-      // Lightning CSS escapes selectors whose hash starts with a digit (e.g. \39 87654_root).
-      const selector = (name: string) => (name.startsWith('9') ? '.\\39 ' : '.') + name.slice(1)
-      const css = `${selector(`${suffix}_root`)} { color: red; } .other_${suffix} { color: blue; }`
-      const chunk = `// ../../${suffix}/src/A.module.css\nvar A_module_default = {\n\t"root": "${suffix}_root",\n\t"other": "other_${suffix}"\n};`
-      return stabilizeClientClasses(css, [chunk])
+  it('builds byte-identical client bundles with stable CSS Module classes and keyframes across checkout directories', async () => {
+    const buildAt = async (relPrefix: string) => {
+      const dir = mkdtempSync(join(tmpdir(), 'dsh-cb-'))
+      tempDirs.push(dir)
+      const root = join(dir, ...relPrefix.split('/'))
+      mkdirSync(join(root, 'src'), { recursive: true })
+      writeFileSync(
+        join(root, 'src/a.module.css'),
+        '.row { color: red; }\n@keyframes pulse { from { opacity: 0; } to { opacity: 1; } }\n.p { animation: pulse 1s; }\n',
+      )
+      writeFileSync(
+        join(root, 'src/index.ts'),
+        'import css from "./a.module.css"\nexport function apply() { return [css.row, css.p] }\n',
+      )
+      await build({
+        cwd: root,
+        logLevel: 'silent',
+        entry: { client: 'src/index.ts' },
+        outDir: 'lib',
+        format: ['cjs'],
+        platform: 'browser',
+        target: 'es2022',
+        fixedExtension: false,
+        outExtensions: () => ({ js: '.js' }),
+        dts: false,
+        sourcemap: false,
+        ...dshClientBundle({ id: '@test/pkg' }),
+      })
+      const code = readFileSync(join(root, 'lib/client.js'), 'utf8')
+      return { code, sha: createHash('sha256').update(code).digest('hex') }
     }
-    const one = buildWithSuffix('9AbCdEf')
-    const two = buildWithSuffix('987654a')
-    expect(one).toEqual(two)
-    expect(one.css).not.toContain('AbCdEf')
-    expect(one.css).not.toContain('987654a')
-    for (const className of one.chunks[0].match(/dshp_[a-f0-9]{10}/g) ?? []) {
-      expect(one.css).toContain(`.${className}`)
-    }
+    const one = await buildAt('one/deep')
+    const two = await buildAt('two/other')
+    expect(one.sha).toBe(two.sha)
+    expect(one.code).toContain('dshp_')
+    expect(one.code).toContain('@keyframes dshp_')
+    expect(one.code).not.toContain('// ../')
+
+    const sheets = loadClientMeta(one.code)
+    const cssText = Object.values(sheets)[0]?.text() ?? ''
+    expect(cssText).toContain('@keyframes dshp_')
+    expect(cssText).toMatch(/animation:\s*1s dshp_/)
   })
 
-  it('keeps class names that share a prefix (such as sectionHead and sectionHeadLeft) distinct in CSS and JS maps', () => {
-    const css =
-      '.sectionHead_hash1 { display: flex; } .sectionHeadLeft_hash2 { display: flex; } .targets_hash3 { display: flex; }'
-    const chunk = [
-      'var EditProjectDialog_module_default = {',
-      '"sectionHead": "sectionHead_hash1",',
-      '"sectionHeadLeft": "sectionHeadLeft_hash2",',
-      '"targets": "targets_hash3"',
-      '};',
-    ].join('\n')
-    const result = stabilizeClientClasses(css, [chunk])
-    const mapBody = /= (\{[^;]*\})/.exec(result.chunks[0] ?? '')?.[1] ?? '{}'
-    const mapped = JSON.parse(mapBody) as Record<string, string>
-    for (const local of ['sectionHead', 'sectionHeadLeft', 'targets'] as const) {
-      expect(result.css).toContain(`.${mapped[local]} { display: flex; }`)
-    }
-  })
-
-  it('produces identical keyframe names and animation references from different build paths', () => {
-    const buildWithPrefix = (prefix: string) => {
-      const css = [
-        `.${prefix}_wide { animation: ${prefix}_wide-in .2s ease, 2s linear ${prefix}_pulse infinite; }`,
-        `@keyframes ${prefix}_wide-in { from { opacity: 0; } }`,
-        `@keyframes ${prefix}_pulse { from { opacity: .5; } }`,
-      ].join('\n')
-      const chunk = [
-        'var Rows_module_default = {',
-        `"wide": "${prefix}_wide",`,
-        `"wide-in": "${prefix}_wide-in",`,
-        `"pulse": "${prefix}_pulse"`,
-        '};',
-      ].join('\n')
-      return stabilizeClientClasses(css, [chunk])
-    }
-    const one = buildWithPrefix('jBlF5W')
-    const two = buildWithPrefix('D1pBDW')
-    expect(one).toEqual(two)
-    expect(one.css).not.toContain('jBlF5W')
-    expect(one.css).not.toContain('D1pBDW')
-    expect(one.css).toContain('@keyframes ')
-    for (const value of Object.values(
-      JSON.parse(/= (\{[^;]*\})/.exec(one.chunks[0])?.[1] ?? '{}') as Record<string, string>,
-    )) {
-      expect(one.css).toContain(value)
-    }
-  })
-
-  it('matches the CSS escape produced by real Lightning CSS for leading-digit hashes', () => {
-    const chunk = 'var EditProjectDialog_module_default = {\n\t"dialog": "2FE8W_dialog"\n};'
-    // Real escaped selector captured from a non-deterministic build: .\32 FE8W_dialog
-    const css = '.\\32 FE8W_dialog { width: 10px; }'
-    const result = stabilizeClientClasses(css, [chunk])
-    const mapped = /"dialog": "(dshp_[a-f0-9]{10})"/.exec(result.chunks[0])?.[1]
-    expect(mapped).toBeDefined()
-    expect(result.css).toBe(`.${mapped} { width: 10px; }`)
-    expect(result.css).not.toContain('2FE8W')
-    expect(result.css).not.toContain('\\32 ')
+  it('emits executable stylesheets metadata for inline styles.css entries', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'dsh-cb-inline-'))
+    tempDirs.push(dir)
+    mkdirSync(join(dir, 'src/client'), { recursive: true })
+    writeFileSync(join(dir, 'src/client/styles.css'), '.dpp-btn { color: blue; }\n')
+    writeFileSync(
+      join(dir, 'src/client/index.ts'),
+      'import text from "./styles.css?inline"\nexport const stylesheets = { "src/client/styles.css": { text: () => text } }\nexport function apply() {}\n',
+    )
+    await build({
+      cwd: dir,
+      logLevel: 'silent',
+      entry: { client: 'src/client/index.ts' },
+      outDir: 'lib',
+      format: ['cjs'],
+      platform: 'browser',
+      target: 'es2022',
+      fixedExtension: false,
+      outExtensions: () => ({ js: '.js' }),
+      dts: false,
+      sourcemap: false,
+      ...dshClientBundle({ id: 'dsh-patch-pack' }),
+    })
+    const code = readFileSync(join(dir, 'lib/client.js'), 'utf8')
+    expect(code.startsWith('let registeredStylesheets;window.__ModuleLoader__.load({id:"dsh-patch-pack"')).toBe(true)
+    const sheets = loadClientMeta(code)
+    expect(sheets['src/client/styles.css']?.text()).toContain('.dpp-btn {')
   })
 })
