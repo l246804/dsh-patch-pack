@@ -16,13 +16,13 @@ import type {
   ChangeResult,
   PluginInstallLogChunk,
   PluginInstallProgress,
-  PluginInstallRequestId,
 } from '@deepseek-ai/dsh-plugin-manager/types'
 import type { LocalizedText } from '../catalog.ts'
 import { BUNDLE_VERSION, CATALOG } from '../catalog.ts'
 import css from './plugin-panel.module.css'
 import { dictionaries } from './locales.ts'
 import { InstallPluginModal } from './install-modal.tsx'
+import { newRequestId } from './request-id.ts'
 import { INITIAL_INSTALL_STATE, installSpecOf, isInstallPending, reduceInstallState } from './install-state.ts'
 import {
   changeErrorMessage,
@@ -241,7 +241,7 @@ export function PluginListPanel({ view, t, ctx }: { view?: string; t: Translate;
 
   const runInstall = async (feature: FeatureView, retry = false): Promise<void> => {
     if (pm === undefined) return
-    const requestId = crypto.randomUUID() as PluginInstallRequestId
+    const requestId = newRequestId()
     const spec = installSpecOf(feature.packageName, BUNDLE_VERSION)
     dispatchInstall({ type: retry ? 'retry' : 'open', requestId })
     setFeatureErrors((prev) => {
