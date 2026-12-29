@@ -1,4 +1,5 @@
 import type { ChangeResult, PluginInstallLogChunk, PluginInstallProgress, PluginInstallRequestId } from '@deepseek-ai/dsh-plugin-manager/types'
+import type { LocaleKey, Translate } from './types.ts'
 
 export type InstallPhase = 'starting' | 'running' | 'cancelling' | 'applying' | 'done' | 'failed' | 'cancelled'
 export interface InstallRun {
@@ -38,9 +39,7 @@ export const INITIAL_INSTALL_STATE: InstallDialogState = {
   result: null,
 }
 
-export function isInstallPending(phase: InstallPhase): boolean {
-  return phase === 'starting' || phase === 'running' || phase === 'cancelling' || phase === 'applying'
-}
+export const isInstallPending = (phase: InstallPhase) => phase === 'starting' || phase === 'running' || phase === 'cancelling' || phase === 'applying'
 
 export const installSpecOf = (packageName: string, version: string) => `${packageName}@${version}`
 
@@ -69,15 +68,7 @@ function mergeRuns(runs: InstallRun[], result: ChangeResult): InstallRun[] {
   const fallbackExit = pkg?.exitCode ?? null
   if (runs.length === 0) {
     return pkg?.output.trim()
-      ? [
-          {
-            jobId: 'settled',
-            command: `pnpm add (${result.target})`,
-            cwd: '',
-            output: appendCleanLog('', pkg.output),
-            exitCode: fallbackExit,
-          },
-        ]
+      ? [{ jobId: 'settled', command: `pnpm add (${result.target})`, cwd: '', output: appendCleanLog('', pkg.output), exitCode: fallbackExit }]
       : []
   }
   return runs.map((run, i) => {
@@ -95,12 +86,7 @@ export function reduceInstallState(state: InstallDialogState, event: InstallDial
   switch (event.type) {
     case 'open':
     case 'retry':
-      return {
-        ...INITIAL_INSTALL_STATE,
-        open: true,
-        requestId: event.requestId,
-        detailsOpen: state.open && state.detailsOpen,
-      }
+      return { ...INITIAL_INSTALL_STATE, open: true, requestId: event.requestId, detailsOpen: state.open && state.detailsOpen }
     case 'open-done':
       return {
         ...INITIAL_INSTALL_STATE,
@@ -131,18 +117,10 @@ export function reduceInstallState(state: InstallDialogState, event: InstallDial
         ? state.runs.map((r) =>
             r.jobId !== chunk.jobId
               ? r
-              : {
-                  ...r,
-                  output: appendCleanLog(r.output, chunk.text),
-                  ...(chunk.exitCode !== undefined ? { exitCode: chunk.exitCode } : {}),
-                },
+              : { ...r, output: appendCleanLog(r.output, chunk.text), ...(chunk.exitCode !== undefined ? { exitCode: chunk.exitCode } : {}) },
           )
         : [...state.runs, item]
-      return {
-        ...state,
-        runs,
-        phase: state.phase === 'starting' && chunk.exitCode === undefined ? 'running' : state.phase,
-      }
+      return { ...state, runs, phase: state.phase === 'starting' && chunk.exitCode === undefined ? 'running' : state.phase }
     }
     case 'toggle-details':
       return { ...state, detailsOpen: !state.detailsOpen }
@@ -160,8 +138,7 @@ export function reduceInstallState(state: InstallDialogState, event: InstallDial
   }
 }
 
-type Translate = (key: string, params?: Record<string, unknown>) => string
-const PHASE_TITLE_KEYS: Record<InstallPhase, string> = {
+const PHASE_TITLE_KEYS: Record<InstallPhase, LocaleKey> = {
   done: 'installDoneTitle',
   failed: 'installFailedTitle',
   cancelled: 'installCancelledTitle',
@@ -182,7 +159,7 @@ export function failureDetailLines(diagnostic: string): string[] {
   return [...new Set(errs.length ? errs : lines)].slice(0, 8)
 }
 
-const FAILURE_KIND_COPY: Record<string, string> = {
+const FAILURE_KIND_COPY: Record<string, LocaleKey> = {
   'pnpm-missing': 'installFailurePnpmMissing',
   timeout: 'installFailureTimeout',
   'not-found': 'installFailureNotFound',
@@ -202,10 +179,11 @@ export function installFailureText(s: InstallDialogState, t: Translate): string 
   if (code === 'not-bundle' || code === 'unexpected-package') return t('installFailureVersionMismatch')
   if (code === 'incompatible-version') return t('installFailureIncompatible')
   const kind = f?.packageResult?.kind
-  return t((kind && FAILURE_KIND_COPY[kind]) || 'installFailureGeneric')
+  const key = (kind && FAILURE_KIND_COPY[kind]) || 'installFailureGeneric'
+  return t(key as LocaleKey)
 }
 
-const RESTART_REASON_COPY: Record<string, string> = {
+const RESTART_REASON_COPY: Record<string, LocaleKey> = {
   'no-hmr': 'restartReasonNoHmr',
   'package-moved': 'restartReasonPackageMoved',
   'host-module': 'restartReasonHostModule',
@@ -215,5 +193,5 @@ const RESTART_REASON_COPY: Record<string, string> = {
 export function installRestartText(s: InstallDialogState, t: Translate): string {
   const reason = s.result?.restartReason
   const key = reason ? RESTART_REASON_COPY[reason] : undefined
-  return t('installDoneRestart', { reason: key ? t(key) : '' }).trim()
+  return t('installDoneRestart', { reason: key ? t(key) : '' })
 }

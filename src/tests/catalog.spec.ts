@@ -47,9 +47,7 @@ describe('built-in plugin catalog', () => {
     expect(matchCatalog(CATALOG[0]!).bundle).toBeUndefined()
     expect(matchCatalog(CATALOG[0]!, baseBundle).bundle?.enabled).toBe(true)
     expect(matchCatalog(CATALOG[0]!, { ...baseBundle, enabled: false }).bundle?.enabled).toBe(false)
-    expect(
-      matchCatalog(CATALOG[0]!, { ...baseBundle, error: { code: 'load-failed' } as never }).bundle?.error,
-    ).toBeDefined()
+    expect(matchCatalog(CATALOG[0]!, { ...baseBundle, error: { code: 'not-bundle' } }).bundle?.error).toBeDefined()
 
     const entry = CATALOG[0]!
     const view = matchCatalog(entry, {

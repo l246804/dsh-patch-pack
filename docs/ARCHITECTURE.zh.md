@@ -79,7 +79,7 @@
 ## 6. 构建与验证
 
 - 所有手写代码、配置和脚本都是 TypeScript。脚本放在 `tools/*.ts`，用 `vpx tools/<name>.ts` 运行。
-- `vp run -r build` 构建每个包的 `lib` 输出；`lib/` 不提交。`tools/client-bundle.ts` 会规范化子包 CSS Modules 的类名哈希并去掉与检出路径相关的模块注释，因此子包 `lib/client.js` 在任何检出目录下字节一致；主包客户端不使用 CSS Modules，而是像 `dsh-pstack` 一样通过 `src/client/styles.css?inline` 导出普通前缀类名（`dpp-`）的 `stylesheets` 元数据由模块加载器注入。`dsh-exec-host` 的守护进程入口也会去掉相对路径模块头注释。
+- `vp run -r build` 构建每个包的 `lib` 输出；`lib/` 不提交。`tools/client-bundle.ts` 会规范化子包 CSS Modules 的类名哈希并去掉与检出路径相关的模块注释，因此子包 `lib/client.js` 在任何检出目录下字节一致；主包客户端不使用 CSS Modules，而是像 `dsh-pstack` 一样通过 `src/client/styles.css?inline` 导出普通前缀类名（`dpp-`）的 `stylesheets` 元数据由模块加载器注入（`?inline` 的类型由 `tsconfig.json` 引入的 `vite-plus/client` 官方类型提供，不手写 CSS 模块声明）。`dsh-exec-host` 的守护进程入口也会去掉相对路径模块头注释。
 - `vp run verify` 按顺序运行 `vp check`、`vpx tools/i18n.ts verify`、`vp run -r build` 和 `vp run -r test`。`vp run doctor` 打印仓库、DSH 环境、每个包的 `dsh.bundle.patch` 路径和 `CATALOG` 插件清单；它是只读的，不检查安装状态。
 - `src/tests/` 覆盖内置 catalog、插件列表视图模型和语言字典；`tests/` 覆盖发布元数据和确定性构建辅助函数。各包测试只覆盖本包源码行为与构建产物。
 - 真实安装路径在隔离 `DSH_HOME` 的 profile 中验证：用 `pluginManager` 安装、启停、更新和卸载 bundle，确认安装后官方行被接管、停用或卸载后官方行恢复。同一包在两个不同检出目录构建出的 sha256 必须一致。

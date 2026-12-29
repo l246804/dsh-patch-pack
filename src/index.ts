@@ -1,5 +1,5 @@
 import type { Context } from '@deepseek-ai/cordis'
-import { OverrideRuntime } from './host-runtime.ts'
+import { OverrideRuntime } from './host/runtime.ts'
 
 export const name = 'dsh-patch-pack'
 
@@ -13,9 +13,9 @@ export {
 export { buildSystemPromptText, type OverridePair, type ActiveOverrideView } from './overrides.ts'
 
 export function apply(ctx: Context): void {
-  if (!(ctx as unknown as { profileContext?: unknown }).profileContext) return
-  const runtime = new OverrideRuntime(ctx)
+  if (!ctx.get('profileContext')) return
   ctx.effect(() => {
+    const runtime = new OverrideRuntime(ctx)
     runtime.start()
     return () => runtime.dispose()
   }, 'dsh-patch-pack: override runtime')

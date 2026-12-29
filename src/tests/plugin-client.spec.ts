@@ -5,7 +5,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f
 
 describe('newRequestId', () => {
   it('uses crypto.randomUUID when available', () => {
-    const stub = { randomUUID: () => '11111111-2222-4333-8444-555555555555' } as unknown as Crypto
+    const stub = Object.assign({} as Crypto, { randomUUID: () => '11111111-2222-4333-8444-555555555555' })
     expect(newRequestId(stub)).toBe('11111111-2222-4333-8444-555555555555')
   })
 
@@ -19,7 +19,7 @@ describe('newRequestId', () => {
         }
         return arr
       },
-    } as unknown as Crypto
+    } as Pick<Crypto, 'getRandomValues'> as Crypto
     const first = newRequestId(stub)
     expect(UUID_RE.test(first)).toBe(true)
     expect(newRequestId(stub)).not.toBe(first)

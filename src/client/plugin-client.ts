@@ -1,48 +1,27 @@
-import type {
-  BundleInfo,
-  ChangeResult,
-  InstallBundleOptions,
-  PluginInstallCancellation,
-  PluginInstallRequestId,
-  PluginUpdateResult,
-  PluginVersionList,
-} from '@deepseek-ai/dsh-plugin-manager/types'
-import type { RemoteResult } from '@deepseek-ai/dsh-typert-protocol'
-export type { RemoteResult }
-import type { CatalogEntry } from '../catalog.ts'
-
-export interface PluginManagerRemote {
-  listBundles(options?: { names?: readonly string[] }): Promise<RemoteResult<readonly BundleInfo[]>>
-  installBundle(spec: string, options?: InstallBundleOptions): Promise<RemoteResult<ChangeResult>>
-  cancelInstall(requestId: PluginInstallRequestId): Promise<RemoteResult<PluginInstallCancellation>>
-  removeBundle(name: string): Promise<RemoteResult<ChangeResult>>
-  setBundleEnabled(name: string, enabled: boolean): Promise<RemoteResult<ChangeResult>>
-  listVersions(name: string, options?: { registry?: string | null }): Promise<RemoteResult<PluginVersionList>>
-  updateBundle(name: string, version: string, options?: { registry?: string | null }): Promise<RemoteResult<PluginUpdateResult>>
-}
+import type { BundleInfo, ChangeResult, PluginInstallRequestId, PluginVersionList } from '@deepseek-ai/dsh-plugin-manager/types'
+import type { CatalogEntry, LocalizedText } from '../catalog.ts'
 
 export interface VersionInfo {
   latest?: string
   registry?: string | null
 }
 
-export function metaText(value: unknown, fallback: { en: string; zh: string }): { en: string; zh: string } {
+function metaText(value: unknown, fallback: LocalizedText): LocalizedText {
   if (typeof value === 'string' && value) return { en: value, zh: value }
-  if (typeof value !== 'object' || value === null) return fallback
-  const r = value as Record<string, unknown>
-  const en = typeof r.en === 'string' && r.en ? r.en : undefined
-  const zh = typeof r.zh === 'string' && r.zh ? r.zh : undefined
-  return en || zh ? { en: en ?? zh!, zh: zh ?? en! } : fallback
+  if (value && typeof value === 'object') {
+    const { en, zh } = value as { en?: unknown; zh?: unknown }
+    const e = typeof en === 'string' && en ? en : undefined
+    const z = typeof zh === 'string' && zh ? zh : undefined
+    if (e || z) return { en: e ?? z!, zh: z ?? e! }
+  }
+  return fallback
 }
 
 export function matchCatalog(entry: CatalogEntry, b?: BundleInfo) {
-  return {
-    ...entry,
-    bundle: b,
-    title: metaText(b?.meta?.title, entry.title),
-    description: metaText(b?.meta?.description, entry.description),
-  }
+  return { ...entry, bundle: b, title: metaText(b?.meta?.title, entry.title), description: metaText(b?.meta?.description, entry.description) }
 }
+
+export type RowItem = ReturnType<typeof matchCatalog>
 
 export function newerTargetFrom(list: PluginVersionList, current?: string) {
   if (list.status !== 'listed' || current === undefined) return undefined
@@ -69,8 +48,10 @@ export function changeErrorMessage(result: ChangeResult): string {
   return parts.filter(Boolean).join('\n\n') || 'operation failed'
 }
 
-export function isFailedChange(result: ChangeResult): boolean {
-  return result.application === 'failed' || result.application === 'cancelled'
+export const isFailedChange = (result: ChangeResult) => result.application === 'failed' || result.application === 'cancelled'
+
+export function localize(localeId: string, text: LocalizedText): string {
+  return localeId.toLowerCase().startsWith('zh') ? text.zh : text.en
 }
 
 /** Generate a UUIDv4 even in non-secure HTTP contexts where `crypto.randomUUID` is absent. */
@@ -79,7 +60,7 @@ export function newRequestId(cryptoLike: Crypto | undefined = globalThis.crypto)
     try {
       return cryptoLike.randomUUID() as PluginInstallRequestId
     } catch {
-      /* Fall through. */
+      /* Fall through to random bytes. */
     }
   }
   const bytes = new Uint8Array(16)

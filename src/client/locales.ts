@@ -186,3 +186,11 @@ export const zh = {
 } as const
 
 export const dictionaries = { en, zh }
+
+export const NS = 'dsh-patch-pack' as const
+
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
+  interface LocaleNamespaceMap {
+    [NS]: keyof typeof en
+  }
+}

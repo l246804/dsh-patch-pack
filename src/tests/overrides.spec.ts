@@ -4,7 +4,6 @@ import {
   applyManagedBlockText,
   buildSystemPromptText,
   configKey,
-  explicitOverridesOf,
   parseBundleOverrides,
   parseOverrideYaml,
 } from '../overrides.ts'
@@ -13,12 +12,14 @@ describe('override discovery', () => {
   it('derives pairs from each packages/* cordis.patch.yml and matches explicit manifest overrides', () => {
     for (const name of ['dsh-client-ui-workspace', 'dsh-client-ui-sidebar-files', 'dsh-exec-host']) {
       const pkgName = `@dsh-patch-pack/${name}`
-      const manifest = JSON.parse(readFileSync(`packages/${name}/package.json`, 'utf8')) as unknown
+      const manifest = JSON.parse(readFileSync(`packages/${name}/package.json`, 'utf8')) as {
+        dsh: { patchPack: { overrides: unknown } }
+      }
       const yaml = readFileSync(`packages/${name}/cordis.patch.yml`, 'utf8')
       const derived = parseOverrideYaml(pkgName, yaml)
       expect(derived.length).toBeGreaterThan(0)
-      expect(derived).toEqual(explicitOverridesOf(manifest))
-      expect(derived).toEqual(parseOverrideYaml(pkgName, yaml, manifest))
+      expect(derived).toEqual(manifest.dsh.patchPack.overrides)
+      expect(parseOverrideYaml(pkgName, yaml, { dsh: { patchPack: { overrides: derived } } })).toEqual(derived)
       for (const pair of derived) expect(pair.target).not.toBe(pair.row)
     }
   })
