@@ -2,13 +2,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vite-plus/test'
 import type { BundleInfo, ChangeResult } from '@deepseek-ai/dsh-plugin-manager/types'
 import { CATALOG } from '../catalog.ts'
-import {
-  changeErrorMessage,
-  featureStatusOf,
-  isFailedChange,
-  newerTargetFrom,
-  toFeatureView,
-} from '../client/plugin-client.ts'
+import { changeErrorMessage, isFailedChange, newerTargetFrom, matchCatalog } from '../client/plugin-client.ts'
 
 const baseBundle: BundleInfo = {
   name: 'pkg',
@@ -50,14 +44,15 @@ describe('built-in plugin catalog', () => {
   })
 
   it('derives feature status and localized metadata from real bundle state', () => {
-    expect(featureStatusOf(undefined)).toBe('not-installed')
-    expect(featureStatusOf(baseBundle)).toBe('enabled')
-    expect(featureStatusOf({ ...baseBundle, enabled: false })).toBe('disabled')
-    expect(featureStatusOf({ ...baseBundle, error: { code: 'load-failed' } as never })).toBe('broken')
-    expect(featureStatusOf({ ...baseBundle, installed: false, enabled: false })).toBe('not-installed')
+    expect(matchCatalog(CATALOG[0]!).bundle).toBeUndefined()
+    expect(matchCatalog(CATALOG[0]!, baseBundle).bundle?.enabled).toBe(true)
+    expect(matchCatalog(CATALOG[0]!, { ...baseBundle, enabled: false }).bundle?.enabled).toBe(false)
+    expect(
+      matchCatalog(CATALOG[0]!, { ...baseBundle, error: { code: 'load-failed' } as never }).bundle?.error,
+    ).toBeDefined()
 
     const entry = CATALOG[0]!
-    const view = toFeatureView(entry, {
+    const view = matchCatalog(entry, {
       ...baseBundle,
       version: '0.1.1',
       update: 'registry',
@@ -65,9 +60,9 @@ describe('built-in plugin catalog', () => {
     })
     expect(view.title).toEqual({ en: 'From meta', zh: '元数据标题' })
     expect(view.description).toEqual(entry.description)
-    expect(view.installedVersion).toBe('0.1.1')
-    expect(view.updateKind).toBe('registry')
-    expect(toFeatureView(entry, undefined).status).toBe('not-installed')
+    expect(view.bundle?.version).toBe('0.1.1')
+    expect(view.bundle?.update).toBe('registry')
+    expect(matchCatalog(entry).bundle).toBeUndefined()
   })
 
   it('finds the newest installable update version and formats change errors', () => {

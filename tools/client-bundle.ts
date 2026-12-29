@@ -160,9 +160,10 @@ export function dshClientBundle(options: DshClientBundleOptions) {
       order: 'post' as const,
       handler(_outputOptions: unknown, bundle: Record<string, BundleItem>): void {
         let css = ''
-        let replaced = false
+        let hasCssAsset = false
         for (const [fileName, item] of Object.entries(bundle)) {
           if (item.type !== 'asset' || !fileName.endsWith('.css')) continue
+          hasCssAsset = true
           css += typeof item.source === 'string' ? item.source : Buffer.from(item.source).toString('utf8')
           delete bundle[fileName]
         }
@@ -171,14 +172,29 @@ export function dshClientBundle(options: DshClientBundleOptions) {
           css,
           chunkItems.map((item) => item.code),
         )
-        css = stabilized.css
         chunkItems.forEach((item, index) => {
           item.code = stabilized.chunks[index] ?? item.code
         })
-        const stylesheets = css === '' ? '{}' : `{${JSON.stringify(stylesheetPath)}:{text:()=>${JSON.stringify(css)}}}`
+        const inlineEntry = !hasCssAsset
+        const stylesheets = hasCssAsset
+          ? css === ''
+            ? '{}'
+            : `{${JSON.stringify(stylesheetPath)}:{text:()=>${JSON.stringify(stabilized.css)}}}`
+          : META_PLACEHOLDER
+        let replaced = false
         for (const item of Object.values(bundle)) {
           if (item.type !== 'chunk' || !item.code.includes(META_PLACEHOLDER)) continue
-          item.code = item.code.replace(META_PLACEHOLDER, stylesheets)
+          if (inlineEntry) {
+            item.code = item.code
+              .replace(META_PLACEHOLDER, 'registeredStylesheets')
+              .replace('window.__ModuleLoader__.load(', 'let registeredStylesheets;window.__ModuleLoader__.load(')
+              .replace(
+                'return module.exports}',
+                'registeredStylesheets=module.exports.stylesheets;return module.exports}',
+              )
+          } else {
+            item.code = item.code.replace(META_PLACEHOLDER, stylesheets)
+          }
           replaced = true
         }
         if (!replaced) {

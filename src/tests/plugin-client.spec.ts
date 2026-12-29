@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test'
-import { newRequestId } from '../client/request-id.ts'
+import { newRequestId } from '../client/plugin-client.ts'
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
 

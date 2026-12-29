@@ -25,6 +25,13 @@ export default defineConfig({
     singleQuote: true,
     semi: false,
     printWidth: 120,
+    ignorePatterns: ['src/client/styles.css'],
+    overrides: [
+      {
+        files: ['src/client/**/*.{ts,tsx}'],
+        options: { printWidth: 160 },
+      },
+    ],
   },
   pack: [
     {

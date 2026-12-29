@@ -6,8 +6,10 @@ import {
   installSpecOf,
   reduceInstallState,
   sanitizeLogText,
+  installFailureText,
+  installPhaseTitle,
+  failureDetailLines,
 } from '../client/install-state.ts'
-import { failureDetailLines, installFailureText, installPhaseTitle } from '../client/install-copy.ts'
 import { dictionaries } from '../client/locales.ts'
 
 const reqA = 'req-a' as PluginInstallRequestId
@@ -82,7 +84,7 @@ describe('install dialog state machine', () => {
     }
     s = reduceInstallState(s, { type: 'settled', result })
     expect(s.phase).toBe('done')
-    expect(s.installedVersion).toBe('0.2.0-beta.1')
+    expect(s.result?.version).toBe('0.2.0-beta.1')
     expect(installPhaseTitle(s, t)).toBe(dictionaries.zh.installDoneTitle)
   })
 
@@ -103,7 +105,7 @@ describe('install dialog state machine', () => {
 
     s = reduceInstallState(s, { type: 'retry', requestId: reqB })
     expect(s.phase).toBe('starting')
-    expect(s.failure).toBeNull()
+    expect(s.result).toBeNull()
 
     s = reduceInstallState(s, { type: 'cancelling' })
     expect(s.phase).toBe('cancelling')

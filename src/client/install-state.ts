@@ -1,46 +1,27 @@
-import type {
-  ChangeResult,
-  PluginInstallFailureKind,
-  PluginInstallLogChunk,
-  PluginInstallProgress,
-  PluginInstallRequestId,
-} from '@deepseek-ai/dsh-plugin-manager/types'
+import type { ChangeResult, PluginInstallLogChunk, PluginInstallProgress, PluginInstallRequestId } from '@deepseek-ai/dsh-plugin-manager/types'
 
 export type InstallPhase = 'starting' | 'running' | 'cancelling' | 'applying' | 'done' | 'failed' | 'cancelled'
-
 export interface InstallRun {
-  readonly jobId: string
-  readonly command: string
-  readonly cwd: string
-  readonly output: string
-  readonly exitCode?: number | null
+  jobId: string
+  command: string
+  cwd: string
+  output: string
+  exitCode?: number | null
 }
-
 export interface InstallDialogState {
-  readonly open: boolean
-  readonly requestId?: PluginInstallRequestId
-  readonly phase: InstallPhase
-  readonly runs: readonly InstallRun[]
-  readonly detailsOpen: boolean
-  readonly logPath: string | null
-  readonly restartRequired: boolean
-  readonly restartReason?: string
-  readonly installedVersion: string | null
-  readonly failure: {
-    readonly kind?: PluginInstallFailureKind
-    readonly code?: string
-    readonly diagnostic: string
-    readonly stage?: ChangeResult['stage']
-    readonly pendingBuilds?: readonly string[]
-  } | null
-  readonly cancelNote?: 'too-late' | 'not-running' | 'cancelling'
+  open: boolean
+  requestId?: PluginInstallRequestId
+  phase: InstallPhase
+  runs: InstallRun[]
+  detailsOpen: boolean
+  result: ChangeResult | null
+  transportError?: string
+  cancelNote?: 'too-late' | 'not-running'
 }
-
 export type InstallDialogEvent =
-  | { type: 'open'; requestId: PluginInstallRequestId }
+  | { type: 'open' | 'retry'; requestId: PluginInstallRequestId }
   | { type: 'open-done'; version?: string }
   | { type: 'close' }
-  | { type: 'retry'; requestId: PluginInstallRequestId }
   | { type: 'progress'; progress: PluginInstallProgress }
   | { type: 'log'; chunk: PluginInstallLogChunk }
   | { type: 'toggle-details' }
@@ -54,94 +35,59 @@ export const INITIAL_INSTALL_STATE: InstallDialogState = {
   phase: 'starting',
   runs: [],
   detailsOpen: false,
-  logPath: null,
-  restartRequired: false,
-  installedVersion: null,
-  failure: null,
+  result: null,
 }
 
 export function isInstallPending(phase: InstallPhase): boolean {
   return phase === 'starting' || phase === 'running' || phase === 'cancelling' || phase === 'applying'
 }
 
-export function installSpecOf(packageName: string, version: string): string {
-  return `${packageName}@${version}`
-}
+export const installSpecOf = (packageName: string, version: string) => `${packageName}@${version}`
 
-/**
- * Keep SGR color codes for TerminalBlock, drop cursor-motion and erase-in-line
- * sequences, and turn carriage returns into line breaks. pnpm redraws progress
- * lines with `\r` and `\x1b[2K`; TerminalBlock replays those controls against the
- * whole accumulated string, which otherwise erases error text sharing a line.
- */
+// eslint-disable-next-line no-control-regex -- strip terminal SGR colors
+const SGR_RE = /\u001b\[[0-9;]*m/g
+
 export function sanitizeLogText(text: string): string {
-  // eslint-disable-next-line no-control-regex -- strip terminal CSI cursor sequences
-  const sgrOnly = text.replace(/\u001b\[[0-9;?]*[A-Za-su-z]/g, (seq) => (seq.endsWith('m') ? seq : ''))
-  return sgrOnly.replace(/\r\n/g, '\n').replace(/\r/g, '\n')
-}
-
-// eslint-disable-next-line no-control-regex -- strip terminal SGR color sequences
-const SGR_PATTERN = /\u001b\[[0-9;]*m/g
-
-function stripSgr(text: string): string {
-  return text.replace(SGR_PATTERN, '')
-}
-
-function isProgressNoise(line: string): boolean {
-  return stripSgr(line).trim().startsWith('Progress:')
+  // eslint-disable-next-line no-control-regex -- strip non-SGR CSI sequences
+  return text.replace(/\u001b\[[0-9;?]*[A-Za-z]/g, (s) => (s.endsWith('m') ? s : '')).replace(/\r\n?/g, '\n')
 }
 
 function appendCleanLog(prev: string, incoming: string): string {
-  const clean = sanitizeLogText(incoming)
-  const merged = prev + clean
-  const lines = merged.split('\n')
+  const lines = (prev + sanitizeLogText(incoming)).split('\n')
   if (lines.length > 4000) lines.splice(0, lines.length - 4000)
+  const isProg = (l: string) => l.replace(SGR_RE, '').trim().startsWith('Progress:')
   const out: string[] = []
   for (const line of lines) {
-    if (isProgressNoise(line)) {
-      const idx = out.length - 1
-      if (idx >= 0 && isProgressNoise(out[idx]!)) out[idx] = line
-      else out.push(line)
-      continue
-    }
-    out.push(line)
+    if (isProg(line) && out.length && isProg(out[out.length - 1]!)) out[out.length - 1] = line
+    else out.push(line)
   }
   return out.join('\n').slice(-80_000)
 }
 
-function mergeRunsWithPackageResult(runs: readonly InstallRun[], result: ChangeResult): readonly InstallRun[] {
+function mergeRuns(runs: InstallRun[], result: ChangeResult): InstallRun[] {
   const pkg = result.packageResult
   const fallbackExit = pkg?.exitCode ?? null
   if (runs.length === 0) {
-    if (pkg === undefined || pkg.output.trim() === '') return []
-    return [
-      {
-        jobId: 'settled-output',
-        command: `pnpm add (${result.target})`,
-        cwd: '',
-        output: appendCleanLog('', pkg.output),
-        exitCode: fallbackExit,
-      },
-    ]
+    return pkg?.output.trim()
+      ? [
+          {
+            jobId: 'settled',
+            command: `pnpm add (${result.target})`,
+            cwd: '',
+            output: appendCleanLog('', pkg.output),
+            exitCode: fallbackExit,
+          },
+        ]
+      : []
   }
-  return runs.map((run, index) => {
-    const isLast = index === runs.length - 1
+  return runs.map((run, i) => {
+    const last = i === runs.length - 1
     let output = run.output
-    if (isLast && pkg !== undefined && pkg.output.trim().length > 0) {
-      // If the tail of packageResult did not reach our streamed log, append the missing part
-      // so failure diagnostics are never lost to event ordering or chunk boundaries.
-      const cleanPkg = appendCleanLog('', pkg.output)
-      const probe = stripSgr(cleanPkg).trim().slice(-160)
-      const plainRun = stripSgr(output)
-      if (probe.length > 0 && !plainRun.includes(probe)) {
-        output = appendCleanLog(output, pkg.output)
-      }
+    if (last && pkg?.output.trim()) {
+      const probe = appendCleanLog('', pkg.output).replace(SGR_RE, '').trim().slice(-160)
+      if (probe && !output.replace(SGR_RE, '').includes(probe)) output = appendCleanLog(output, pkg.output)
     }
-    return {
-      ...run,
-      output,
-      ...(run.exitCode !== undefined ? {} : { exitCode: isLast ? fallbackExit : null }),
-    }
+    return { ...run, output, exitCode: run.exitCode !== undefined ? run.exitCode : last ? fallbackExit : null }
   })
 }
 
@@ -153,117 +99,121 @@ export function reduceInstallState(state: InstallDialogState, event: InstallDial
         ...INITIAL_INSTALL_STATE,
         open: true,
         requestId: event.requestId,
-        detailsOpen: state.open ? state.detailsOpen : false,
+        detailsOpen: state.open && state.detailsOpen,
       }
     case 'open-done':
       return {
         ...INITIAL_INSTALL_STATE,
         open: true,
         phase: 'done',
-        installedVersion: event.version ?? null,
+        result: { changed: true, application: 'applied', stage: 'install', target: '', version: event.version },
       }
     case 'close':
       return { ...state, open: false }
     case 'progress': {
-      if (state.phase !== 'starting' && state.phase !== 'running' && state.phase !== 'cancelling') return state
+      if (!isInstallPending(state.phase)) return state
       if (state.requestId !== undefined && event.progress.requestId !== state.requestId) return state
-      const nextPhase: InstallPhase =
-        event.progress.phase === 'installing'
-          ? 'running'
-          : event.progress.phase === 'applying'
-            ? 'applying'
-            : 'cancelling'
-      return { ...state, phase: nextPhase, ...(event.progress.phase === 'cancelling' ? { cancelNote: undefined } : {}) }
+      const p = event.progress.phase
+      const phase: InstallPhase = p === 'installing' ? 'running' : p === 'applying' ? 'applying' : 'cancelling'
+      return { ...state, phase, cancelNote: undefined }
     }
     case 'log': {
       const { chunk } = event
-      if (state.requestId === undefined || chunk.requestId !== state.requestId) return state
-      if (chunk.text === '' && chunk.exitCode === undefined) return state
-      const command = chunk.argv.join(' ')
-      const existing = state.runs.find((run) => run.jobId === chunk.jobId)
-      const runs: readonly InstallRun[] =
-        existing === undefined
-          ? [
-              ...state.runs,
-              {
-                jobId: chunk.jobId,
-                command,
-                cwd: chunk.cwd,
-                output: appendCleanLog('', chunk.text),
-                ...(chunk.exitCode === undefined ? {} : { exitCode: chunk.exitCode }),
-              },
-            ]
-          : state.runs.map((run) =>
-              run.jobId !== chunk.jobId
-                ? run
-                : {
-                    ...run,
-                    output: appendCleanLog(run.output, chunk.text),
-                    ...(chunk.exitCode === undefined ? {} : { exitCode: chunk.exitCode }),
-                  },
-            )
-      const phase: InstallPhase = state.phase === 'starting' && chunk.exitCode === undefined ? 'running' : state.phase
-      return { ...state, runs, phase }
+      if (state.requestId === undefined || chunk.requestId !== state.requestId || (!chunk.text && chunk.exitCode === undefined)) return state
+      const item: InstallRun = {
+        jobId: chunk.jobId,
+        command: chunk.argv.join(' '),
+        cwd: chunk.cwd,
+        output: appendCleanLog('', chunk.text),
+        ...(chunk.exitCode !== undefined ? { exitCode: chunk.exitCode } : {}),
+      }
+      const runs = state.runs.some((r) => r.jobId === chunk.jobId)
+        ? state.runs.map((r) =>
+            r.jobId !== chunk.jobId
+              ? r
+              : {
+                  ...r,
+                  output: appendCleanLog(r.output, chunk.text),
+                  ...(chunk.exitCode !== undefined ? { exitCode: chunk.exitCode } : {}),
+                },
+          )
+        : [...state.runs, item]
+      return {
+        ...state,
+        runs,
+        phase: state.phase === 'starting' && chunk.exitCode === undefined ? 'running' : state.phase,
+      }
     }
     case 'toggle-details':
       return { ...state, detailsOpen: !state.detailsOpen }
     case 'cancelling':
-      if (!isInstallPending(state.phase) || state.phase === 'applying') return state
-      return { ...state, phase: 'cancelling' }
+      return !isInstallPending(state.phase) || state.phase === 'applying' ? state : { ...state, phase: 'cancelling' }
     case 'cancel-note':
       return { ...state, cancelNote: event.status }
     case 'settled': {
       const { result } = event
-      const logPath = result.packageResult?.logPath ?? null
-      const runs = mergeRunsWithPackageResult(state.runs, result)
-      if (result.application === 'cancelled') {
-        return {
-          ...state,
-          phase: 'cancelled',
-          runs,
-          logPath,
-          failure: null,
-        }
-      }
-      if (result.application === 'failed') {
-        const pkgDiag = result.packageResult?.output ?? ''
-        const diagnostic = [result.error?.diagnostic ?? '', pkgDiag].filter((part) => part.trim().length > 0).join('\n')
-        return {
-          ...state,
-          phase: 'failed',
-          runs,
-          logPath,
-          failure: {
-            ...(result.packageResult?.kind === undefined ? {} : { kind: result.packageResult.kind }),
-            ...(result.error?.code === undefined ? {} : { code: result.error.code }),
-            diagnostic: diagnostic || result.error?.code || 'operation failed',
-            stage: result.stage,
-            ...(result.pendingBuilds === undefined ? {} : { pendingBuilds: result.pendingBuilds }),
-          },
-        }
-      }
-      return {
-        ...state,
-        phase: 'done',
-        runs,
-        logPath,
-        installedVersion: result.version ?? null,
-        restartRequired: result.application === 'restart-required',
-        ...(result.restartReason === undefined ? {} : { restartReason: result.restartReason }),
-        failure: null,
-      }
+      const phase: InstallPhase = result.application === 'cancelled' ? 'cancelled' : result.application === 'failed' ? 'failed' : 'done'
+      return { ...state, phase, runs: mergeRuns(state.runs, result), result }
     }
     case 'transport-error':
-      return {
-        ...state,
-        phase: 'failed',
-        runs: mergeRunsWithPackageResult(state.runs, {
-          changed: false,
-          application: 'failed',
-          stage: 'install',
-          target: '',
-        }),
-        failure: { diagnostic: event.message },
-      }
+      return { ...state, phase: 'failed', transportError: event.message }
   }
+}
+
+type Translate = (key: string, params?: Record<string, unknown>) => string
+const PHASE_TITLE_KEYS: Record<InstallPhase, string> = {
+  done: 'installDoneTitle',
+  failed: 'installFailedTitle',
+  cancelled: 'installCancelledTitle',
+  running: 'installingTitle',
+  cancelling: 'installCancelling',
+  applying: 'installApplying',
+  starting: 'installStarting',
+}
+export const installPhaseTitle = (s: InstallDialogState, t: Translate) => t(PHASE_TITLE_KEYS[s.phase])
+
+export function failureDetailLines(diagnostic: string): string[] {
+  // eslint-disable-next-line no-control-regex -- strip OSC terminal sequences
+  const lines = sanitizeLogText(diagnostic.replace(/\u001b\][^\u0007]*(\u0007|\u001b\\)/g, ''))
+    .split('\n')
+    .map((l) => l.replace(SGR_RE, '').trim())
+    .filter((l) => l && !/^(Progress:|Packages:|\+|-|\[WARN\]|✓|√)/.test(l))
+  const errs = lines.filter((l) => /ERR_PNPM_|ERR!|Error:|error:|minimumReleaseAge|ETARGET|404|No matching version|rejected/i.test(l))
+  return [...new Set(errs.length ? errs : lines)].slice(0, 8)
+}
+
+const FAILURE_KIND_COPY: Record<string, string> = {
+  'pnpm-missing': 'installFailurePnpmMissing',
+  timeout: 'installFailureTimeout',
+  'not-found': 'installFailureNotFound',
+  'no-matching-version': 'installFailureNoMatchingVersion',
+  network: 'installFailureNetwork',
+  'disk-full': 'installFailureDiskFull',
+  permission: 'installFailurePermission',
+  'build-blocked': 'installFailureBuildBlocked',
+  integrity: 'installFailureIntegrity',
+}
+export function installFailureText(s: InstallDialogState, t: Translate): string {
+  if (s.phase === 'cancelled') return t('installCancelledDetail')
+  const f = s.result
+  const diag = `${f?.error?.diagnostic ?? ''}\n${f?.packageResult?.output ?? ''}\n${s.transportError ?? ''}`
+  const code = f?.error?.code
+  if (/minimumReleaseAge|MINIMUM_RELEASE_AGE/i.test(diag)) return t('installFailureCooldown')
+  if (code === 'not-bundle' || code === 'unexpected-package') return t('installFailureVersionMismatch')
+  if (code === 'incompatible-version') return t('installFailureIncompatible')
+  const kind = f?.packageResult?.kind
+  return t((kind && FAILURE_KIND_COPY[kind]) || 'installFailureGeneric')
+}
+
+const RESTART_REASON_COPY: Record<string, string> = {
+  'no-hmr': 'restartReasonNoHmr',
+  'package-moved': 'restartReasonPackageMoved',
+  'host-module': 'restartReasonHostModule',
+  'unmanaged-plugin': 'restartReasonUnmanagedPlugin',
+  'module-comparison': 'restartReasonModuleComparison',
+}
+export function installRestartText(s: InstallDialogState, t: Translate): string {
+  const reason = s.result?.restartReason
+  const key = reason ? RESTART_REASON_COPY[reason] : undefined
+  return t('installDoneRestart', { reason: key ? t(key) : '' }).trim()
 }
