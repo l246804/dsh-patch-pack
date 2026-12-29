@@ -95,6 +95,18 @@
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"
+    },
+    "patchPack": {
+      "overrides": [
+        {
+          "target": "exec-host",
+          "row": "patch-pack-exec-host"
+        },
+        {
+          "target": "exec-host-ssh-config",
+          "row": "patch-pack-exec-host-ssh-config"
+        }
+      ]
     }
   }
 }

@@ -53,6 +53,10 @@
     "release:plan": "vpx tools/release.ts plan",
     "release:pack": "vpx tools/release.ts pack"
   },
+  "dependencies": {
+    "@deepseek-ai/cordis-plugin-include": "catalog:deepseek-ai",
+    "yaml": "^2.9.1"
+  },
   "devDependencies": {
     "@deepseek-ai/cordis": "catalog:deepseek-ai",
     "@deepseek-ai/dsh-api-remote-access": "catalog:deepseek-ai",

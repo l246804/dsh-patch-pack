@@ -239,6 +239,13 @@ catalogs:
 importers:
 
   .:
+    dependencies:
+      '@deepseek-ai/cordis-plugin-include':
+        specifier: catalog:deepseek-ai
+        version: 1.3.0(@deepseek-ai/cordis-plugin-loader@1.3.0)(@deepseek-ai/cordis@4.3.0)
+      yaml:
+        specifier: ^2.9.1
+        version: 2.9.1
     devDependencies:
       '@deepseek-ai/cordis':
         specifier: catalog:deepseek-ai

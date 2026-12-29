@@ -112,6 +112,14 @@
         "@deepseek-ai/dsh-client-ui-sidebar",
         "@deepseek-ai/dsh-client-ui-context-menu"
       ]
+    },
+    "patchPack": {
+      "overrides": [
+        {
+          "target": "ui-workspace",
+          "row": "patch-pack-ui-workspace"
+        }
+      ]
     }
   }
 }

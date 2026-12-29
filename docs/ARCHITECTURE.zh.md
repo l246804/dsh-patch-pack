@@ -31,7 +31,7 @@
 
 ## 4. 行覆盖
 
-bundle `cordis.patch.yml` 的结构：
+子包 `cordis.patch.yml` 自带行覆盖声明，`package.json` 同时声明 `dsh.patchPack.overrides` 显式映射：
 
 ```yaml
 - id: <official-row-id>
@@ -42,11 +42,19 @@ bundle `cordis.patch.yml` 的结构：
       name: '<package name or subpath entry>'
 ```
 
-规则：
+主包 Host 入口（`src/index.ts` 与 `src/host-runtime.ts` 的 `OverrideRuntime`）在 profile 中有 `profileContext` 时启动，对所有 `CATALOG` 内处于启用状态的替换插件包统一生效，不硬编码行 id：
+
+- 映射解析：优先读取子包 `package.json` 的 `dsh.patchPack.overrides`（`[{ target, row }]`）；未声明时从子包 `cordis.patch.yml` 自动推导（非 `insert` 且 `disabled: true` 的非本包行与 `insert` 的本包行按声明顺序配对）。`src/overrides.ts` 是纯函数实现，有单元测试。
+- 受管禁用块：主包在 profile `cordis.patch.yml` 末尾的标记注释之间（`# >>> dsh-patch-pack managed replacements ...`）写入每个被覆盖官方行的 `disabled: true`，停用时移除。profile `cordis.patch.yml` 在组合顺序上位于所有 bundle patch 之后，因此无论 `dsh.profile.bundles` 顺序如何（例如官方 `client-ui-exec-host` 被追加在替换包后面），官方行都不会被重新启用；受管块编辑不触碰块外的用户配置和注释。
+- 双向配置同步：对每一对 `(target, row)`，主包读取官方 `configEditor.configuration()` 得到的磁盘层配置（不依赖禁用中间态的运行时对象），监听 `app-boot/config-reload`、`loader/config-update` 和 `internal/commit`（只在根 `AsyncResource` 上下文中调度以避开 HMR 嵌套事务限制），检测哪一侧发生了持久化变更并把配置写入另一侧（修改 `profile cordis.patch.yml` 的最后一条该 id 配置项或追加新项）。首次配对以官方行配置合并替换行默认配置；禁止用空配置覆盖非空配置。停用或卸载替换包后，官方行恢复启用并保留同步后的最新配置。
+- 会话系统提示词：主包通过 `ctx.inject(['systemPrompt'], ...)` 注册名为 `dsh-patch-pack:replacements` 的 prompt section（`order: 3050`），动态输出当前生效的 `官方行 -> 替换行` 映射和双向配置同步规则，提示 agent 优先改替换行配置、不要手动重新启用被禁用的官方行，也不需要手动调整 `bundles` 顺序。
+
+子包层面的规则：
 
 - 不要修改已有行的 `name`：Cordis include 有 `name mismatch` 保护。新行 id 使用 `patch-pack-` 前缀。
 - 目标 id 在 profile 中不存在时，Cordis 只 warn 不报错，因此 bundle 补丁对没有该行的 profile（例如没有挂 `exec-host` 的 profile）也安全。
 - 一个声明了 `dsh.client` 的包只能被一个 active 插入行引用，否则 `client-modules` 会报告同模块多源。纯 Host 包（如 `dsh-exec-host`）可以插入多个不同子路径入口的行。
+- 若替换行注册与官方行相同的独占 `Service`（如 `execHosts`），入口使用 `host-entry.ts` 等待上一个提供方通过 `internal/service` 注销后再挂载，避免 Loader `Group.update` 并发释放旧行与启动新行时撞服务名。
 
 | 包                                     | 禁用的官方行                        | 插入的行                                                                                                                                            |
 | -------------------------------------- | ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -56,7 +64,7 @@ bundle `cordis.patch.yml` 的结构：
 
 ## 5. 插件列表与 pluginManager
 
-主包客户端在官方插件详情页插槽 `plugins.bundle.config` 中以 key `dsh-patch-pack` 注册，并只在 `view === 'page'` 时渲染插件列表。面板直接调用 `ctx.remote.pluginManager`。`pluginManager.listBundles({ names })` 是安装状态的唯一来源：返回的 `BundleInfo` 携带 `installed`、`enabled`、`version`、`removable`、`update`、`meta` 和 `error`。面板还监听 `plugin-manager/changed` 和 `plugin-manager/install-log` 事件并据此刷新。主包没有任何自建 HTTP 路由、没有 `src/patch-store.ts`、没有 `$DSH_HOME/dsh-patch-pack/state.json` 状态文件，也没有基线备份目录。
+主包客户端在官方插件详情页插槽 `plugins.bundle.config` 中以 key `dsh-patch-pack` 注册，并只在 `view === 'page'` 时渲染插件列表。面板直接调用 `ctx.remote.pluginManager`。`pluginManager.listBundles({ names })` 是安装状态的唯一来源：返回的 `BundleInfo` 携带 `installed`、`enabled`、`version`、`removable`、`update`、`meta` 和 `error`。面板还监听 `plugin-manager/changed` 和 `plugin-manager/install-log` 事件并据此刷新。主包 Host 侧只写 profile `cordis.patch.yml` 的受管禁用与配置同步项，没有任何自建 HTTP 路由、没有 `src/patch-store.ts`、没有 `$DSH_HOME/dsh-patch-pack/state.json` 状态文件，也没有基线备份目录。
 
 `src/catalog.ts` 导出 `CATALOG`，它是内置条目的唯一清单：每个条目有 `packageName`、兜底的 `title` 和 `description`。已安装包的标题、描述和图标优先取 `BundleInfo.meta`，它读自包的 `locale/<code>.json` 的 `meta.title`、`meta.description` 和 `icon.svg`。
 

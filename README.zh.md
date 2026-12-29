@@ -51,11 +51,11 @@ DeepSeek Harness 随包发布内置插件的源码，所以社区可以修复那
 
 2. 打开 DSH 插件页，找到 `DSH Patch Pack` 并打开其详情页。
 
-3. 在插件列表中点击某个 bundle 的 **安装**。安装会把精确版本写进 profile 的 `package.json` `dependencies`，并把该 bundle 加入 `dsh.profile.bundles`，随后 Loader 加载它的 `cordis.patch.yml` 接管官方行。启用 HMR 时变更立即生效；否则面板会显示重启横幅，请重启 DSH。点击 **检查更新** 和 **更新** 升级 bundle，或点击 **卸载** 移除并恢复官方插件。用开关启用或停用一个 bundle。
+3. 在插件列表中点击某个 bundle 的 **安装**。安装会把精确版本写进 profile 的 `package.json` `dependencies`，并把该 bundle 加入 `dsh.profile.bundles`，随后 Loader 加载它的 `cordis.patch.yml` 接管官方行；主包在 profile `cordis.patch.yml` 末尾维护受管禁用块（不受 bundles 顺序影响），并在官方行与替换行之间双向同步配置（任一侧改配置另一侧自动跟进）。启用 HMR 时变更立即生效；否则面板会显示重启横幅，请重启 DSH。点击 **检查更新** 和 **更新** 升级 bundle，或点击 **卸载** 移除并恢复官方插件。用开关启用或停用一个 bundle。
 
 在本地检出中开发时，先运行 `vp install && vp run -r build`，再用 `dsh plugin --profile web add link:$(pwd)` 安装主包，并用 `dsh plugin --profile web add link:$(pwd)/packages/<name>` 安装一个 bundle 包。
 
-面板只从 `pluginManager.listBundles({ names })` 读取安装状态，并监听 `plugin-manager/changed` 和 `plugin-manager/install-log` 事件。它没有 HTTP 路由、没有状态文件，也没有基线备份。所有管理操作都通过官方 `pluginManager`，它负责 Host 所有者或管理权限校验、`engines.dsh` 兼容性预检和互斥锁。因为这些 bundle 包本身就是标准 DSH bundle，安装后也会出现在官方插件页的“我的插件”里，在那边启停或卸载共享同一份 profile 状态。
+安装状态只从 `pluginManager.listBundles({ names })` 读取，并监听 `plugin-manager/changed` 和 `plugin-manager/install-log` 事件。它没有 HTTP 路由、没有状态文件，也没有基线备份。所有管理操作都通过官方 `pluginManager`，它负责 Host 所有者或管理权限校验、`engines.dsh` 兼容性预检和互斥锁。因为这些 bundle 包本身就是标准 DSH bundle，安装后也会出现在官方插件页的“我的插件”里，在那边启停或卸载共享同一份 profile 状态。
 
 ## 兼容性
 

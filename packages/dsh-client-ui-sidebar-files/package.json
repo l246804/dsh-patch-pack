@@ -91,6 +91,14 @@
         "@deepseek-ai/dsh-client-shortcuts",
         "@deepseek-ai/dsh-client-ui-context-menu"
       ]
+    },
+    "patchPack": {
+      "overrides": [
+        {
+          "target": "ui-sidebar-files",
+          "row": "patch-pack-ui-sidebar-files"
+        }
+      ]
     }
   }
 }

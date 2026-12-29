@@ -31,7 +31,7 @@ This document defines the package roles, the row override contract, the plugin l
 
 ## 4. Row overrides
 
-The shape of a bundle `cordis.patch.yml`:
+A child bundle declares its override in `cordis.patch.yml` and lists an explicit mapping in `package.json` under `dsh.patchPack.overrides`:
 
 ```yaml
 - id: <official-row-id>
@@ -42,11 +42,19 @@ The shape of a bundle `cordis.patch.yml`:
       name: '<package name or subpath entry>'
 ```
 
-Rules:
+The main package Host entry (`OverrideRuntime` in `src/index.ts` and `src/host-runtime.ts`) runs whenever `profileContext` is present and applies uniformly to every enabled replacement package in `CATALOG`, with no hardcoded row ids:
+
+- Mapping resolution: prefers `dsh.patchPack.overrides` in the child `package.json` (`[{ target, row }]`); when absent, derives pairs from the child `cordis.patch.yml` by pairing non-`insert` `disabled: true` non-own rows with inserted own rows in declaration order. `src/overrides.ts` holds the pure functions and is unit-tested.
+- Managed disable block: the main package writes `disabled: true` for each overridden official row between marker comments at the end of the profile `cordis.patch.yml` (`# >>> dsh-patch-pack managed replacements ...`) and removes them on disable. The profile `cordis.patch.yml` applies after every bundle patch, so official rows stay disabled regardless of `dsh.profile.bundles` order (even if an official bundle such as `client-ui-exec-host` is appended after the replacement). Editing leaves user lines outside the markers untouched.
+- Bidirectional config sync: for every `(target, row)` pair the main package reads disk-layer configs via official `configEditor.configuration()` (never runtime objects mid-reload), listens on `app-boot/config-reload`, `loader/config-update` and `internal/commit` (scheduling on a root `AsyncResource` so HMR nested-transaction guards never trip), and persists changes to the side that did not change by updating the last config item for that id in the profile `cordis.patch.yml` or appending one. Initial pairing merges the official config over the replacement defaults; an empty config never overwrites a non-empty one. Disabling or uninstalling restores the official row with the latest synced config.
+- Session system prompt: the main package registers a `systemPrompt` section `dsh-patch-pack:replacements` (`order: 3050`) via `ctx.inject(['systemPrompt'], ...)` that outputs the currently active `official row -> replacement row` mapping and the bidirectional sync rules, telling agents to edit the replacement row config, not to manually re-enable disabled official rows, and that `bundles` ordering needs no adjustment.
+
+Bundle-level rules:
 
 - Never change the `name` of an existing row: Cordis include has a `name mismatch` guard. New row ids use the `patch-pack-` prefix.
 - When a target id does not exist in the profile, Cordis only warns and does not fail, so a bundle patch is safe on a profile without that row (for example a profile without `exec-host`).
 - A package that declares `dsh.client` may be referenced by only one active inserted row, or `client-modules` reports multiple sources for the same module. A pure Host package such as `dsh-exec-host` may insert several rows with different subpath entries.
+- When a replacement row provides the same exclusive `Service` as an official row (such as `execHosts`), its entry (`host-entry.ts`) waits on `internal/service` for the previous provider to unregister before mounting, because Loader `Group.update` disposes replaced rows concurrently with starting new ones.
 
 | Package                                | Official rows disabled              | Inserted rows                                                                                                                                       |
 | -------------------------------------- | ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -56,7 +64,7 @@ Rules:
 
 ## 5. Plugin list and the plugin manager
 
-The main package client registers in the official plugin detail page slot `plugins.bundle.config` with the key `dsh-patch-pack` and renders the Plugin list only when `view === 'page'`. The panel calls `ctx.remote.pluginManager` directly. `pluginManager.listBundles({ names })` is the only source of install state: the returned `BundleInfo` carries `installed`, `enabled`, `version`, `removable`, `update`, `meta` and `error`. The panel also listens to the `plugin-manager/changed` and `plugin-manager/install-log` events and refreshes on both. The main package has no HTTP route of its own, no `src/patch-store.ts`, no `$DSH_HOME/dsh-patch-pack/state.json` state file and no baseline backup directory.
+The main package client registers in the official plugin detail page slot `plugins.bundle.config` with the key `dsh-patch-pack` and renders the Plugin list only when `view === 'page'`. The panel calls `ctx.remote.pluginManager` directly. `pluginManager.listBundles({ names })` is the only source of install state: the returned `BundleInfo` carries `installed`, `enabled`, `version`, `removable`, `update`, `meta` and `error`. The panel also listens to the `plugin-manager/changed` and `plugin-manager/install-log` events and refreshes on both. On the Host side the main package writes only the managed disable and config sync entries in the profile `cordis.patch.yml`, and it has no HTTP route of its own, no `src/patch-store.ts`, no `$DSH_HOME/dsh-patch-pack/state.json` state file and no baseline backup directory.
 
 `src/catalog.ts` exports `CATALOG`, the single list of built-in entries: each entry has a `packageName`, a fallback `title` and a fallback `description`. For an installed package the title, description and icon come first from `BundleInfo.meta`, which is read from the package's `locale/<code>.json` `meta.title` and `meta.description` and `icon.svg`.
 
