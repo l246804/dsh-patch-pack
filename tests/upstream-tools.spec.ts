@@ -33,8 +33,13 @@ describe('upstream child manifest generation', () => {
   const spec: PackageSpec = {
     upstream: '@deepseek-ai/demo',
     extraSources: [],
-    title: { en: 'Demo patch', zh: '演示补丁' },
-    description: { en: 'Changes demo behavior.', zh: '修改演示行为。' },
+    label: { en: 'Demo domain', zh: '演示领域' },
+    features: [
+      {
+        title: { en: 'Demo shortcut', zh: '演示快捷操作' },
+        description: { en: 'Adds a shortcut.', zh: '增加快捷操作。' },
+      },
+    ],
   }
 
   it('rewrites dependencies to repository catalogs and omits custom patchPack fields', () => {
@@ -98,16 +103,16 @@ describe('upstream child manifest generation', () => {
         string,
         {
           upstream: string
-          title: { en: string; zh: string }
-          description: { en: string }
+          label: { en: string; zh: string }
+          features: Array<{ title: { en: string } }>
           extraSources: Array<{ package: string }>
         },
       ]
     >) {
       expect(cfg.upstream[entry.upstream]).toBeDefined()
-      expect(entry.title.en.length).toBeGreaterThan(0)
-      expect(entry.title.zh.length).toBeGreaterThan(0)
-      expect(entry.description.en.length).toBeGreaterThan(0)
+      expect(entry.label.en.length).toBeGreaterThan(0)
+      expect(entry.label.zh.length).toBeGreaterThan(0)
+      expect(entry.features.length).toBeGreaterThan(0)
       for (const extra of entry.extraSources) expect(cfg.upstream[extra.package]).toBeDefined()
       expect(existsSync(join(process.cwd(), 'packages', dir))).toBe(true)
     }

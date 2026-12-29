@@ -1,26 +1,30 @@
-# Execution host SSH compatibility
+# @dsh-patch-pack/dsh-exec-host
 
 <!-- i18n:switcher -->
 
 English | [简体中文](DETAIL.zh.md)
 <!-- /i18n:switcher -->
 
-Replaces the official `@deepseek-ai/dsh-exec-host` and `@deepseek-ai/dsh-exec-host-ssh-config` bundles. Fixes remote execution host connections from desktop builds by replacing V8-dependent message encoding with a portable binary format.
+A community replacement for the official `@deepseek-ai/dsh-exec-host` and `@deepseek-ai/dsh-exec-host-ssh-config` bundles. It improves execution host communication over SSH while keeping the official settings and workflow familiar.
 
-## The problem
+## Features
 
-Desktop builds such as Electron bundle a different V8 engine version from the Node.js runtime running on remote SSH servers. The official execution host serializes messages with `node:v8`, whose wire format depends on the V8 version.
+<!-- features:table:start -->
 
-When desktop Electron writes V8 serialization version `0xff10` but a remote Node.js `24.22.3` daemon only accepts `0xff0f`, every remote call fails with `Unable to deserialize cloned data due to invalid or unsupported version` — even though both sides report the same Node.js version, and downgrading or upgrading the remote Node.js release does not fix the mismatch.
+| Feature                             | What it does                                                                                              |
+| ----------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| **V8-independent wire codec**       | Replaces node:v8 serialization with a portable binary codec so Electron and remote Node.js talk reliably. |
+| **Coexists with unpatched clients** | Uses a separate versioned daemon file on remote hosts and never overwrites the official version 1 daemon. |
+| **SSH config aliases keep working** | Discovers hosts from your SSH config file and refreshes the list automatically when the file changes.     |
 
-## What it does
+<!-- features:table:end -->
 
-- **Version-independent wire format**: messages between DSH and the remote execution daemon use a binary codec that does not depend on V8. Structured data, binary buffers, dates, regular expressions, maps, sets, bigints, cyclic references, and errors all survive the trip intact.
-- **Safe alongside unpatched clients**: the patched daemon installs on remote hosts under its own versioned file name. It never overwrites or reuses the official daemon file, so with default settings a patched desktop app and an unpatched CLI can connect to the same SSH machine without breaking each other.
-- **SSH config aliases work as before**: hosts and aliases in your SSH config file are still discovered automatically, and editing the file updates the host list.
+## Background
+
+Desktop builds such as Electron bundle a different V8 engine from the Node.js runtime on remote SSH servers. The official execution host serializes messages with `node:v8`, whose binary format depends on the V8 version. When desktop Electron writes serialization version `0xff10` and the remote Node.js daemon accepts only `0xff0f`, remote calls fail with `Unable to deserialize cloned data due to invalid or unsupported version` even when both sides report the same Node.js version.
 
 ## Limitations
 
 - Applies to SSH execution hosts only. Local machine commands do not use this protocol.
-- The patched bundle only talks to daemons speaking its version 2 protocol; it never reuses an official version 1 daemon.
-- If you explicitly set a custom `daemonPath` shared with an unpatched client, each side expects its own protocol at that path. Keep the default daemon path (or give each setup a distinct `daemonPath`) so neither side tries to connect to a daemon running a different protocol.
+- The patched daemon only talks to its own version 2 protocol and never reuses an official version 1 daemon.
+- If you set a custom `daemonPath` shared with an unpatched client, both sides expect their own protocol at that path. Keep the default path (or give each setup a distinct `daemonPath`) so they never try to connect to a daemon running a different protocol.

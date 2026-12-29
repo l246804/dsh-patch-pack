@@ -106,8 +106,8 @@ function PanelView({ s, t }: { s: ReturnType<typeof useController>; t: Translate
       {s.installTarget && (
         <InstallPluginModal
           state={s.installState}
-          title={s.installTarget.title}
-          description={s.installTarget.description}
+          title={s.installTarget.label}
+          featureTitles={s.installTarget.features.map((ft) => ft.title)}
           spec={installSpecOf(s.installTarget.packageName, BUNDLE_VERSION)}
           version={BUNDLE_VERSION}
           localeId={s.localeId}

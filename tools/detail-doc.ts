@@ -1,16 +1,20 @@
+import type { FeatureItem } from './upstream-manifest.ts'
+
 /**
  * Layout contract for child package docs/DETAIL.md and docs/DETAIL.zh.md.
  *
- * The primary audience reads these pages on GitHub, so they carry a normal H1
- * title and a working language switcher. Content answers three user questions:
- * what problem it fixes, what using it looks like, and what limits apply. Shared
- * host behavior (config sync, disable/uninstall restoring official rows) belongs
- * to the main package README, not repeated in every child document.
+ * Primary audience: readers on GitHub. H1 is always the package name so adding
+ * features never changes the page title. The feature table is generated from
+ * patches.json between marker comments; only prose (background and limits) is
+ * handwritten.
  */
 
-export const DETAIL_HEADINGS = {
-  en: ['The problem', 'What it does', 'Limitations'],
-  zh: ['解决的问题', '使用效果', '注意事项'],
+export const FEATURE_TABLE_START = '<!-- features:table:start -->'
+export const FEATURE_TABLE_END = '<!-- features:table:end -->'
+
+export const DETAIL_H2 = {
+  en: ['Features', 'Background', 'Limitations'],
+  zh: ['功能一览', '背景与原因', '注意事项'],
 } as const
 
 const FORBIDDEN_PATTERNS: Array<{ pattern: RegExp; reason: string }> = [
@@ -25,66 +29,149 @@ const FORBIDDEN_PATTERNS: Array<{ pattern: RegExp; reason: string }> = [
   },
   {
     pattern: /\bHMR\b|hot[- ]reload|热重载|热更新|重启/i,
-    reason: 'runtime reload details belong to the main bundle panel, not per-package docs',
+    reason: 'runtime reload details belong to the main bundle, not per-package docs',
   },
   {
     pattern: /cordis\.patch\.yml|pluginManager\.|internal\/service/i,
-    reason: 'loader and host internals are not user-facing behavior',
+    reason: 'loader internals are not user-facing behavior',
   },
-  {
-    pattern: /\d+\.\d+\.\d+(?:-rc\.|-beta\.)\d*/,
-    reason: 'hardcoded version numbers drift on every release; `engines.dsh` owns compatibility',
-  },
+  { pattern: /\d+\.\d+\.\d+(?:-rc\.|-beta\.)\d*/, reason: 'hardcoded version numbers drift on every release' },
 ]
 
-export function checkDetailDocument(content: string, lang: keyof typeof DETAIL_HEADINGS): string[] {
+function escapeCell(text: string): string {
+  return text.replace(/\|/g, '\\|').replace(/\s+/g, ' ').trim()
+}
+
+function featureRows(features: readonly FeatureItem[], lang: 'en' | 'zh'): string[][] {
+  const header = lang === 'zh' ? ['功能', '说明'] : ['Feature', 'What it does']
+  return [header, ...features.map((f) => [`**${escapeCell(f.title[lang])}**`, escapeCell(f.description[lang])])]
+}
+
+export function buildFeatureTableBlock(features: readonly FeatureItem[], lang: 'en' | 'zh'): string {
+  const rows = featureRows(features, lang)
+  // Pre-align columns like oxfmt does so sync output already passes `vp check`.
+  const widths = [0, 1].map((col) => Math.max(...rows.map((r) => displayWidth(r[col]!)), 3))
+  const line = (cells: string[]) => `| ${padDisplay(cells[0]!, widths[0]!)} | ${padDisplay(cells[1]!, widths[1]!)} |`
+  const sep = `| ${'-'.repeat(widths[0]!)} | ${'-'.repeat(widths[1]!)} |`
+  return `${FEATURE_TABLE_START}\n\n${line(rows[0]!)}\n${sep}\n${rows.slice(1).map(line).join('\n')}\n\n${FEATURE_TABLE_END}`
+}
+
+function displayWidth(text: string): number {
+  let width = 0
+  for (const ch of text) {
+    const code = ch.codePointAt(0) ?? 0
+    const wide =
+      code >= 0x1100 &&
+      (code <= 0x115f ||
+        code === 0x2329 ||
+        code === 0x232a ||
+        (code >= 0x2e80 && code <= 0xa4cf && code !== 0x303f) ||
+        (code >= 0xac00 && code <= 0xd7a3) ||
+        (code >= 0xf900 && code <= 0xfaff) ||
+        (code >= 0xfe30 && code <= 0xfe6f) ||
+        (code >= 0xff00 && code <= 0xff60) ||
+        (code >= 0xffe0 && code <= 0xffe6) ||
+        (code >= 0x1f300 && code <= 0x1faff))
+    width += wide ? 2 : 1
+  }
+  return width
+}
+
+function padDisplay(text: string, target: number): string {
+  return text + ' '.repeat(Math.max(0, target - displayWidth(text)))
+}
+
+export function upsertFeatureTable(content: string, features: readonly FeatureItem[], lang: 'en' | 'zh'): string {
+  const block = buildFeatureTableBlock(features, lang)
+  const start = content.indexOf(FEATURE_TABLE_START)
+  const end = content.indexOf(FEATURE_TABLE_END)
+  if (start !== -1 && end > start) {
+    return content.slice(0, start) + block + content.slice(end + FEATURE_TABLE_END.length)
+  }
+  const firstH2 = content.search(/^## /m)
+  if (firstH2 === -1) throw new Error('DETAIL document must have H2 sections')
+  return `${content.slice(0, firstH2)}${block}\n\n${content.slice(firstH2)}`
+}
+
+export function checkDetailDocument(
+  content: string,
+  lang: 'en' | 'zh',
+  expectedPackageName: string,
+  features: readonly FeatureItem[],
+): string[] {
   const issues: string[] = []
   const lines = content.split('\n')
-  const h1Indexes = lines.map((l, i) => (/^# \S/.test(l) ? i : -1)).filter((i) => i >= 0)
-  const switcherStart = lines.indexOf('<!-- i18n:switcher -->')
-  const switcherEnd = lines.indexOf('<!-- /i18n:switcher -->')
-
-  if (h1Indexes.length !== 1) {
-    issues.push(`must have exactly one H1 heading (found ${h1Indexes.length})`)
+  const h1 = lines[0]?.trim()
+  if (h1 !== `# ${expectedPackageName}`) {
+    issues.push(`H1 on line 1 must be "# ${expectedPackageName}" (package name, not a feature list) — found "${h1}"`)
   }
 
-  if (lines[0]?.startsWith('# ') !== true || h1Indexes[0] !== 0) {
-    issues.push('H1 heading must be the first line of the document')
-  }
-  if (switcherStart === -1 || switcherEnd === -1 || switcherEnd <= switcherStart) {
-    issues.push(
-      'must include a language switcher block (<!-- i18n:switcher --> ... <!-- /i18n:switcher -->) after the H1',
-    )
+  if (lines[2]?.trim() !== '<!-- i18n:switcher -->' || lines[5]?.trim() !== '<!-- /i18n:switcher -->') {
+    issues.push('standard language switcher block must sit at lines 3–6 right below the H1 heading')
   }
   if (content.includes('<!-- i18n:no-switcher -->')) {
-    issues.push('must not include i18n:no-switcher; DETAIL documents target GitHub where relative links work')
-  }
-  if (switcherStart !== -1 && h1Indexes[0] !== undefined && switcherStart !== h1Indexes[0] + 2) {
-    issues.push('language switcher block must sit two lines below the H1 heading (standard generated position)')
+    issues.push('must not use i18n:no-switcher')
   }
 
   const headings = [...content.matchAll(/^## (.+)$/gm)].map((m) => m[1])
-  const expected = [...DETAIL_HEADINGS[lang]]
+  const expected = [...DETAIL_H2[lang]]
   if (headings.join(' | ') !== expected.join(' | ')) {
     issues.push(
-      `sections must be exactly: ${expected.map((h) => `## ${h}`).join(', ')} (found: ${headings.join(', ')})`,
+      `H2 sections must be exactly: ${expected.map((h) => `## ${h}`).join(', ')} (found: ${headings.join(', ')})`,
     )
   }
 
-  const bodyStart = switcherEnd !== -1 ? switcherEnd : 0
-  const body = lines.slice(bodyStart).join('\n')
-  const sections = body.split(/^## .+$/m).slice(1)
-  const leadText = body.split(/^## .+$/m)[0]?.trim() ?? ''
-  if (leadText.length < 20)
-    issues.push('needs a short introductory paragraph between the switcher and the first section')
-  for (let i = 0; i < expected.length; i += 1) {
-    if ((sections[i] ?? '').trim().length < 20) {
-      issues.push(`section "## ${expected[i]}" is empty or too short to be useful`)
-    }
+  const rowsOf = (text: string): string[][] => {
+    const start = text.indexOf(FEATURE_TABLE_START)
+    const end = text.indexOf(FEATURE_TABLE_END)
+    if (start === -1 || end <= start) return []
+    return text
+      .slice(start + FEATURE_TABLE_START.length, end)
+      .split('\n')
+      .map((l) => l.trim())
+      .filter((l) => l.startsWith('|') && !/^\|[\s:|-]+$/.test(l))
+      .map((l) =>
+        l
+          .split('|')
+          .slice(1, -1)
+          .map((c) => c.trim()),
+      )
+  }
+  const expectedRows = featureRows(features, lang)
+  const actualRows = rowsOf(content)
+  const formatRows = (rs: string[][]) => rs.map((r) => r.join(' || ')).join('\n')
+  if (formatRows(actualRows) !== formatRows(expectedRows)) {
+    issues.push('feature table rows do not match patches.json features (run vp run upstream:sync to regenerate)')
+  }
+
+  const lead = lines.slice(6, content.indexOf('## ')).join('\n').trim()
+  if (!lead.includes(expectedPackageName.replace('@dsh-patch-pack/', '')) && !/@deepseek-ai\//.test(lead)) {
+    issues.push('intro paragraph must mention the replaced official @deepseek-ai package')
+  }
+
+  const bgIndex = content.indexOf(`## ${expected[1]}`)
+  const limIndex = content.indexOf(`## ${expected[2]}`)
+  if (bgIndex !== -1 && limIndex > bgIndex) {
+    if (
+      content
+        .slice(bgIndex, limIndex)
+        .replace(/^## .+$/, '')
+        .trim().length < 20
+    )
+      issues.push(`"## ${expected[1]}" section needs prose`)
+  }
+  if (
+    limIndex !== -1 &&
+    content
+      .slice(limIndex)
+      .replace(/^## .+$/, '')
+      .trim().length < 20
+  ) {
+    issues.push(`"## ${expected[2]}" section needs bullet items`)
   }
 
   for (const rule of FORBIDDEN_PATTERNS) {
-    const match = rule.pattern.exec(body)
+    const match = rule.pattern.exec(content)
     if (match) issues.push(`${rule.reason} (found "${match[0].trim()}")`)
   }
   return issues

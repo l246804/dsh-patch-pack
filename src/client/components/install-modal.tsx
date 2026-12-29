@@ -12,12 +12,13 @@ import {
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { LocalizedText } from '../../catalog.ts'
 import { failureDetailLines, installFailureText, installPhaseTitle, installRestartText, isInstallPending, type InstallDialogState } from '../install-state.ts'
+import { localize } from '../plugin-client.ts'
 import type { Translate } from '../types.ts'
 
 export function InstallPluginModal({
   state,
   title,
-  description,
+  featureTitles,
   spec,
   version,
   localeId,
@@ -29,7 +30,7 @@ export function InstallPluginModal({
 }: {
   state: InstallDialogState
   title: LocalizedText
-  description: LocalizedText
+  featureTitles: LocalizedText[]
   spec: string
   version: string
   localeId: string
@@ -43,7 +44,6 @@ export function InstallPluginModal({
   const pending = isInstallPending(phase)
   const cancellable = phase === 'starting' || phase === 'running' || phase === 'cancelling'
   const heading = installPhaseTitle(state, t)
-  const loc = (text: LocalizedText) => (localeId.toLowerCase().startsWith('zh') ? text.zh : text.en)
   const shownVersion = phase === 'done' && state.result?.version ? state.result.version : version
   const icon = pending ? (
     <StateDot state="ongoing" size={28} />
@@ -89,8 +89,12 @@ export function InstallPluginModal({
             )}
           </div>
           <div className="dpp-subject" data-install-subject={spec}>
-            <p className="dpp-subject-name">{loc(title)}</p>
-            <p className="dpp-subject-desc">{loc(description)}</p>
+            <p className="dpp-subject-name">{localize(localeId, title)}</p>
+            <ul className="dpp-subject-features" aria-label={t('featureListLabel')}>
+              {featureTitles.map((ft) => (
+                <li key={ft.en}>{localize(localeId, ft)}</li>
+              ))}
+            </ul>
             <p className="dpp-subject-meta">{t('installVersion', { version: shownVersion })}</p>
             <p className="dpp-subject-spec">{spec}</p>
           </div>

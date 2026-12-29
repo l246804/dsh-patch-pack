@@ -74,28 +74,28 @@
 
 ### 新增一个子包
 
-1. 在根 `patches.json` 的 `upstream` 中登记上游 npm 包名、版本和 tarball 的 SHA-512 integrity（可用 `npm view <pkg>@<version> dist.integrity` 查询），在 `packages` 中新增 `<name>` 条目：指定 `upstream`、`extraSources`（默认 `[]`）以及 `title`、`description`（`en` 和 `zh`）。
+1. 在根 `patches.json` 的 `upstream` 中登记上游 npm 包名、版本和 tarball 的 SHA-512 integrity（可用 `npm view <pkg>@<version> dist.integrity` 查询），在 `packages` 中新增 `<name>` 条目：指定 `upstream`、`extraSources`（默认 `[]`）、固定领域名 `label`（`en`/`zh`）以及 `features` 数组（每项含 `title`、`description`）。
 2. 创建子包基础文件：
    - `packages/<name>/cordis.patch.yml`：用 `- id: <官方行 id>` 加 `disabled: true` 禁用官方行，再用 `- insert:` 插入 id 以 `patch-pack-` 开头、`name` 为本包名或子路径入口的行。不要改已有行的 `name`；声明了 `dsh.client` 的包只能被一个 active 行引用。
    - `packages/<name>/vite.config.ts`：与现有子包一致，调用 `tools/client-bundle.ts` 的 `dshClientBundle({ id: '@dsh-patch-pack/<name>' })`。
    - `packages/<name>/icon.svg`。
-   - `packages/<name>/docs/DETAIL.md` 与 `docs/DETAIL.zh.md`：面向 GitHub 读者，首行是 H1 标题，运行 `vp run i18n:sync` 自动生成中英文切换块，接一段定位说明和固定 3 节（`The problem`/`解决的问题`、`What it does`/`使用效果`、`Limitations`/`注意事项`）。只写用户能感知的痛点、界面与操作变化、真实限制；配置同步/停用恢复、安装步骤、HMR、`src/` 路径、版本号和仓库维护文件都不写（由 `tools/detail-doc.ts` 校验）。
+   - `packages/<name>/docs/DETAIL.md` 与 `docs/DETAIL.zh.md`：面向 GitHub 读者，首行 H1 固定写 `# @dsh-patch-pack/<name>`，接标准切换块和一句替代官方包的简介，再写固定 3 节 `Features`/`功能一览`、`Background`/`背景与原因`、`Limitations`/`注意事项`。功能表格由 `upstream:sync` 自动生成，不要手改；手写背景痛点和限制即可，不写配置同步/恢复、安装、HMR、源码路径或版本号（由 `tools/detail-doc.ts` 校验）。
 3. 先执行 `vp run upstream:sync` 生成上游原样 `src/`、`package.json` 和 `locale/`（只需 `cordis.patch.yml` 存在即可），然后在 `src/` 里直接做最小源码修改。运行 `vpx tools/upstream.ts capture <name>` 把差异导出为 `patches/<name>/0001-feature.patch`，再运行 `vp run upstream:sync` 同步一次 `package.json` 和 `tsconfig.json`。
-4. 把条目加入 `src/catalog.ts` 的 `CATALOG`（`packageName` 与 `title`/`description` 必须与 `patches.json` 完全一致），并同步根 `README.md` 和 `README.zh.md` 的列表。
+4. `src/catalog.ts` 会自动从 `patches.json` 派生列表，不需要手改 `CATALOG`；只需同步根 `README.md` 和 `README.zh.md` 的列表表格并运行 `vp run upstream:sync`。
 5. 运行 `vp install`（同步 `pnpm-lock.yaml`）、`vpx tools/i18n.ts confirm` 和 `vp run verify`。
 
 ### 修改现有子包的源码或说明
 
 1. 直接在 `packages/<name>/src/` 修改必要位置（`vite.config.ts` 的 `fmt.ignorePatterns` 已让全仓 `vp fmt` 和 `vp check` 跳过它，不要用强制格式化工具单独重排它）。
 2. 运行 `vpx tools/upstream.ts capture <name>` 更新 `patches/<name>/0001-feature.patch`（已有 `0002+` 补丁会保留并作为比较基线），再运行 `vp run upstream:sync` 确认干净重建通过。
-3. 如果改动了标题或描述，修改根 `patches.json` 后运行 `vp run upstream:sync` 并同步 `src/catalog.ts`。如果改动了说明，同时修改 `docs/DETAIL.md` 与 `docs/DETAIL.zh.md`。
+3. 如果新增或修改了功能项或领域名，只改根 `patches.json` 的 `features` 或 `label`，然后运行 `vp run upstream:sync`（会自动刷新 `meta`、主包列表和 `DETAIL` 表格）。如果改动了说明，同时修改 `docs/DETAIL.md` 与 `docs/DETAIL.zh.md`。
 4. 运行 `vpx tools/i18n.ts confirm` 和 `vp run verify`。
 
 升级上游版本时，修改 `patches.json` 中的 `version` 和 `integrity` 后运行 `vp run upstream:sync`。如果补丁无法干净应用，脚本会报错并指出文件，此时基于新上游重新修改后运行 `capture` 更新补丁。
 
 删除一个替换插件包时（例如官方发版已包含对应修复）：
 
-1. 删除 `packages/<name>/`、`patches/<name>/`，以及 `patches.json`、`src/catalog.ts` 中对应的条目。
+1. 删除 `packages/<name>/`、`patches/<name>/`，以及 `patches.json` 中对应的条目（`src/catalog.ts` 自动派生，无需手改）。
 2. 同步根 `README.md` 和 `README.zh.md` 的插件列表，运行 `vp install`、`vpx tools/i18n.ts confirm` 和 `vp run verify`。
 
 ## 验证

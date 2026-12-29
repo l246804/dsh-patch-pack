@@ -1,7 +1,7 @@
 {
   "meta": {
-    "title": "Execution host SSH compatibility",
-    "description": "Replaces V8 wire serialization on execution hosts with a portable binary codec to fix deserialization errors between Desktop Electron and remote daemons.",
+    "title": "Execution hosts",
+    "description": "V8-independent wire codec, Coexists with unpatched clients, SSH config aliases keep working.",
     "detail": "docs/DETAIL.md"
   }
 }

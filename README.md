@@ -33,11 +33,11 @@ DeepSeek Harness ships the source of its built-in plugins with the package, so t
 
 The list is built from `src/catalog.ts` (`CATALOG`). For an installed package, the title, description and icon come first from `BundleInfo.meta`, which is read from the package's `locale/<code>.json` and `icon.svg`. Each child package is built from official npm sources plus minimal patches: upstream READMEs and unchanged files stay byte-identical, patch notes are served through the official `meta.detail` field, and provenance plus patches live in root `patches.json` and `patches/`.
 
-| Replacement bundle                 | Package                                       | Official package                           | What it changes                                                                                                                    |
-| ---------------------------------- | --------------------------------------------- | ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
-| Files page search, tab, and scroll | `@dsh-patch-pack/dsh-client-ui-sidebar-files` | `@deepseek-ai/dsh-client-ui-sidebar-files` | Shows the files page search bar by default, replaces the page tab when a file opens, and centers the current file row in the tree. |
-| Workspace menu Move to top         | `@dsh-patch-pack/dsh-client-ui-workspace`     | `@deepseek-ai/dsh-client-ui-workspace`     | Adds a Move to top action to the Workspace menu.                                                                                   |
-| Execution host SSH compatibility   | `@dsh-patch-pack/dsh-exec-host`               | `@deepseek-ai/dsh-exec-host`               | Replaces the V8 wire serialization on execution hosts with a portable binary codec.                                                |
+| Replacement bundle | Package                                       | Official package                           | What it changes                                                                     |
+| ------------------ | --------------------------------------------- | ------------------------------------------ | ----------------------------------------------------------------------------------- |
+| Files panel        | `@dsh-patch-pack/dsh-client-ui-sidebar-files` | `@deepseek-ai/dsh-client-ui-sidebar-files` | Search bar open by default; replace page tab on open; center active file in tree.   |
+| Workspace list     | `@dsh-patch-pack/dsh-client-ui-workspace`     | `@deepseek-ai/dsh-client-ui-workspace`     | Move to top.                                                                        |
+| Execution hosts    | `@dsh-patch-pack/dsh-exec-host`               | `@deepseek-ai/dsh-exec-host`               | Replaces the V8 wire serialization on execution hosts with a portable binary codec. |
 
 ## How to use
 

@@ -2,7 +2,9 @@
 export const en = {
   title: 'Plugin list',
   summary: '{installed} / {total} installed',
-  searchPlaceholder: 'Search plugins…',
+  searchPlaceholder: 'Search plugins, features, or packages…',
+  replacesOfficial: 'Replaces {pkg}',
+  featureListLabel: 'Included features',
   emptySearch: 'No matching plugins.',
   install: 'Install',
   update: 'Update to {version}',
@@ -95,7 +97,9 @@ export const en = {
 export const zh = {
   title: '插件列表',
   summary: '已安装 {installed} / {total}',
-  searchPlaceholder: '搜索插件名称、描述或包名…',
+  searchPlaceholder: '搜索插件、功能或包名…',
+  replacesOfficial: '替代官方 {pkg}',
+  featureListLabel: '包含的功能',
   emptySearch: '没有匹配的插件。',
   install: '安装',
   update: '更新到 {version}',

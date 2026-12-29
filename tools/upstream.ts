@@ -27,7 +27,7 @@ import {
   type ManifestJson,
   type PackageSpec,
 } from './upstream-manifest.ts'
-import { checkDetailDocument } from './detail-doc.ts'
+import { checkDetailDocument, upsertFeatureTable } from './detail-doc.ts'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const CACHE_DIR = join(ROOT, 'node_modules', '.cache', 'dsh-patch-pack-upstream')
@@ -191,6 +191,12 @@ function syncOne(root: string, dir: string, spec: PackageSpec, cacheDir?: string
   )
   writeTsConfig(root, dir, spec.upstream !== '@deepseek-ai/dsh-exec-host')
   writeLocales(join(upDir, 'locale'), join(pkgDir, 'locale'), spec)
+  for (const lang of ['en', 'zh'] as const) {
+    const detailFile = join(pkgDir, 'docs', lang === 'en' ? 'DETAIL.md' : 'DETAIL.zh.md')
+    if (existsSync(detailFile)) {
+      writeFileSync(detailFile, upsertFeatureTable(readFileSync(detailFile, 'utf8'), spec.features, lang))
+    }
+  }
   // Keep generated manifest/config formatting aligned with vp check without touching src/ or README*.
   const fmt = spawnSync('vp', ['fmt', join(pkgDir, 'package.json'), join(pkgDir, 'tsconfig.json')], {
     cwd: root,
@@ -317,7 +323,12 @@ export function checkChildPackages(root: string, cacheDir?: string): string[] {
       if (loc.meta?.detail && !existsSync(join(pkgDir, loc.meta.detail))) {
         issues.push(`${dir}: missing detail file ${loc.meta.detail}`)
       } else if (loc.meta?.detail) {
-        for (const problem of checkDetailDocument(readFileSync(join(pkgDir, loc.meta.detail), 'utf8'), lang)) {
+        for (const problem of checkDetailDocument(
+          readFileSync(join(pkgDir, loc.meta.detail), 'utf8'),
+          lang,
+          `@dsh-patch-pack/${dir}`,
+          spec.features,
+        )) {
           issues.push(`${dir}: ${loc.meta.detail}: ${problem}`)
         }
       }

@@ -18,7 +18,14 @@ function metaText(value: unknown, fallback: LocalizedText): LocalizedText {
 }
 
 export function matchCatalog(entry: CatalogEntry, b?: BundleInfo) {
-  return { ...entry, bundle: b, title: metaText(b?.meta?.title, entry.title), description: metaText(b?.meta?.description, entry.description) }
+  const label = metaText(b?.meta?.title, entry.label)
+  return {
+    ...entry,
+    bundle: b,
+    label,
+    title: label,
+    description: metaText(b?.meta?.description, entry.description),
+  }
 }
 
 export type RowItem = ReturnType<typeof matchCatalog>

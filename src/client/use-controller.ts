@@ -174,7 +174,15 @@ export function useController(t: Translate, ctx: ClientContext, view?: string) {
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
     if (!q || !items) return items ?? []
-    return items.filter((f) => [f.title.en, f.title.zh, f.description.en, f.description.zh, f.packageName].some((s) => s.toLowerCase().includes(q)))
+    return items.filter((f) =>
+      [
+        f.label.en,
+        f.label.zh,
+        f.packageName,
+        f.upstream,
+        ...f.features.flatMap((feat) => [feat.title.en, feat.title.zh, feat.description.en, feat.description.zh]),
+      ].some((s) => s.toLowerCase().includes(q)),
+    )
   }, [items, query])
 
   return {

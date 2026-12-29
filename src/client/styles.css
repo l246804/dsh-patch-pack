@@ -14,6 +14,11 @@
 .dpp-title-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .dpp-name { font-size: 14px; line-height: 20px; font-weight: 500; color: var(--dsw-alias-label-primary); }
 .dpp-desc { margin: 0; font-size: 12px; line-height: 18px; color: var(--dsw-alias-label-secondary); }
+.dpp-target { font-size: 12px; line-height: 18px; color: var(--dsw-alias-label-tertiary); }
+.dpp-features { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 0; padding: 0; list-style: none; }
+.dpp-features > li { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-module-platform, var(--dsw-alias-bg-layer-3)); font-size: 12px; line-height: 20px; color: var(--dsw-alias-label-secondary); }
+.dpp-subject-features { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 4px 0 0; padding: 0; list-style: none; }
+.dpp-subject-features > li { padding: 2px 8px; border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-module-platform, var(--dsw-alias-bg-layer-3)); font-size: 12px; line-height: 20px; color: var(--dsw-alias-label-secondary); }
 .dpp-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 12px; color: var(--dsw-alias-label-tertiary); }
 .dpp-pkg { font-family: var(--ds-font-family-code, ui-monospace, monospace); font-size: 11px; color: var(--dsw-alias-label-tertiary); overflow-wrap: anywhere; }
 .dpp-switch { flex: none; display: inline-flex; align-items: center; margin-top: 2px; }

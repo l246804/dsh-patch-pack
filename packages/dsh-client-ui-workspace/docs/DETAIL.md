@@ -1,27 +1,28 @@
-# Workspace menu Move to top
+# @dsh-patch-pack/dsh-client-ui-workspace
 
 <!-- i18n:switcher -->
 
 English | [简体中文](DETAIL.zh.md)
 <!-- /i18n:switcher -->
 
-Replaces the official `@deepseek-ai/dsh-client-ui-workspace` bundle with an enhanced sidebar Workspace list. Adds a one-click **Move to top** action to the Workspace context menu, so you never have to drag a Workspace across a long sidebar again.
+A community replacement for `@deepseek-ai/dsh-client-ui-workspace` that enhances the sidebar Workspace list. Everything in the official list stays familiar; the improvements below are added on top.
 
-## The problem
+## Features
 
-In the official sidebar, Workspace order can only be changed by dragging rows. When a Workspace sits near the bottom of a long list, moving it to the top means a long, imprecise drag, and the Workspace context menu has no reordering shortcut.
+<!-- features:table:start -->
 
-## What it does
+| Feature         | What it does                                                                   |
+| --------------- | ------------------------------------------------------------------------------ |
+| **Move to top** | Add a Move to top action to the Workspace menu in both flat and tree grouping. |
 
-- Adds **Move to top** to the Workspace right-click menu, right below **Edit workspace…**, with its own icon and translations in all supported languages.
-- Clicking it moves the Workspace straight to the top and saves the new order:
-  - **Flat grouping**: moves to the very top of the Workspace list.
-  - **Workspace Tree grouping**: moves to the top of its sibling group under the same parent Workspace.
-- Hides the entry when the Workspace is already first or when you do not have permission to reorder it, so the menu stays clean.
-- Shows a localized error notice in the sidebar if the Host fails to apply the reorder.
+<!-- features:table:end -->
+
+## Background
+
+In the official sidebar, Workspace order can only be changed by dragging rows. When a Workspace sits near the bottom of a long list, moving it to the top takes a long, imprecise drag, and the right-click menu has no shortcut for reordering.
 
 ## Limitations
 
-- In Workspace Tree grouping, a Workspace moves only among its siblings and is never reparented.
-- Moving a Workspace requires the same permission that dragging uses.
-- The new position applies to manual ordering; if your view is sorted by last-updated time, time-based sorting takes precedence until you switch back to manual order.
+- In Workspace Tree grouping, a Workspace moves only among its siblings and is never moved to another parent.
+- Reordering requires the same permission that dragging uses. Accounts without that permission do not see the menu item.
+- The moved position applies to manual ordering; if your view is sorted by last-updated time, time-based sorting still wins until you switch back to manual order.

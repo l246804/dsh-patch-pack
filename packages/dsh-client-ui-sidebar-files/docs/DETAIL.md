@@ -1,27 +1,29 @@
-# Files page search, tab, and scroll
+# @dsh-patch-pack/dsh-client-ui-sidebar-files
 
 <!-- i18n:switcher -->
 
 English | [简体中文](DETAIL.zh.md)
 <!-- /i18n:switcher -->
 
-Replaces the official `@deepseek-ai/dsh-client-ui-sidebar-files` bundle for browsing workspace files in the right sidebar. Streamlines the files page so search is ready immediately, opening a file does not clutter your tab bar, and the tree keeps the active file centered.
+A community replacement for `@deepseek-ai/dsh-client-ui-sidebar-files` that improves file browsing in the right sidebar. All official browsing features stay intact, with smoother defaults for everyday work.
 
-## The problem
+## Features
 
-The official files page makes everyday file browsing harder than it needs to be:
+<!-- features:table:start -->
 
-- Its search bar starts collapsed, even though the tree next to file previews already has search expanded.
-- Clicking a file opens a new tab while keeping the files page open, so a short browsing session leaves a row of tabs to close.
-- Switching to an open file tab scrolls its row just barely into view, often pinning it to the bottom edge where you cannot see neighboring files.
+| Feature                        | What it does                                                                                         |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| **Search bar open by default** | Every file tree pane starts with its search bar expanded so you can type right away.                 |
+| **Replace page tab on open**   | Opening a file from the files page replaces that page's tab instead of stacking new tabs.            |
+| **Center active file in tree** | Switching to a file tab scrolls its row to the middle of the tree so neighboring files stay visible. |
 
-## What it does
+<!-- features:table:end -->
 
-- **Search is ready on open**: every file tree pane opens with its search bar already expanded. You can still collapse it manually, and your choice lasts for that pane.
-- **One tab for the files page**: clicking a file on the files page (docked or floating) replaces the files page tab with that file, just like picking an entry from the guide page. Files that are already open in another tab are brought to the front instead.
-- **Active file centered in the tree**: switching between file tabs scrolls the current file row to the middle of the tree list, keeping surrounding files visible for context.
+## Background
+
+The official files page puts small friction in front of everyday tasks. The search bar starts collapsed on the files page even though it is expanded beside previews. Opening a file leaves the files page open in its own tab, so tabs pile up. Switching to an open file tab scrolls its row only just into view, usually against the bottom edge where surrounding files are hidden.
 
 ## Limitations
 
-- Search bar state is remembered per pane only while that pane stays open; reopening a closed pane starts with the bar expanded again.
-- Clicking a file that is already open in another tab focuses that tab without replacing the files page.
+- Search bar visibility is remembered only while a pane stays open; reopening a closed pane starts expanded again.
+- Clicking a file that is already open in another tab brings that tab to the front instead of replacing the files page.

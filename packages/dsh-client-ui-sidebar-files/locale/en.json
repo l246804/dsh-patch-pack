@@ -1,7 +1,7 @@
 {
   "meta": {
-    "title": "Files page search, tab, and scroll",
-    "description": "Shows the files page search bar by default, replaces the page tab when a file opens, and centers the current file row in the tree.",
+    "title": "Files panel",
+    "description": "Search bar open by default, Replace page tab on open, Center active file in tree.",
     "detail": "docs/DETAIL.md"
   }
 }

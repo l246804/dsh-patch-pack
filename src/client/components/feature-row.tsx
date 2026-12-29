@@ -1,9 +1,8 @@
 import { IconPackageAddOutlineRegular, IconPluginPinwheelOutlineRegular, IconTrashOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { StateDot, Switch, Tag } from '@deepseek-ai/dsh-client-ui-primitives/client'
-import type { RowItem } from '../plugin-client.ts'
+import { localize, type RowItem } from '../plugin-client.ts'
 import type { Translate } from '../types.ts'
 import { Btn } from './btn.tsx'
-import { localize } from '../plugin-client.ts'
 
 export function FeatureRow({
   f,
@@ -31,7 +30,7 @@ export function FeatureRow({
   onUninstall: (f: RowItem, title: string) => void
 }) {
   const b = f.bundle
-  const title = localize(localeId, f.title)
+  const label = localize(localeId, f.label)
   const tag = b?.error ? (['danger', t('brokenTag')] as const) : b?.enabled ? (['success', t('enabled')] as const) : (['neutral', t('disabledTag')] as const)
   const swTitle = b?.enabled ? t('disabled') : t('enabled')
   return (
@@ -46,10 +45,17 @@ export function FeatureRow({
         )}
         <div className="dpp-body">
           <div className="dpp-title-row">
-            <span className="dpp-name">{title}</span>
+            <span className="dpp-name">{label}</span>
             {b?.installed && <Tag tone={tag[0]}>{tag[1]}</Tag>}
           </div>
-          <p className="dpp-desc">{localize(localeId, f.description)}</p>
+          <div className="dpp-target">{t('replacesOfficial', { pkg: f.upstream })}</div>
+          <ul className="dpp-features" aria-label={t('featureListLabel')}>
+            {f.features.map((feat) => (
+              <li key={feat.title.en} title={localize(localeId, feat.description)}>
+                {localize(localeId, feat.title)}
+              </li>
+            ))}
+          </ul>
           <div className="dpp-meta">
             {b?.version && <span>{t('version', { version: b.version })}</span>}
             <code className="dpp-pkg">{f.packageName}</code>
@@ -57,7 +63,7 @@ export function FeatureRow({
         </div>
         {b?.installed && (
           <div className="dpp-switch">
-            <Switch checked={!!b.enabled} label={title} title={swTitle} disabled={disabled} onChange={() => onToggle(f, title)} />
+            <Switch checked={!!b.enabled} label={label} title={swTitle} disabled={disabled} onChange={() => onToggle(f, label)} />
           </div>
         )}
       </div>
@@ -83,7 +89,7 @@ export function FeatureRow({
                 className="dpp-uninstall-btn"
                 icon={<IconTrashOutlineRegular size={14} />}
                 disabled={disabled || b.removable === false}
-                onClick={() => onUninstall(f, title)}
+                onClick={() => onUninstall(f, label)}
               >
                 {t('uninstall')}
               </Btn>

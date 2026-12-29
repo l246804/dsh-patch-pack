@@ -37,3 +37,13 @@ describe('built child package exports', () => {
     }
   })
 })
+
+describe('built main bundle client dependencies', () => {
+  it('requires only browser-provided baseline externals and never Node builtins', () => {
+    const clientFile = 'lib/client.js'
+    if (!existsSync(clientFile)) return
+    const code = readFileSync(clientFile, 'utf8')
+    const requires = [...code.matchAll(/require\(["']([^"']+)["']\)/g)].map((m) => m[1]!)
+    expect(requires.every((id) => !id.startsWith('node:') && id !== 'yaml')).toBe(true)
+  })
+})

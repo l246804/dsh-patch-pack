@@ -26,26 +26,62 @@
     "dsh-client-ui-sidebar-files": {
       "upstream": "@deepseek-ai/dsh-client-ui-sidebar-files",
       "extraSources": [],
-      "title": {
-        "en": "Files page search, tab, and scroll",
-        "zh": "文件页搜索栏、标签与滚动"
+      "label": {
+        "en": "Files panel",
+        "zh": "文件浏览面板"
       },
-      "description": {
-        "en": "Shows the files page search bar by default, replaces the page tab when a file opens, and centers the current file row in the tree.",
-        "zh": "文件页默认显示搜索栏，打开文件时替换页面标签，并让当前文件行在文件树中居中。"
-      }
+      "features": [
+        {
+          "title": {
+            "en": "Search bar open by default",
+            "zh": "默认展开搜索栏"
+          },
+          "description": {
+            "en": "Every file tree pane starts with its search bar expanded so you can type right away.",
+            "zh": "每个文件树面板打开即展开搜索栏，直接输入即可搜索。"
+          }
+        },
+        {
+          "title": {
+            "en": "Replace page tab on open",
+            "zh": "打开文件时替换页面标签"
+          },
+          "description": {
+            "en": "Opening a file from the files page replaces that page's tab instead of stacking new tabs.",
+            "zh": "从文件页打开文件时替换当前页面标签，不再堆积新标签。"
+          }
+        },
+        {
+          "title": {
+            "en": "Center active file in tree",
+            "zh": "当前文件居中显示"
+          },
+          "description": {
+            "en": "Switching to a file tab scrolls its row to the middle of the tree so neighboring files stay visible.",
+            "zh": "切换文件标签时把当前文件行滚到目录树中间，上下相邻文件同时可见。"
+          }
+        }
+      ]
     },
     "dsh-client-ui-workspace": {
       "upstream": "@deepseek-ai/dsh-client-ui-workspace",
       "extraSources": [],
-      "title": {
-        "en": "Workspace menu Move to top",
-        "zh": "工作区菜单移至顶部"
+      "label": {
+        "en": "Workspace list",
+        "zh": "工作区列表"
       },
-      "description": {
-        "en": "Adds a Move to top action to the Workspace menu so bottom workspaces can jump to the top without dragging.",
-        "zh": "为工作区菜单增加移至顶部操作，无需长距离拖拽即可把底部工作区移到顶部。"
-      }
+      "features": [
+        {
+          "title": {
+            "en": "Move to top",
+            "zh": "移至顶部"
+          },
+          "description": {
+            "en": "Add a Move to top action to the Workspace menu in both flat and tree grouping.",
+            "zh": "在工作区菜单中加入移至顶部操作，支持平铺与工作区树分组。"
+          }
+        }
+      ]
     },
     "dsh-exec-host": {
       "upstream": "@deepseek-ai/dsh-exec-host",
@@ -90,14 +126,42 @@
           ]
         }
       ],
-      "title": {
-        "en": "Execution host SSH compatibility",
-        "zh": "执行主机 SSH 兼容性"
+      "label": {
+        "en": "Execution hosts",
+        "zh": "执行主机"
       },
-      "description": {
-        "en": "Replaces V8 wire serialization on execution hosts with a portable binary codec to fix deserialization errors between Desktop Electron and remote daemons.",
-        "zh": "用可移植二进制编解码替换执行主机上的 V8 线协议序列化，修复桌面 Electron 连接远端执行主机的反序列化错误。"
-      }
+      "features": [
+        {
+          "title": {
+            "en": "V8-independent wire codec",
+            "zh": "跨 V8 版本线协议编码"
+          },
+          "description": {
+            "en": "Replaces node:v8 serialization with a portable binary codec so Electron and remote Node.js talk reliably.",
+            "zh": "用可移植二进制编码替换 node:v8 序列化，让桌面 Electron 与远端 Node.js 稳定通信。"
+          }
+        },
+        {
+          "title": {
+            "en": "Coexists with unpatched clients",
+            "zh": "与未打补丁客户端共存"
+          },
+          "description": {
+            "en": "Uses a separate versioned daemon file on remote hosts and never overwrites the official version 1 daemon.",
+            "zh": "远端使用独立版本文件名的守护进程，绝不覆盖官方版本 1 守护进程文件。"
+          }
+        },
+        {
+          "title": {
+            "en": "SSH config aliases keep working",
+            "zh": "SSH 配置别名照常可用"
+          },
+          "description": {
+            "en": "Discovers hosts from your SSH config file and refreshes the list automatically when the file changes.",
+            "zh": "自动发现并列出 SSH 配置文件中的主机别名，文件变更后列表自动刷新。"
+          }
+        }
+      ]
     }
   }
 }

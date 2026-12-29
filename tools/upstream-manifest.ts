@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { parseDocument } from 'yaml'
+import { summarizeFeatures, type FeatureItem } from './feature-summary.ts'
 
 export interface Localized {
   en: string
@@ -21,11 +22,13 @@ export interface ExtraSource {
   literals?: Record<string, string>
 }
 
+export { summarizeFeatures, type FeatureItem }
+
 export interface PackageSpec {
   upstream: string
   extraSources: ExtraSource[]
-  title: Localized
-  description: Localized
+  label: Localized
+  features: FeatureItem[]
 }
 
 export interface ManifestConfig {
@@ -143,7 +146,7 @@ export function buildManifest(inputs: ManifestInputs): Record<string, unknown> {
   return {
     name,
     version: rootPkg.version,
-    description: spec.description.en,
+    description: summarizeFeatures(spec.features, 'en'),
     license: 'MIT',
     repository: { type: 'git', url: rootPkg.repository.url, directory: `packages/${dir}` },
     files: [
@@ -180,8 +183,8 @@ export function writeLocales(upstreamLocaleDir: string, outLocaleDir: string, sp
   for (const lang of ['en', 'zh'] as const) {
     const base = readJson<Record<string, unknown>>(join(upstreamLocaleDir, `${lang}.json`))
     const meta = { ...((base.meta as Record<string, unknown> | undefined) ?? {}) }
-    meta.title = spec.title[lang]
-    meta.description = spec.description[lang]
+    meta.title = spec.label[lang]
+    meta.description = summarizeFeatures(spec.features, lang)
     meta.detail = lang === 'en' ? 'docs/DETAIL.md' : 'docs/DETAIL.zh.md'
     writeJson(join(outLocaleDir, `${lang}.json`), { ...base, meta })
   }

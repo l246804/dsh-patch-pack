@@ -25,8 +25,8 @@ describe('client locale dictionaries', () => {
       const short = entry.packageName.replace('@dsh-patch-pack/', '')
       const en = readJson(`packages/${short}/locale/en.json`).meta
       const zh = readJson(`packages/${short}/locale/zh.json`).meta
-      expect(en.title).toBe(entry.title.en)
-      expect(zh.title).toBe(entry.title.zh)
+      expect(en.title).toBe(entry.label.en)
+      expect(zh.title).toBe(entry.label.zh)
       expect(en.description).toBe(entry.description.en)
       expect(zh.description).toBe(entry.description.zh)
       expect(en.detail).toBe('docs/DETAIL.md')

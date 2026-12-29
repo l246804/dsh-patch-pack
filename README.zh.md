@@ -33,11 +33,11 @@ DeepSeek Harness 随包发布内置插件的源码，所以社区可以修复那
 
 列表来自 `src/catalog.ts`（`CATALOG`）。已安装包的标题、描述和图标优先取 `BundleInfo.meta`，它读自包的 `locale/<code>.json` 和 `icon.svg`。每个子包直接由官方 npm 源码加最小补丁构建：上游 README 和未改源码逐字节保留上游原样，子包说明通过官方 `meta.detail` 单独展示；上游来源和补丁统一记录在仓库根目录的 `patches.json` 与 `patches/` 中。
 
-| 替换插件包               | 包                                            | 官方包                                     | 改动                                                                         |
-| ------------------------ | --------------------------------------------- | ------------------------------------------ | ---------------------------------------------------------------------------- |
-| 文件页搜索栏、标签与滚动 | `@dsh-patch-pack/dsh-client-ui-sidebar-files` | `@deepseek-ai/dsh-client-ui-sidebar-files` | 文件页默认显示搜索栏，打开文件时替换页面标签，并让当前文件行在文件树中居中。 |
-| 工作区菜单移至顶部       | `@dsh-patch-pack/dsh-client-ui-workspace`     | `@deepseek-ai/dsh-client-ui-workspace`     | 为工作区菜单增加移至顶部操作。                                               |
-| 执行主机 SSH 兼容性      | `@dsh-patch-pack/dsh-exec-host`               | `@deepseek-ai/dsh-exec-host`               | 用可移植二进制编解码替换执行主机上的 V8 线协议序列化。                       |
+| 替换插件包   | 包                                            | 官方包                                     | 改动                                                               |
+| ------------ | --------------------------------------------- | ------------------------------------------ | ------------------------------------------------------------------ |
+| 文件浏览面板 | `@dsh-patch-pack/dsh-client-ui-sidebar-files` | `@deepseek-ai/dsh-client-ui-sidebar-files` | 默认展开搜索栏；打开文件时替换页面标签；当前文件居中显示。         |
+| 工作区列表   | `@dsh-patch-pack/dsh-client-ui-workspace`     | `@deepseek-ai/dsh-client-ui-workspace`     | 移至顶部。                                                         |
+| 执行主机     | `@dsh-patch-pack/dsh-exec-host`               | `@deepseek-ai/dsh-exec-host`               | 跨 V8 版本线协议编码；与未打补丁客户端共存；SSH 配置别名照常可用。 |
 
 ## 使用方法
 

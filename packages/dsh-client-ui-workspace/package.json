@@ -1,7 +1,7 @@
 {
   "name": "@dsh-patch-pack/dsh-client-ui-workspace",
   "version": "0.2.0-beta.2",
-  "description": "Adds a Move to top action to the Workspace menu so bottom workspaces can jump to the top without dragging.",
+  "description": "Move to top.",
   "license": "MIT",
   "repository": {
     "type": "git",
