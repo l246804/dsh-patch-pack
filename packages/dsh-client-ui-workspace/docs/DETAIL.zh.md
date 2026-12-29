@@ -5,7 +5,10 @@
 [English](DETAIL.md) | 简体中文
 <!-- /i18n:switcher -->
 
-替代官方 `@deepseek-ai/dsh-client-ui-workspace` 的社区插件包，用于增强侧栏工作区列表。官方列表的原有功能保持不变，在此基础上增加以下改进。
+<!-- scope:summary:start -->
+
+本社区插件包同时接管官方 `@deepseek-ai/dsh-client-ui-workspace`，在此基础上增加以下改进，替换期间保持官方配置项与使用方式不变。
+<!-- scope:summary:end -->
 
 ## 功能一览
 

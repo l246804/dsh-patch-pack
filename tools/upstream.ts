@@ -15,6 +15,7 @@ import { createHash } from 'node:crypto'
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, dirname, join, relative, resolve } from 'node:path'
+import { parseDocument } from 'yaml'
 import { fileURLToPath } from 'node:url'
 
 import {
@@ -27,7 +28,7 @@ import {
   type ManifestJson,
   type PackageSpec,
 } from './upstream-manifest.ts'
-import { checkDetailDocument, upsertFeatureTable } from './detail-doc.ts'
+import { checkDetailDocument, upsertDetailGeneratedBlocks } from './detail-doc.ts'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const CACHE_DIR = join(ROOT, 'node_modules', '.cache', 'dsh-patch-pack-upstream')
@@ -194,11 +195,17 @@ function syncOne(root: string, dir: string, spec: PackageSpec, cacheDir?: string
   for (const lang of ['en', 'zh'] as const) {
     const detailFile = join(pkgDir, 'docs', lang === 'en' ? 'DETAIL.md' : 'DETAIL.zh.md')
     if (existsSync(detailFile)) {
-      writeFileSync(detailFile, upsertFeatureTable(readFileSync(detailFile, 'utf8'), spec.features, lang))
+      writeFileSync(detailFile, upsertDetailGeneratedBlocks(readFileSync(detailFile, 'utf8'), spec, lang))
     }
   }
   // Keep generated manifest/config formatting aligned with vp check without touching src/ or README*.
-  const fmt = spawnSync('vp', ['fmt', join(pkgDir, 'package.json'), join(pkgDir, 'tsconfig.json')], {
+  const fmtTargets = [
+    join(pkgDir, 'package.json'),
+    join(pkgDir, 'tsconfig.json'),
+    join(pkgDir, 'docs', 'DETAIL.md'),
+    join(pkgDir, 'docs', 'DETAIL.zh.md'),
+  ].filter((f) => existsSync(f))
+  const fmt = spawnSync('vp', ['fmt', ...fmtTargets], {
     cwd: root,
     encoding: 'utf8',
   })
@@ -261,6 +268,24 @@ export function checkChildPackages(root: string, cacheDir?: string): string[] {
     )
     if (pkg.name !== `@dsh-patch-pack/${dir}`) issues.push(`${dir}: unexpected package name ${pkg.name}`)
     if (pkg.dsh?.patchPack !== undefined) issues.push(`${dir}: remove custom dsh.patchPack from package.json`)
+    const patchParsed = parseDocument(readFileSync(join(pkgDir, 'cordis.patch.yml'), 'utf8')).toJS() as Array<{
+      id?: string
+      disabled?: boolean
+    }>
+    const disabledOfficialIds = new Set(
+      patchParsed.filter((p) => p?.disabled === true && typeof p.id === 'string').map((p) => p.id!),
+    )
+    const declaredReplaceCount = 1 + (spec.alsoReplaces ?? []).length
+    if (disabledOfficialIds.size !== declaredReplaceCount) {
+      issues.push(
+        `${dir}: cordis.patch.yml disables ${disabledOfficialIds.size} official row(s) ([${[...disabledOfficialIds].join(', ')}]) but patches.json declares ${declaredReplaceCount} (upstream + alsoReplaces)`,
+      )
+    }
+    if (spec.alsoReplaces?.length && !spec.scopeNote) {
+      issues.push(
+        `${dir}: scopeNote is required when alsoReplaces is non-empty (explain why packages must be replaced together)`,
+      )
+    }
     for (const file of ['upstream.json', 'patch.json']) {
       if (existsSync(join(pkgDir, file))) issues.push(`${dir}: remove custom metadata file ${file}`)
       if (pkg.files?.includes(file)) issues.push(`${dir}: files[] must not include ${file}`)
@@ -327,7 +352,7 @@ export function checkChildPackages(root: string, cacheDir?: string): string[] {
           readFileSync(join(pkgDir, loc.meta.detail), 'utf8'),
           lang,
           `@dsh-patch-pack/${dir}`,
-          spec.features,
+          spec,
         )) {
           issues.push(`${dir}: ${loc.meta.detail}: ${problem}`)
         }

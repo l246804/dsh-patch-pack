@@ -5,7 +5,10 @@
 [English](DETAIL.md) | 简体中文
 <!-- /i18n:switcher -->
 
-替代官方 `@deepseek-ai/dsh-client-ui-sidebar-files` 的社区插件包，改善右侧栏的文件浏览体验。保留官方全部浏览功能，在此基础上优化日常默认行为。
+<!-- scope:summary:start -->
+
+本社区插件包同时接管官方 `@deepseek-ai/dsh-client-ui-sidebar-files`，在此基础上增加以下改进，替换期间保持官方配置项与使用方式不变。
+<!-- scope:summary:end -->
 
 ## 功能一览
 

@@ -74,7 +74,7 @@
 
 ### 新增一个子包
 
-1. 在根 `patches.json` 的 `upstream` 中登记上游 npm 包名、版本和 tarball 的 SHA-512 integrity（可用 `npm view <pkg>@<version> dist.integrity` 查询），在 `packages` 中新增 `<name>` 条目：指定 `upstream`、`extraSources`（默认 `[]`）、固定领域名 `label`（`en`/`zh`）以及 `features` 数组（每项含 `title`、`description`）。
+1. 在根 `patches.json` 的 `upstream` 中登记上游 npm 包名、版本和 tarball 的 SHA-512 integrity（可用 `npm view <pkg>@<version> dist.integrity` 查询），在 `packages` 中新增 `<name>` 条目：指定 `upstream`、`alsoReplaces`（默认 `[]`；若同时接管多个官方 Loader 行则填入其余官方包名并附上解释原因的 `scopeNote`）、`extraSources`（默认 `[]`）、固定领域名 `label`（`en`/`zh`）以及 `features` 数组（每项含 `title`、`description`）。
 2. 创建子包基础文件：
    - `packages/<name>/cordis.patch.yml`：用 `- id: <官方行 id>` 加 `disabled: true` 禁用官方行，再用 `- insert:` 插入 id 以 `patch-pack-` 开头、`name` 为本包名或子路径入口的行。不要改已有行的 `name`；声明了 `dsh.client` 的包只能被一个 active 行引用。
    - `packages/<name>/vite.config.ts`：与现有子包一致，调用 `tools/client-bundle.ts` 的 `dshClientBundle({ id: '@dsh-patch-pack/<name>' })`。

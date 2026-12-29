@@ -5,7 +5,10 @@
 English | [简体中文](DETAIL.zh.md)
 <!-- /i18n:switcher -->
 
-A community replacement for `@deepseek-ai/dsh-client-ui-workspace` that enhances the sidebar Workspace list. Everything in the official list stays familiar; the improvements below are added on top.
+<!-- scope:summary:start -->
+
+This community bundle replaces the official `@deepseek-ai/dsh-client-ui-workspace`, keeping their configuration fields and workflows unchanged while adding the improvements below.
+<!-- scope:summary:end -->
 
 ## Features
 

@@ -32,6 +32,7 @@ afterEach(() => {
 describe('upstream child manifest generation', () => {
   const spec: PackageSpec = {
     upstream: '@deepseek-ai/demo',
+    alsoReplaces: [],
     extraSources: [],
     label: { en: 'Demo domain', zh: '演示领域' },
     features: [

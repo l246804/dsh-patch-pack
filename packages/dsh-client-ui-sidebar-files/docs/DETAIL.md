@@ -5,7 +5,10 @@
 English | [简体中文](DETAIL.zh.md)
 <!-- /i18n:switcher -->
 
-A community replacement for `@deepseek-ai/dsh-client-ui-sidebar-files` that improves file browsing in the right sidebar. All official browsing features stay intact, with smoother defaults for everyday work.
+<!-- scope:summary:start -->
+
+This community bundle replaces the official `@deepseek-ai/dsh-client-ui-sidebar-files`, keeping their configuration fields and workflows unchanged while adding the improvements below.
+<!-- scope:summary:end -->
 
 ## Features
 

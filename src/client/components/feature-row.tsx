@@ -48,7 +48,14 @@ export function FeatureRow({
             <span className="dpp-name">{label}</span>
             {b?.installed && <Tag tone={tag[0]}>{tag[1]}</Tag>}
           </div>
-          <div className="dpp-target">{t('replacesOfficial', { pkg: f.upstream })}</div>
+          <div className="dpp-target">
+            <span>{t('replacesOfficial')}</span>
+            {f.replaces.map((pkg) => (
+              <code key={pkg} className="dpp-target-pkg">
+                {pkg}
+              </code>
+            ))}
+          </div>
           <ul className="dpp-features" aria-label={t('featureListLabel')}>
             {f.features.map((feat) => (
               <li key={feat.title.en} title={localize(localeId, feat.description)}>

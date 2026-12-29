@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { parseDocument } from 'yaml'
-import { summarizeFeatures, type FeatureItem } from './feature-summary.ts'
+import { buildScopeSummary, summarizeFeatures, type FeatureItem, type ScopeSpec } from './feature-summary.ts'
 
 export interface Localized {
   en: string
@@ -22,15 +22,18 @@ export interface ExtraSource {
   literals?: Record<string, string>
 }
 
-export { summarizeFeatures, type FeatureItem }
+export { buildScopeSummary, summarizeFeatures, type FeatureItem }
 
 export interface PackageSpec {
   upstream: string
+  alsoReplaces: string[]
+  scopeNote?: ScopeSpec['scopeNote']
   extraSources: ExtraSource[]
   label: Localized
   features: FeatureItem[]
 }
 
+/** Intro sentence derived from replaced official packages and scopeNote; never hand-maintained. */
 export interface ManifestConfig {
   upstream: Record<string, { version: string; integrity: string }>
   packages: Record<string, PackageSpec>

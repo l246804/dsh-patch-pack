@@ -11,29 +11,34 @@ export type { FeatureItem, Localized, Localized as LocalizedText }
 export interface CatalogEntry {
   packageName: string
   upstream: string
+  replaces: string[]
   label: Localized
   description: Localized
   features: FeatureItem[]
 }
 
-const configPackages: Record<string, { upstream: string; label: Localized; features: FeatureItem[] }> =
-  Object.fromEntries(
-    Object.entries(patchesConfig.packages).map(([dir, spec]) => [
-      dir,
-      { upstream: spec.upstream, label: spec.label, features: spec.features },
-    ]),
-  )
+type PackageConfigSlice = {
+  upstream: string
+  alsoReplaces?: string[]
+  label: Localized
+  features: FeatureItem[]
+}
+
+const configPackages = patchesConfig.packages as Record<string, PackageConfigSlice>
 
 export const CATALOG: readonly CatalogEntry[] = Object.keys(configPackages)
   .sort()
   .map((dir) => {
-    const spec = configPackages[dir]
-    if (!spec) throw new Error(`patches.json: missing package spec for ${dir}`)
+    const spec = configPackages[dir]!
     return {
       packageName: `@dsh-patch-pack/${dir}`,
       upstream: spec.upstream,
+      replaces: [spec.upstream, ...(spec.alsoReplaces ?? [])],
       label: spec.label,
-      description: { en: summarizeFeatures(spec.features, 'en'), zh: summarizeFeatures(spec.features, 'zh') },
+      description: {
+        en: summarizeFeatures(spec.features, 'en'),
+        zh: summarizeFeatures(spec.features, 'zh'),
+      },
       features: spec.features,
     }
   })

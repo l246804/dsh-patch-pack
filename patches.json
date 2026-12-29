@@ -25,6 +25,7 @@
   "packages": {
     "dsh-client-ui-sidebar-files": {
       "upstream": "@deepseek-ai/dsh-client-ui-sidebar-files",
+      "alsoReplaces": [],
       "extraSources": [],
       "label": {
         "en": "Files panel",
@@ -65,6 +66,7 @@
     },
     "dsh-client-ui-workspace": {
       "upstream": "@deepseek-ai/dsh-client-ui-workspace",
+      "alsoReplaces": [],
       "extraSources": [],
       "label": {
         "en": "Workspace list",
@@ -85,6 +87,11 @@
     },
     "dsh-exec-host": {
       "upstream": "@deepseek-ai/dsh-exec-host",
+      "alsoReplaces": ["@deepseek-ai/dsh-exec-host-ssh-config"],
+      "scopeNote": {
+        "en": "Replaced together because the host registry and the remote SSH daemon must speak the same wire protocol version. The SSH transport itself is a dependency of `exec-host-ssh-config`, not a separate Loader row.",
+        "zh": "两者必须一起替换，因为 Host 端注册表与远端 SSH 守护进程必须使用同版本的线协议才能通信。SSH 传输本身没有独立的 Loader 行，它是 `exec-host-ssh-config` 的内部依赖。"
+      },
       "extraSources": [
         {
           "package": "@deepseek-ai/dsh-exec-host-ssh",

@@ -1,4 +1,12 @@
-import type { FeatureItem } from './upstream-manifest.ts'
+import { buildScopeSummary, type ScopeSpec } from './feature-summary.ts'
+import type { FeatureItem, PackageSpec } from './upstream-manifest.ts'
+
+export const SCOPE_SUMMARY_START = '<!-- scope:summary:start -->'
+export const SCOPE_SUMMARY_END = '<!-- scope:summary:end -->'
+
+export function buildScopeSummaryBlock(spec: ScopeSpec, lang: 'en' | 'zh'): string {
+  return `${SCOPE_SUMMARY_START}\n${buildScopeSummary(spec, lang)}\n${SCOPE_SUMMARY_END}`
+}
 
 /**
  * Layout contract for child package docs/DETAIL.md and docs/DETAIL.zh.md.
@@ -81,23 +89,28 @@ function padDisplay(text: string, target: number): string {
   return text + ' '.repeat(Math.max(0, target - displayWidth(text)))
 }
 
-export function upsertFeatureTable(content: string, features: readonly FeatureItem[], lang: 'en' | 'zh'): string {
-  const block = buildFeatureTableBlock(features, lang)
-  const start = content.indexOf(FEATURE_TABLE_START)
-  const end = content.indexOf(FEATURE_TABLE_END)
+function replaceMarkedBlock(content: string, block: string, startMarker: string, endMarker: string): string {
+  const start = content.indexOf(startMarker)
+  const end = content.indexOf(endMarker)
   if (start !== -1 && end > start) {
-    return content.slice(0, start) + block + content.slice(end + FEATURE_TABLE_END.length)
+    return `${content.slice(0, start)}${block}${content.slice(end + endMarker.length)}`
   }
   const firstH2 = content.search(/^## /m)
   if (firstH2 === -1) throw new Error('DETAIL document must have H2 sections')
   return `${content.slice(0, firstH2)}${block}\n\n${content.slice(firstH2)}`
 }
 
+export function upsertDetailGeneratedBlocks(content: string, spec: PackageSpec, lang: 'en' | 'zh'): string {
+  let next = replaceMarkedBlock(content, buildScopeSummaryBlock(spec, lang), SCOPE_SUMMARY_START, SCOPE_SUMMARY_END)
+  next = replaceMarkedBlock(next, buildFeatureTableBlock(spec.features, lang), FEATURE_TABLE_START, FEATURE_TABLE_END)
+  return next
+}
+
 export function checkDetailDocument(
   content: string,
   lang: 'en' | 'zh',
   expectedPackageName: string,
-  features: readonly FeatureItem[],
+  spec: PackageSpec,
 ): string[] {
   const issues: string[] = []
   const lines = content.split('\n')
@@ -137,16 +150,22 @@ export function checkDetailDocument(
           .map((c) => c.trim()),
       )
   }
-  const expectedRows = featureRows(features, lang)
+  const expectedRows = featureRows(spec.features, lang)
   const actualRows = rowsOf(content)
   const formatRows = (rs: string[][]) => rs.map((r) => r.join(' || ')).join('\n')
   if (formatRows(actualRows) !== formatRows(expectedRows)) {
     issues.push('feature table rows do not match patches.json features (run vp run upstream:sync to regenerate)')
   }
 
-  const lead = lines.slice(6, content.indexOf('## ')).join('\n').trim()
-  if (!lead.includes(expectedPackageName.replace('@dsh-patch-pack/', '')) && !/@deepseek-ai\//.test(lead)) {
-    issues.push('intro paragraph must mention the replaced official @deepseek-ai package')
+  const sStart = content.indexOf(SCOPE_SUMMARY_START)
+  const sEnd = content.indexOf(SCOPE_SUMMARY_END)
+  const expectedScopeBlock = buildScopeSummaryBlock(spec, lang)
+  const actualScopeInner =
+    sStart !== -1 && sEnd > sStart ? content.slice(sStart + SCOPE_SUMMARY_START.length, sEnd).trim() : ''
+  if (actualScopeInner !== buildScopeSummary(spec, lang)) {
+    issues.push(
+      `scope summary block is missing or stale (expected block "${expectedScopeBlock}"; run vp run upstream:sync)`,
+    )
   }
 
   const bgIndex = content.indexOf(`## ${expected[1]}`)

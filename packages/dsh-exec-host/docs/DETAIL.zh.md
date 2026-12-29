@@ -5,7 +5,10 @@
 [English](DETAIL.md) | 简体中文
 <!-- /i18n:switcher -->
 
-替代官方 `@deepseek-ai/dsh-exec-host` 和 `@deepseek-ai/dsh-exec-host-ssh-config` 的社区插件包，用于改善执行主机的 SSH 通信。保留官方配置项与使用方式，在此基础上解决跨环境连接问题。
+<!-- scope:summary:start -->
+
+本社区插件包同时接管官方 `@deepseek-ai/dsh-exec-host` 和 `@deepseek-ai/dsh-exec-host-ssh-config`，在此基础上增加以下改进，替换期间保持官方配置项与使用方式不变。两者必须一起替换，因为 Host 端注册表与远端 SSH 守护进程必须使用同版本的线协议才能通信。SSH 传输本身没有独立的 Loader 行，它是 `exec-host-ssh-config` 的内部依赖。
+<!-- scope:summary:end -->
 
 ## 功能一览
 

@@ -5,7 +5,10 @@
 English | [简体中文](DETAIL.zh.md)
 <!-- /i18n:switcher -->
 
-A community replacement for the official `@deepseek-ai/dsh-exec-host` and `@deepseek-ai/dsh-exec-host-ssh-config` bundles. It improves execution host communication over SSH while keeping the official settings and workflow familiar.
+<!-- scope:summary:start -->
+
+This community bundle replaces the official `@deepseek-ai/dsh-exec-host` and `@deepseek-ai/dsh-exec-host-ssh-config`, keeping their configuration fields and workflows unchanged while adding the improvements below. Replaced together because the host registry and the remote SSH daemon must speak the same wire protocol version. The SSH transport itself is a dependency of `exec-host-ssh-config`, not a separate Loader row.
+<!-- scope:summary:end -->
 
 ## Features
 

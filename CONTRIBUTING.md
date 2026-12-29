@@ -74,7 +74,7 @@ Start from the official npm package or the sources in the DSH installation direc
 
 ### Add a child package
 
-1. Register the upstream npm package name, version, and tarball SHA-512 integrity (query with `npm view <pkg>@<version> dist.integrity`) under `upstream` in root `patches.json`. Add a `<name>` entry under `packages` with `upstream`, `extraSources` (default `[]`), the stable domain `label` (`en`/`zh`), and a `features` array (each with `title` and `description`).
+1. Register the upstream npm package name, version, and tarball SHA-512 integrity (query with `npm view <pkg>@<version> dist.integrity`) under `upstream` in root `patches.json`. Add a `<name>` entry under `packages` with `upstream`, `alsoReplaces` (default `[]`; list other replaced official packages plus a `scopeNote` explaining the coupling when more than one official row is disabled), `extraSources` (default `[]`), the stable domain `label` (`en`/`zh`), and a `features` array (each with `title` and `description`).
 2. Create the child package's base files:
    - `packages/<name>/cordis.patch.yml`: disable the official row with `- id: <official row id>` and `disabled: true`, then insert a row under `- insert:` with a `patch-pack-` id and a `name` of this package's name (or a subpath entry). Never rename existing rows. A package declaring `dsh.client` may be referenced by only one active row.
    - `packages/<name>/vite.config.ts`: follow existing child packages and use `dshClientBundle({ id: '@dsh-patch-pack/<name>' })` from `tools/client-bundle.ts`.

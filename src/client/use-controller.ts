@@ -179,7 +179,7 @@ export function useController(t: Translate, ctx: ClientContext, view?: string) {
         f.label.en,
         f.label.zh,
         f.packageName,
-        f.upstream,
+        ...f.replaces,
         ...f.features.flatMap((feat) => [feat.title.en, feat.title.zh, feat.description.en, feat.description.zh]),
       ].some((s) => s.toLowerCase().includes(q)),
     )
