@@ -16,8 +16,8 @@ export function WorkspaceDialogs({ request, workspaces, deleteWorkspace, settleW
   const [deleteCommittedId, setDeleteCommittedId] = useState<WorkspaceId | null>(null)
   const [deleteError, setDeleteError] = useState<string | null>(null)
   useEffect(() => {
-    if (deleteCommittedId === null || workspaces.some((workspace) => workspace.workspaceId === deleteCommittedId))
-      return
+    if (deleteCommittedId === null
+      || workspaces.some(workspace => workspace.workspaceId === deleteCommittedId)) return
     setDeleting(false)
     setDeleteCommittedId(null)
     settleWorkspaceAction()
@@ -33,17 +33,15 @@ export function WorkspaceDialogs({ request, workspaces, deleteWorkspace, settleW
     setDeleting(true)
     setDeleteCommittedId(null)
     setDeleteError(null)
-    deleteWorkspace(request.workspaceId)
-      .then(() => {
-        // Keep the confirmation pending until this component has rendered the
-        // committed list projection without the deleted id. Closing earlier
-        // exposes one stale React frame to the next Create Workspace gesture.
-        setDeleteCommittedId(request.workspaceId)
-      })
-      .catch((reason: unknown) => {
-        setDeleting(false)
-        setDeleteError(reason instanceof Error ? reason.message : String(reason))
-      })
+    deleteWorkspace(request.workspaceId).then(() => {
+      // Keep the confirmation pending until this component has rendered the
+      // committed list projection without the deleted id. Closing earlier
+      // exposes one stale React frame to the next Create Workspace gesture.
+      setDeleteCommittedId(request.workspaceId)
+    }).catch((reason: unknown) => {
+      setDeleting(false)
+      setDeleteError(reason instanceof Error ? reason.message : String(reason))
+    })
   }, [request.workspaceId, deleteWorkspace, deleting])
 
   return (
@@ -54,27 +52,22 @@ export function WorkspaceDialogs({ request, workspaces, deleteWorkspace, settleW
       tone="warning"
       title={t('delete.workspace')}
       description={t('delete.desc', { name: request.displayTitle })}
-      footer={
+      footer={(
         <>
-          <Button variant="outline" disabled={deleting} onClick={closeDelete}>
-            {t('cancel')}
-          </Button>
-          <Button variant="outline" className={css.deleteAction} disabled={deleting} onClick={confirmDelete}>
+          <Button variant="outline" disabled={deleting} onClick={closeDelete}>{t('cancel')}</Button>
+          <Button
+            variant="outline"
+            className={css.deleteAction}
+            disabled={deleting}
+            onClick={confirmDelete}
+          >
             {t('delete')}
           </Button>
         </>
-      }
+      )}
     >
-      {deleting && (
-        <div className={css.deleteStatus} role="status">
-          {t('delete.pending')}
-        </div>
-      )}
-      {deleteError !== null && (
-        <div className={css.renameError} role="alert">
-          {deleteError}
-        </div>
-      )}
+      {deleting && <div className={css.deleteStatus} role="status">{t('delete.pending')}</div>}
+      {deleteError !== null && <div className={css.renameError} role="alert">{deleteError}</div>}
     </Modal>
   )
 }

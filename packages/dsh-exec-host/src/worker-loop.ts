@@ -14,22 +14,14 @@ import type { Script } from 'node:vm'
 import type { MessagePort } from 'node:worker_threads'
 import { FsError } from '@deepseek-ai/dsh-fs'
 import {
-  fileOperation,
-  fileOperationError,
-  fileOperations,
-  type FileOperationRequest,
-  type FileOperationResults,
+  fileOperation, fileOperationError, fileOperations,
+  type FileOperationRequest, type FileOperationResults,
 } from '@deepseek-ai/dsh-util-file-operations'
 import type { ThrownFields } from './protocol.ts'
 import type { RunSandbox } from './sandbox.ts'
 import type {
-  ExecHostContext,
-  ExecHostContextFiles,
-  ExecHostExecResult,
-  ExecHostHandler,
-  ExecHostLimits,
-  ExecHostSandbox,
-  ExecHostValue,
+  ExecHostContext, ExecHostContextFiles, ExecHostExecResult, ExecHostHandler, ExecHostLimits,
+  ExecHostSandbox, ExecHostValue,
 } from './types.ts'
 
 /** An error crossing the worker boundary; structured cloning alone drops custom names and `code`. */
@@ -51,28 +43,28 @@ export type WorkerOutcome = { readonly value: unknown } | { readonly error: Work
  */
 export type ToWorker =
   | {
-      readonly type: 'run'
-      readonly hash: string
-      readonly source: string
-      readonly args: unknown
-      readonly methods: readonly string[]
-      readonly limits: ExecHostLimits
-      /** The run's sandbox facts; the worker reads the policy fields and leaves `policy` and `runner` to the daemon. */
-      readonly sandbox: RunSandbox
-      /** The daemon's `--ripgrep` executable, read as `env.ripgrep`; undefined when the daemon has none. */
-      readonly ripgrep: string | undefined
-    }
+    readonly type: 'run'
+    readonly hash: string
+    readonly source: string
+    readonly args: unknown
+    readonly methods: readonly string[]
+    readonly limits: ExecHostLimits
+    /** The run's sandbox facts; the worker reads the policy fields and leaves `policy` and `runner` to the daemon. */
+    readonly sandbox: RunSandbox
+    /** The daemon's `--ripgrep` executable, read as `env.ripgrep`; undefined when the daemon has none. */
+    readonly ripgrep: string | undefined
+  }
   | { readonly type: 'cancel'; readonly reason: WorkerError }
   | { readonly type: 'settle'; readonly id: number; readonly outcome: WorkerOutcome }
 
 /** A message from a worker to the daemon's main thread: an `exec` or origin request, or the outcome of its run. */
 export type FromWorker =
   | {
-      readonly type: 'exec'
-      readonly id: number
-      readonly argv: readonly string[]
-      readonly options: { readonly cwd?: string | undefined; readonly input?: string | undefined }
-    }
+    readonly type: 'exec'
+    readonly id: number
+    readonly argv: readonly string[]
+    readonly options: { readonly cwd?: string | undefined; readonly input?: string | undefined }
+  }
   | { readonly type: 'call'; readonly id: number; readonly method: string; readonly params: unknown }
   | { readonly type: 'settle'; readonly outcome: WorkerOutcome }
 
@@ -94,6 +86,7 @@ interface Fence {
   /** The parameter holding an options object whose `flag` names the access; a call whose flag does not write is not fenced. */
   readonly option?: number
 }
+
 
 /**
  * Serve the runs posted to `port`, one at a time. Each run evaluates its source in a fresh `node:vm` context; the
@@ -144,24 +137,17 @@ export function runWorker(port: MessagePort): WorkerErrorHandlers {
     readFile: { paths: [0], option: 1 },
   }
 
+
   /**
    * `FileHandle` members that change a file through a handle opened without write access: `chmod`, `chown`, `utimes`,
    * `truncate` and the writes need no `O_WRONLY`/`O_RDWR` on POSIX, so a read-only handle would escape the fence.
    */
   const MUTATING_HANDLE: ReadonlySet<string> = new Set([
-    'chmod',
-    'chown',
-    'utimes',
-    'truncate',
-    'write',
-    'writev',
-    'writeFile',
-    'appendFile',
+    'chmod', 'chown', 'utimes', 'truncate', 'write', 'writev', 'writeFile', 'appendFile',
   ])
 
   /** `open` flags that reach a file for writing: any of them fences the target path. */
-  const WRITE_ACCESS =
-    constants.O_WRONLY | constants.O_RDWR | constants.O_APPEND | constants.O_CREAT | constants.O_TRUNC
+  const WRITE_ACCESS = constants.O_WRONLY | constants.O_RDWR | constants.O_APPEND | constants.O_CREAT | constants.O_TRUNC
   const scripts = new Map<string, Script>()
   const requests = new Map<number, PromiseWithResolvers<unknown>>()
   let nextRequest = 1
@@ -202,15 +188,7 @@ export function runWorker(port: MessagePort): WorkerErrorHandlers {
     return await reply.promise
   }
 
-  const run = async ({
-    hash,
-    source,
-    args,
-    methods,
-    limits,
-    sandbox: facts,
-    ripgrep,
-  }: Extract<ToWorker, { type: 'run' }>): Promise<void> => {
+  const run = async ({ hash, source, args, methods, limits, sandbox: facts, ripgrep }: Extract<ToWorker, { type: 'run' }>): Promise<void> => {
     const controller = new AbortController()
     const { signal } = controller
     const timers = new Set<NodeJS.Timeout>()
@@ -227,17 +205,11 @@ export function runWorker(port: MessagePort): WorkerErrorHandlers {
     }
     /** `AbortSignal.timeout`, with a timer that ends with the run like the run's other timers. */
     const timeout = (delay: number): AbortSignal => {
-      if (!Number.isInteger(delay) || delay < 0 || delay > 0xffff_ffff) {
-        throw new RangeError(
-          `AbortSignal.timeout requires an integer delay from 0 to 4294967295; received ${String(delay)}`,
-        )
+      if (!Number.isInteger(delay) || delay < 0 || delay > 0xFFFF_FFFF) {
+        throw new RangeError(`AbortSignal.timeout requires an integer delay from 0 to 4294967295; received ${String(delay)}`)
       }
       const timed = new AbortController()
-      track(
-        setTimeout(() => {
-          timed.abort(new DOMException('The operation was aborted due to timeout', 'TimeoutError'))
-        }, delay),
-      )
+      track(setTimeout(() => { timed.abort(new DOMException('The operation was aborted due to timeout', 'TimeoutError')) }, delay))
       return timed.signal
     }
     /** End the run once, whether its function settled or an uncaught exception failed it, and send its outcome. */
@@ -251,10 +223,7 @@ export function runWorker(port: MessagePort): WorkerErrorHandlers {
         port.postMessage({ type: 'settle', outcome } satisfies FromWorker)
       } catch (error) {
         // A result that cannot be cloned fails its run instead.
-        port.postMessage({
-          type: 'settle',
-          outcome: { error: { name: 'Error', message: unsendable(error) } },
-        } satisfies FromWorker)
+        port.postMessage({ type: 'settle', outcome: { error: { name: 'Error', message: unsendable(error) } } } satisfies FromWorker)
       }
     }
     current = { controller, finish }
@@ -266,7 +235,7 @@ export function runWorker(port: MessagePort): WorkerErrorHandlers {
      */
     const canonical = async (target: string): Promise<string> => {
       const missing: string[] = []
-      for (let current = path.resolve(target); ;) {
+      for (let current = path.resolve(target);;) {
         try {
           const real = await fs.realpath(current)
           return missing.length === 0 ? real : path.join(real, ...missing)
@@ -278,7 +247,7 @@ export function runWorker(port: MessagePort): WorkerErrorHandlers {
           let link: string | undefined
           try {
             link = await fs.readlink(current)
-          } catch {
+          } catch (_notLink) {
             // Not a symbolic link, or not there at all: the component is missing, as the realpath failure said.
           }
           if (link !== undefined) {
@@ -295,19 +264,18 @@ export function runWorker(port: MessagePort): WorkerErrorHandlers {
       }
     }
     /** Whether a resolved path is one of the run's writable roots or lies beneath one. */
-    const inside = (resolved: string): boolean =>
-      facts.writableRoots.some((root) => {
-        const relative = path.relative(root, resolved)
-        return relative !== '..' && !relative.startsWith(`..${path.sep}`)
-      })
+    const inside = (resolved: string): boolean => facts.writableRoots.some((root) => {
+      const relative = path.relative(root, resolved)
+      return relative !== '..' && !relative.startsWith(`..${path.sep}`)
+    })
     /** The refusal of one write-class operation, naming the path, the mode and the roots that would have allowed it. */
     const denied = (operation: string, target: string, resolved: string): Error => {
       const located = resolved === target ? `"${target}"` : `"${target}" (resolves to "${resolved}")`
       const roots = facts.mode === 'workspace-write' ? [facts.workspaceRoot, ...facts.additionalWritableRoots] : []
       return Object.assign(
         new Error(
-          `cannot ${operation} ${located}: file access denied under ${facts.mode} mode` +
-            (roots.length === 0 ? '' : `; writable roots: ${roots.join(', ')}`),
+          `cannot ${operation} ${located}: file access denied under ${facts.mode} mode`
+          + (roots.length === 0 ? '' : `; writable roots: ${roots.join(', ')}`),
         ),
         // Inline: a worker evaluates this function's text and cannot import the daemon's modules.
         { name: 'SandboxError', code: 'SANDBOX_DENIED' },
@@ -367,8 +335,7 @@ export function runWorker(port: MessagePort): WorkerErrorHandlers {
             return new Proxy(result as object, {
               get: (handle, member): unknown => {
                 const value: unknown = Reflect.get(handle, member)
-                if (typeof member !== 'string' || !MUTATING_HANDLE.has(member) || typeof value !== 'function')
-                  return value
+                if (typeof member !== 'string' || !MUTATING_HANDLE.has(member) || typeof value !== 'function') return value
                 return async (...args: unknown[]): Promise<unknown> => {
                   await fence(`${String(key)}.${member}`, params, spec.paths)
                   return await (value as (...rest: unknown[]) => Promise<unknown>).apply(handle, args)
@@ -387,113 +354,67 @@ export function runWorker(port: MessagePort): WorkerErrorHandlers {
       }
       // A fresh context per run gives each run its own global object. The utilities it supplies are this worker's
       // objects, shared by every run the worker serves.
-      const fn: unknown = script.runInContext(
-        vm.createContext({
-          // esbuild's keepNames output, which the tsx source launch emits, calls `__name` from nested named functions;
-          // it only sets `.name`, so a no-op suffices.
-          __name: (target: unknown) => target,
-          setTimeout: (callback: unknown, delay?: number, ...values: unknown[]): NodeJS.Timeout => {
-            if (typeof callback !== 'function') throw new TypeError('setTimeout requires a callback function')
-            const fire = callback as (...values: unknown[]) => unknown
-            const timer = track(
-              setTimeout(() => {
-                timers.delete(timer)
-                fire(...values)
-              }, delay),
-            )
-            // Refreshing a timeout that already fired schedules it again, so it is tracked again.
-            const refresh = timer.refresh.bind(timer)
-            timer.refresh = () => track(refresh())
-            return timer
-          },
-          setInterval: (callback: (...values: unknown[]) => void, delay?: number, ...values: unknown[]) =>
-            track(setInterval(callback, delay, ...values)),
-          clearTimeout: clear,
-          clearInterval: clear,
-          queueMicrotask,
-          Buffer,
-          TextEncoder,
-          TextDecoder,
-          URL,
-          URLSearchParams,
-          structuredClone,
-          AbortController,
-          AbortSignal: new Proxy(AbortSignal, {
-            get: (target, key, receiver): unknown => (key === 'timeout' ? timeout : Reflect.get(target, key, receiver)),
-          }),
-          atob,
-          btoa,
-          performance,
+      const fn: unknown = script.runInContext(vm.createContext({
+        // esbuild's keepNames output, which the tsx source launch emits, calls `__name` from nested named functions;
+        // it only sets `.name`, so a no-op suffices.
+        __name: (target: unknown) => target,
+        setTimeout: (callback: unknown, delay?: number, ...values: unknown[]): NodeJS.Timeout => {
+          if (typeof callback !== 'function') throw new TypeError('setTimeout requires a callback function')
+          const fire = callback as (...values: unknown[]) => unknown
+          const timer = track(setTimeout(() => {
+            timers.delete(timer)
+            fire(...values)
+          }, delay))
+          // Refreshing a timeout that already fired schedules it again, so it is tracked again.
+          const refresh = timer.refresh.bind(timer)
+          timer.refresh = () => track(refresh())
+          return timer
+        },
+        setInterval: (callback: (...values: unknown[]) => void, delay?: number, ...values: unknown[]) =>
+          track(setInterval(callback, delay, ...values)),
+        clearTimeout: clear,
+        clearInterval: clear,
+        queueMicrotask, Buffer, TextEncoder, TextDecoder, URL, URLSearchParams, structuredClone, AbortController,
+        AbortSignal: new Proxy(AbortSignal, {
+          get: (target, key, receiver): unknown => key === 'timeout' ? timeout : Reflect.get(target, key, receiver),
         }),
-      )
+        atob, btoa, performance,
+      }))
       if (typeof fn !== 'function') throw new TypeError('Execution host source must evaluate to a function')
       const fenced = fencedFs()
       const capacity = Math.max(0, Math.floor((limits.maxMessageBytes - 4096) / 2))
       const runFileOp = async <R extends FileOperationRequest>(
-        req: R,
-        callSignal?: AbortSignal,
+        req: R, callSignal?: AbortSignal,
       ): Promise<FileOperationResults[R['op']]> => {
         const sig = callSignal === undefined ? signal : AbortSignal.any([signal, callSignal])
         if (sig.aborted) throw new FsError(`${req.op} aborted`, 'FS_ABORTED')
         try {
           return await fileOperation(req, {
-            fs: fenced,
-            path,
-            platform: process.platform,
-            cwd: process.cwd(),
-            signal: sig,
-            limits,
-            sandbox,
+            fs: fenced, path, platform: process.platform, cwd: process.cwd(), signal: sig, limits, sandbox,
           })
         } catch (error) {
           throw fileOperationError(error)
         }
       }
       const ops = fileOperations(runFileOp, {
-        keyOf: (real) => real,
-        pathOf: (target) => target.targetKey,
-        cwd: undefined,
-        basisMaxBytes: capacity,
-        maxTextUnits: capacity,
+        keyOf: real => real, pathOf: target => target.targetKey, cwd: undefined, basisMaxBytes: capacity, maxTextUnits: capacity,
       })
       const files: ExecHostContextFiles = {
         ...ops,
         async streamText(target, callSignal) {
           const text = await ops.readText(target, callSignal)
-          return (async function* () {
-            yield await Promise.resolve(text)
-          })()
+          return (async function* () { yield await Promise.resolve(text) })()
         },
       }
       const env: RunContext = {
-        fs: fenced,
-        files,
-        path,
-        cwd: process.cwd(),
-        platform: process.platform,
-        sandbox,
-        signal,
-        limits,
-        ...(ripgrep === undefined ? {} : { ripgrep }),
-        exec: (argv, options) =>
-          request(
-            (id) => ({
-              type: 'exec',
-              id,
-              argv,
-              options: { cwd: options?.cwd, input: options?.input },
-            }),
-            signal,
-          ) as Promise<ExecHostExecResult>,
-        origin: Object.fromEntries(
-          methods.map(
-            (method) =>
-              [
-                method,
-                (params?: ExecHostValue) => request((id) => ({ type: 'call', id, method, params }), signal),
-              ] as const,
-          ),
-        ),
+        fs: fenced, files, path, cwd: process.cwd(), platform: process.platform, sandbox, signal, limits,
+        ...ripgrep === undefined ? {} : { ripgrep },
+        exec: (argv, options) => request(id => ({
+          type: 'exec', id, argv, options: { cwd: options?.cwd, input: options?.input },
+        }), signal) as Promise<ExecHostExecResult>,
+        origin: Object.fromEntries(methods.map(method => [
+          method, (params?: ExecHostValue) => request(id => ({ type: 'call', id, method, params }), signal),
+        ] as const)),
       }
       finish({ value: await (fn as (args: unknown, env: RunContext) => unknown)(args, env) })
     } catch (error) {
@@ -530,8 +451,6 @@ export function runWorker(port: MessagePort): WorkerErrorHandlers {
       if (current === undefined) report('uncaught exception outside a run', error)
       else current.finish({ error: describe(error) })
     },
-    unhandledRejection: (reason) => {
-      report('unhandled rejection', reason)
-    },
+    unhandledRejection: (reason) => { report('unhandled rejection', reason) },
   }
 }

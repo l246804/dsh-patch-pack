@@ -83,7 +83,7 @@ export const en = {
   'shortcut.noSession': 'Select a session first',
   'type.label': 'Files',
   'guide.title': 'Workspace files',
-  'guide.description': "Browse files in this session's workspace",
+  'guide.description': 'Browse files in this session\'s workspace',
   loading: 'Reading…',
   empty: 'Empty directory',
   emptyHidden: 'Hidden entries are not shown',
@@ -112,16 +112,12 @@ export const en = {
   'search.emptyHint.excluded': 'Excluded files and directories are not shown.',
   'search.emptyHint.both': 'Hidden entries and excluded files and directories are not shown.',
   'search.emptyHint.ignored': 'Files and directories ignored by ignore files such as .gitignore are not shown.',
-  'search.emptyHint.hiddenIgnored':
-    'Hidden entries, and files and directories ignored by ignore files such as .gitignore, are not shown.',
-  'search.emptyHint.excludedIgnored':
-    'Excluded files and directories, and those ignored by ignore files such as .gitignore, are not shown.',
-  'search.emptyHint.all':
-    'Hidden entries, excluded files and directories, and those ignored by ignore files such as .gitignore, are not shown.',
+  'search.emptyHint.hiddenIgnored': 'Hidden entries, and files and directories ignored by ignore files such as .gitignore, are not shown.',
+  'search.emptyHint.excludedIgnored': 'Excluded files and directories, and those ignored by ignore files such as .gitignore, are not shown.',
+  'search.emptyHint.all': 'Hidden entries, excluded files and directories, and those ignored by ignore files such as .gitignore, are not shown.',
   'search.emptyHint.label': 'Why there are no matches',
   'search.truncated': 'Showing only the first {count} results. Narrow the search to see the rest.',
-  'search.incomplete':
-    'The search passed its file limit, or some directories could not be read, so results may be incomplete.',
+  'search.incomplete': 'The search passed its file limit, or some directories could not be read, so results may be incomplete.',
   'search.failed': 'Search failed: {message}',
   'search.retry': 'Retry',
   'settings.title': 'Excluded files and directories',
@@ -145,13 +141,13 @@ export const ja = {
   'type.label': 'ファイル',
   'guide.title': 'ワークスペースのファイル',
   'guide.description': 'このセッションのワークスペース内のファイルを参照',
-  loading: '読み取り中…',
-  empty: '空のディレクトリ',
-  emptyHidden: '隠し項目は表示されていません',
-  truncated: 'エントリが多すぎるため、一部のみ表示しています。',
-  noWorkspace: 'このセッションにはワークスペースディレクトリがありません。',
-  reload: '再読み込み',
-  autoRefresh: '自動更新',
+  'loading': '読み取り中…',
+  'empty': '空のディレクトリ',
+  'emptyHidden': '隠し項目は表示されていません',
+  'truncated': 'エントリが多すぎるため、一部のみ表示しています。',
+  'noWorkspace': 'このセッションにはワークスペースディレクトリがありません。',
+  'reload': '再読み込み',
+  'autoRefresh': '自動更新',
   'autoRefresh.enable': '自動更新を有効にする',
   'autoRefresh.disable': '自動更新を無効にする',
   'entry.other': 'ファイルでもディレクトリでもないため、開けません。',
@@ -173,16 +169,12 @@ export const ja = {
   'search.emptyHint.excluded': '除外したファイルとディレクトリは表示されません。',
   'search.emptyHint.both': '隠し項目と、除外したファイルとディレクトリは表示されません。',
   'search.emptyHint.ignored': '.gitignore などの無視ファイルで無視されたファイルとディレクトリは表示されません。',
-  'search.emptyHint.hiddenIgnored':
-    '隠し項目と、.gitignore などの無視ファイルで無視されたファイルとディレクトリは表示されません。',
-  'search.emptyHint.excludedIgnored':
-    '除外したファイルとディレクトリ、および .gitignore などの無視ファイルで無視された項目は表示されません。',
-  'search.emptyHint.all':
-    '隠し項目、除外したファイルとディレクトリ、および .gitignore などの無視ファイルで無視された項目は表示されません。',
+  'search.emptyHint.hiddenIgnored': '隠し項目と、.gitignore などの無視ファイルで無視されたファイルとディレクトリは表示されません。',
+  'search.emptyHint.excludedIgnored': '除外したファイルとディレクトリ、および .gitignore などの無視ファイルで無視された項目は表示されません。',
+  'search.emptyHint.all': '隠し項目、除外したファイルとディレクトリ、および .gitignore などの無視ファイルで無視された項目は表示されません。',
   'search.emptyHint.label': '一致する項目がない理由',
   'search.truncated': '最初の {count} 件のみ表示しています。検索範囲を絞り込んでください。',
-  'search.incomplete':
-    'ファイル数が検索上限を超えたか、一部のディレクトリを読み取れなかったため、結果が不完全な可能性があります。',
+  'search.incomplete': 'ファイル数が検索上限を超えたか、一部のディレクトリを読み取れなかったため、結果が不完全な可能性があります。',
   'search.failed': '検索に失敗しました: {message}',
   'search.retry': '再試行',
   'settings.title': '除外するファイルとディレクトリ',
@@ -221,8 +213,7 @@ export const es = {
   'navigator.hide': 'Ocultar árbol de archivos',
   'navigator.resize': 'Cambiar el ancho del árbol de archivos',
   'error.notFound': 'Ese directorio desapareció. Es posible que se haya movido o eliminado.',
-  'error.outsideWorkspace':
-    'Ese directorio está fuera del espacio de trabajo, por lo que la barra lateral no lo leerá.',
+  'error.outsideWorkspace': 'Ese directorio está fuera del espacio de trabajo, por lo que la barra lateral no lo leerá.',
   'error.notDirectory': 'Eso no es un directorio.',
   'error.unavailable': 'Error de lectura: {message}',
   'search.placeholder': 'Buscar archivos',
@@ -234,18 +225,13 @@ export const es = {
   'search.emptyHint.hidden': 'No se muestran las entradas ocultas.',
   'search.emptyHint.excluded': 'No se muestran los archivos ni los directorios excluidos.',
   'search.emptyHint.both': 'No se muestran las entradas ocultas ni los archivos y directorios excluidos.',
-  'search.emptyHint.ignored':
-    'No se muestran los archivos ni los directorios que ignoran los archivos de exclusión como .gitignore.',
-  'search.emptyHint.hiddenIgnored':
-    'No se muestran las entradas ocultas ni los archivos y directorios que ignoran los archivos de exclusión como .gitignore.',
-  'search.emptyHint.excludedIgnored':
-    'No se muestran los archivos ni los directorios excluidos o ignorados por archivos de exclusión como .gitignore.',
-  'search.emptyHint.all':
-    'No se muestran las entradas ocultas, los archivos y directorios excluidos ni los ignorados por archivos de exclusión como .gitignore.',
+  'search.emptyHint.ignored': 'No se muestran los archivos ni los directorios que ignoran los archivos de exclusión como .gitignore.',
+  'search.emptyHint.hiddenIgnored': 'No se muestran las entradas ocultas ni los archivos y directorios que ignoran los archivos de exclusión como .gitignore.',
+  'search.emptyHint.excludedIgnored': 'No se muestran los archivos ni los directorios excluidos o ignorados por archivos de exclusión como .gitignore.',
+  'search.emptyHint.all': 'No se muestran las entradas ocultas, los archivos y directorios excluidos ni los ignorados por archivos de exclusión como .gitignore.',
   'search.emptyHint.label': 'Por qué no hay coincidencias',
   'search.truncated': 'Solo se muestran los primeros {count} resultados. Acote la búsqueda para ver el resto.',
-  'search.incomplete':
-    'La búsqueda superó su límite de archivos o no se pudieron leer algunos directorios, por lo que los resultados pueden estar incompletos.',
+  'search.incomplete': 'La búsqueda superó su límite de archivos o no se pudieron leer algunos directorios, por lo que los resultados pueden estar incompletos.',
   'search.failed': 'Error de búsqueda: {message}',
   'search.retry': 'Reintentar',
   'settings.title': 'Archivos y directorios excluidos',
@@ -284,8 +270,7 @@ export const fr = {
   'navigator.hide': "Masquer l'arborescence des fichiers",
   'navigator.resize': "Redimensionner l'arborescence des fichiers",
   'error.notFound': 'Ce répertoire a disparu. Il a peut-être été déplacé ou supprimé.',
-  'error.outsideWorkspace':
-    'Ce répertoire se trouve en dehors de l’espace de travail, donc la barre latérale ne le lira pas.',
+  'error.outsideWorkspace': 'Ce répertoire se trouve en dehors de l’espace de travail, donc la barre latérale ne le lira pas.',
   'error.notDirectory': "Ce n'est pas un répertoire.",
   'error.unavailable': 'Échec de lecture : {message}',
   'search.placeholder': 'Rechercher des fichiers',
@@ -297,18 +282,13 @@ export const fr = {
   'search.emptyHint.hidden': 'Les entrées masquées ne sont pas affichées.',
   'search.emptyHint.excluded': 'Les fichiers et répertoires exclus ne sont pas affichés.',
   'search.emptyHint.both': 'Les entrées masquées et les fichiers et répertoires exclus ne sont pas affichés.',
-  'search.emptyHint.ignored':
-    'Les fichiers et répertoires ignorés par des fichiers d’exclusion comme .gitignore ne sont pas affichés.',
-  'search.emptyHint.hiddenIgnored':
-    'Les entrées masquées et les fichiers et répertoires ignorés par des fichiers d’exclusion comme .gitignore ne sont pas affichés.',
-  'search.emptyHint.excludedIgnored':
-    'Les fichiers et répertoires exclus ou ignorés par des fichiers d’exclusion comme .gitignore ne sont pas affichés.',
-  'search.emptyHint.all':
-    'Les entrées masquées, les fichiers et répertoires exclus et ceux ignorés par des fichiers d’exclusion comme .gitignore ne sont pas affichés.',
+  'search.emptyHint.ignored': 'Les fichiers et répertoires ignorés par des fichiers d’exclusion comme .gitignore ne sont pas affichés.',
+  'search.emptyHint.hiddenIgnored': 'Les entrées masquées et les fichiers et répertoires ignorés par des fichiers d’exclusion comme .gitignore ne sont pas affichés.',
+  'search.emptyHint.excludedIgnored': 'Les fichiers et répertoires exclus ou ignorés par des fichiers d’exclusion comme .gitignore ne sont pas affichés.',
+  'search.emptyHint.all': 'Les entrées masquées, les fichiers et répertoires exclus et ceux ignorés par des fichiers d’exclusion comme .gitignore ne sont pas affichés.',
   'search.emptyHint.label': 'Pourquoi aucune correspondance',
   'search.truncated': 'Seuls les {count} premiers résultats sont affichés. Affinez la recherche pour voir les autres.',
-  'search.incomplete':
-    'La recherche a dépassé sa limite de fichiers, ou certains répertoires n’ont pas pu être lus, les résultats peuvent donc être incomplets.',
+  'search.incomplete': 'La recherche a dépassé sa limite de fichiers, ou certains répertoires n’ont pas pu être lus, les résultats peuvent donc être incomplets.',
   'search.failed': 'Échec de la recherche : {message}',
   'search.retry': 'Réessayer',
   'settings.title': 'Fichiers et répertoires exclus',
@@ -347,8 +327,7 @@ export const de = {
   'navigator.hide': 'Dateibaum ausblenden',
   'navigator.resize': 'Breite des Dateibaums ändern',
   'error.notFound': 'Dieses Verzeichnis ist weg. Möglicherweise wurde es verschoben oder gelöscht.',
-  'error.outsideWorkspace':
-    'Dieses Verzeichnis liegt außerhalb des Arbeitsbereichs und wird daher von der Seitenleiste nicht gelesen.',
+  'error.outsideWorkspace': 'Dieses Verzeichnis liegt außerhalb des Arbeitsbereichs und wird daher von der Seitenleiste nicht gelesen.',
   'error.notDirectory': 'Das ist kein Verzeichnis.',
   'error.unavailable': 'Lesen fehlgeschlagen: {message}',
   'search.placeholder': 'Dateien suchen',
@@ -359,21 +338,14 @@ export const de = {
   'search.empty': 'Keine Treffer',
   'search.emptyHint.hidden': 'Versteckte Einträge werden nicht angezeigt.',
   'search.emptyHint.excluded': 'Ausgeschlossene Dateien und Verzeichnisse werden nicht angezeigt.',
-  'search.emptyHint.both':
-    'Versteckte Einträge sowie ausgeschlossene Dateien und Verzeichnisse werden nicht angezeigt.',
-  'search.emptyHint.ignored':
-    'Von Ignore-Dateien wie .gitignore ignorierte Dateien und Verzeichnisse werden nicht angezeigt.',
-  'search.emptyHint.hiddenIgnored':
-    'Versteckte Einträge sowie von Ignore-Dateien wie .gitignore ignorierte Dateien und Verzeichnisse werden nicht angezeigt.',
-  'search.emptyHint.excludedIgnored':
-    'Ausgeschlossene sowie von Ignore-Dateien wie .gitignore ignorierte Dateien und Verzeichnisse werden nicht angezeigt.',
-  'search.emptyHint.all':
-    'Versteckte Einträge, ausgeschlossene sowie von Ignore-Dateien wie .gitignore ignorierte Dateien und Verzeichnisse werden nicht angezeigt.',
+  'search.emptyHint.both': 'Versteckte Einträge sowie ausgeschlossene Dateien und Verzeichnisse werden nicht angezeigt.',
+  'search.emptyHint.ignored': 'Von Ignore-Dateien wie .gitignore ignorierte Dateien und Verzeichnisse werden nicht angezeigt.',
+  'search.emptyHint.hiddenIgnored': 'Versteckte Einträge sowie von Ignore-Dateien wie .gitignore ignorierte Dateien und Verzeichnisse werden nicht angezeigt.',
+  'search.emptyHint.excludedIgnored': 'Ausgeschlossene sowie von Ignore-Dateien wie .gitignore ignorierte Dateien und Verzeichnisse werden nicht angezeigt.',
+  'search.emptyHint.all': 'Versteckte Einträge, ausgeschlossene sowie von Ignore-Dateien wie .gitignore ignorierte Dateien und Verzeichnisse werden nicht angezeigt.',
   'search.emptyHint.label': 'Warum es keine Treffer gibt',
-  'search.truncated':
-    'Nur die ersten {count} Ergebnisse werden angezeigt. Grenzen Sie die Suche ein, um weitere zu sehen.',
-  'search.incomplete':
-    'Die Suche hat ihr Dateilimit überschritten oder einige Verzeichnisse konnten nicht gelesen werden, daher sind die Ergebnisse möglicherweise unvollständig.',
+  'search.truncated': 'Nur die ersten {count} Ergebnisse werden angezeigt. Grenzen Sie die Suche ein, um weitere zu sehen.',
+  'search.incomplete': 'Die Suche hat ihr Dateilimit überschritten oder einige Verzeichnisse konnten nicht gelesen werden, daher sind die Ergebnisse möglicherweise unvollständig.',
   'search.failed': 'Suche fehlgeschlagen: {message}',
   'search.retry': 'Erneut versuchen',
   'settings.title': 'Ausgeschlossene Dateien und Verzeichnisse',
@@ -412,8 +384,7 @@ export const ru = {
   'navigator.hide': 'Скрыть дерево файлов',
   'navigator.resize': 'Изменить ширину дерева файлов',
   'error.notFound': 'Этот каталог исчез. Возможно, его переместили или удалили.',
-  'error.outsideWorkspace':
-    'Этот каталог находится за пределами рабочего пространства, поэтому боковая панель его не читает.',
+  'error.outsideWorkspace': 'Этот каталог находится за пределами рабочего пространства, поэтому боковая панель его не читает.',
   'error.notDirectory': 'Это не каталог.',
   'error.unavailable': 'Не удалось прочитать: {message}',
   'search.placeholder': 'Поиск файлов',
@@ -425,18 +396,13 @@ export const ru = {
   'search.emptyHint.hidden': 'Скрытые элементы не показываются.',
   'search.emptyHint.excluded': 'Исключённые файлы и каталоги не показываются.',
   'search.emptyHint.both': 'Скрытые элементы, а также исключённые файлы и каталоги не показываются.',
-  'search.emptyHint.ignored':
-    'Файлы и каталоги, игнорируемые файлами исключений (например, .gitignore), не показываются.',
-  'search.emptyHint.hiddenIgnored':
-    'Скрытые элементы, а также файлы и каталоги, игнорируемые файлами исключений (например, .gitignore), не показываются.',
-  'search.emptyHint.excludedIgnored':
-    'Исключённые файлы и каталоги, а также игнорируемые файлами исключений (например, .gitignore), не показываются.',
-  'search.emptyHint.all':
-    'Скрытые элементы, исключённые файлы и каталоги, а также игнорируемые файлами исключений (например, .gitignore), не показываются.',
+  'search.emptyHint.ignored': 'Файлы и каталоги, игнорируемые файлами исключений (например, .gitignore), не показываются.',
+  'search.emptyHint.hiddenIgnored': 'Скрытые элементы, а также файлы и каталоги, игнорируемые файлами исключений (например, .gitignore), не показываются.',
+  'search.emptyHint.excludedIgnored': 'Исключённые файлы и каталоги, а также игнорируемые файлами исключений (например, .gitignore), не показываются.',
+  'search.emptyHint.all': 'Скрытые элементы, исключённые файлы и каталоги, а также игнорируемые файлами исключений (например, .gitignore), не показываются.',
   'search.emptyHint.label': 'Почему нет совпадений',
   'search.truncated': 'Показано только первых результатов: {count}. Уточните запрос, чтобы увидеть остальные.',
-  'search.incomplete':
-    'Поиск превысил лимит файлов, или часть каталогов не удалось прочитать, поэтому результаты могут быть неполными.',
+  'search.incomplete': 'Поиск превысил лимит файлов, или часть каталогов не удалось прочитать, поэтому результаты могут быть неполными.',
   'search.failed': 'Не удалось выполнить поиск: {message}',
   'search.retry': 'Повторить',
   'settings.title': 'Исключённые файлы и каталоги',
@@ -487,18 +453,13 @@ export const pt = {
   'search.emptyHint.hidden': 'Entradas ocultas não são mostradas.',
   'search.emptyHint.excluded': 'Arquivos e diretórios excluídos não são mostrados.',
   'search.emptyHint.both': 'Entradas ocultas e arquivos e diretórios excluídos não são mostrados.',
-  'search.emptyHint.ignored':
-    'Arquivos e diretórios ignorados por arquivos de exclusão como .gitignore não são mostrados.',
-  'search.emptyHint.hiddenIgnored':
-    'Entradas ocultas e arquivos e diretórios ignorados por arquivos de exclusão como .gitignore não são mostrados.',
-  'search.emptyHint.excludedIgnored':
-    'Arquivos e diretórios excluídos ou ignorados por arquivos de exclusão como .gitignore não são mostrados.',
-  'search.emptyHint.all':
-    'Entradas ocultas, arquivos e diretórios excluídos e os ignorados por arquivos de exclusão como .gitignore não são mostrados.',
+  'search.emptyHint.ignored': 'Arquivos e diretórios ignorados por arquivos de exclusão como .gitignore não são mostrados.',
+  'search.emptyHint.hiddenIgnored': 'Entradas ocultas e arquivos e diretórios ignorados por arquivos de exclusão como .gitignore não são mostrados.',
+  'search.emptyHint.excludedIgnored': 'Arquivos e diretórios excluídos ou ignorados por arquivos de exclusão como .gitignore não são mostrados.',
+  'search.emptyHint.all': 'Entradas ocultas, arquivos e diretórios excluídos e os ignorados por arquivos de exclusão como .gitignore não são mostrados.',
   'search.emptyHint.label': 'Por que não há correspondências',
   'search.truncated': 'Mostrando apenas os primeiros {count} resultados. Refine a pesquisa para ver o restante.',
-  'search.incomplete':
-    'A pesquisa ultrapassou seu limite de arquivos ou alguns diretórios não puderam ser lidos, então os resultados podem estar incompletos.',
+  'search.incomplete': 'A pesquisa ultrapassou seu limite de arquivos ou alguns diretórios não puderam ser lidos, então os resultados podem estar incompletos.',
   'search.failed': 'Falha na pesquisa: {message}',
   'search.retry': 'Tentar novamente',
   'settings.title': 'Arquivos e diretórios excluídos',

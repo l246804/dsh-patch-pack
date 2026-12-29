@@ -6,12 +6,7 @@ import { satisfies } from 'semver'
 import { BOOTSTRAP_RELEASES } from '../../bootstrap-releases.ts'
 import { bootstrapBytes, installBinaryWithFallback, readBootstrapFile, tryBinarySources } from './binary-install.ts'
 import { SshExecHostError } from '../errors.ts'
-import {
-  runtimeCommand,
-  type RuntimeCommandRunner,
-  type RuntimeOperation,
-  type RuntimeTarget,
-} from './runtime-platform.ts'
+import { runtimeCommand, type RuntimeCommandRunner, type RuntimeOperation, type RuntimeTarget } from './runtime-platform.ts'
 import { SILENT_PROGRESS } from '../progress.ts'
 
 const maxBytes = 128 * 1024 * 1024
@@ -64,9 +59,7 @@ async function download(url: string, limit: number, signal: AbortSignal, idleMs?
   const progress = (): void => {
     if (idleMs === undefined) return
     clearTimeout(timer)
-    timer = setTimeout(() => {
-      idle.abort(new DOMException('Node distribution stopped sending data', 'TimeoutError'))
-    }, idleMs).unref()
+    timer = setTimeout(() => { idle.abort(new DOMException('Node distribution stopped sending data', 'TimeoutError')) }, idleMs).unref()
   }
   try {
     progress()
@@ -102,23 +95,18 @@ function sourceBudget(phase: DownloadPhase, sourcesLeft: number): { remainingMs:
 }
 
 async function prefer(
-  sources: readonly [string, ...string[]],
-  probe: (source: string, signal: AbortSignal) => Promise<unknown>,
-  signal: AbortSignal,
+  sources: readonly [string, ...string[]], probe: (source: string, signal: AbortSignal) => Promise<unknown>, signal: AbortSignal,
 ): Promise<readonly [string, ...string[]]> {
   if (sources.length === 1) return sources
   const finished = new AbortController()
   const stop = AbortSignal.any([signal, finished.signal])
-  const probes = sources.map(async (source) => {
-    await probe(source, stop)
-    return source
-  })
+  const probes = sources.map(async (source) => { await probe(source, stop); return source })
   const first = await Promise.any(probes).catch(() => undefined)
   finished.abort()
   await Promise.allSettled(probes)
   signal.throwIfAborted()
   if (first === undefined) return sources
-  return [first, ...sources.filter((source) => source !== first)]
+  return [first, ...sources.filter(source => source !== first)]
 }
 
 /**
@@ -137,18 +125,12 @@ async function prefer(
  * Node nor a managed build, or acquisition fails; the reason of `signal` when it aborts.
  */
 export async function provisionNode(
-  run: RuntimeCommandRunner,
-  target: RuntimeTarget,
-  config: NodeRuntimeOptions,
-  engine: string,
-  signal: AbortSignal,
+  run: RuntimeCommandRunner, target: RuntimeTarget, config: NodeRuntimeOptions, engine: string, signal: AbortSignal,
   progress = SILENT_PROGRESS,
 ): Promise<string> {
   const { host, version, sources, file, downloadTimeoutMs } = config
   if (!satisfies(version, engine)) {
-    throw failure(
-      `Node ${version} cannot run the execution host daemon on ${host}; select a bootstrap.node.version matching ${engine}.`,
-    )
+    throw failure(`Node ${version} cannot run the execution host daemon on ${host}; select a bootstrap.node.version matching ${engine}.`)
   }
   if (target.node !== undefined) {
     if (satisfies(target.node.version, engine)) {
@@ -156,10 +138,7 @@ export async function provisionNode(
       return target.node.path
     }
     if (target.distribution === '') {
-      throw new SshExecHostError(
-        'EXEC_HOST_SSH_NODE_UNSUPPORTED',
-        `Node ${target.node.version} at ${target.node.path} on ${host} does not satisfy ${engine}, and ${host} has no managed Node target. Install a compatible Node there or configure a supported Node executable.`,
-      )
+      throw new SshExecHostError('EXEC_HOST_SSH_NODE_UNSUPPORTED', `Node ${target.node.version} at ${target.node.path} on ${host} does not satisfy ${engine}, and ${host} has no managed Node target. Install a compatible Node there or configure a supported Node executable.`)
     }
     progress.log('info', `Node.js ${target.node.version} at ${target.node.path} on ${host} does not satisfy ${engine}`)
   }
@@ -171,19 +150,14 @@ export async function provisionNode(
     const result = await run(runtimeCommand(target, operation), input, stop)
     stop.throwIfAborted()
     if (result.exitCode === 255 || result.exitCode === null) {
-      throw new SshExecHostError(
-        'EXEC_HOST_SSH_BOOTSTRAP_FAILED',
-        `SSH connection failed while preparing Node on ${host}: ${result.stderr}`,
-      )
+      throw new SshExecHostError('EXEC_HOST_SSH_BOOTSTRAP_FAILED', `SSH connection failed while preparing Node on ${host}: ${result.stderr}`)
     }
-    if (result.exitCode !== 0)
-      throw failure(`SSH Node ${operation.kind} on ${host} exited ${result.exitCode}: ${result.stderr}`)
+    if (result.exitCode !== 0) throw failure(`SSH Node ${operation.kind} on ${host} exited ${result.exitCode}: ${result.stderr}`)
     return result.stdout.trim()
   }
   const path = target.platform === 'win32' ? win32 : posix
   const checkedPath = (value: string): string => {
-    if (!path.isAbsolute(value) || /[\r\n\0]/.test(value))
-      throw failure(`Invalid Node executable path reported by ${host}.`)
+    if (!path.isAbsolute(value) || /[\r\n\0]/.test(value)) throw failure(`Invalid Node executable path reported by ${host}.`)
     return value
   }
   try {
@@ -193,47 +167,30 @@ export async function provisionNode(
       input = await readBootstrapFile(file, { label: 'Node', maxBytes, code: nodeBootstrapFailed }, signal)
     }
     const [pinned] = BOOTSTRAP_RELEASES
-    const pinnedBuild =
-      version === pinned.version ? pinned.builds.find((build) => build.target === target.distribution) : undefined
+    const pinnedBuild = version === pinned.version ? pinned.builds.find(build => build.target === target.distribution) : undefined
     const pinnedArtifact = pinnedBuild?.artifact
     if (input === undefined && version === pinned.version && pinnedArtifact === undefined) {
-      throw failure(
-        `Node ${version} does not publish ${target.distribution}; configure bootstrap.node.file for that destination.`,
-      )
+      throw failure(`Node ${version} does not publish ${target.distribution}; configure bootstrap.node.file for that destination.`)
     }
     // Another release follows the distribution layout of the target's platform.
-    const platformLayout =
-      target.platform === 'win32'
-        ? ({ format: 'executable' } as const)
-        : ({ format: 'tar.gz', member: 'bin/node' } as const)
+    const platformLayout = target.platform === 'win32' ? { format: 'executable' } as const : { format: 'tar.gz', member: 'bin/node' } as const
     const layout = pinnedArtifact ?? platformLayout
     const directory = `node-v${version}-${target.distribution}`
     const filename = layout.format === 'executable' ? `${target.distribution}/node.exe` : `${directory}.tar.gz`
-    const archiveMember =
-      layout.format === 'executable' || input !== undefined ? undefined : `${directory}/${layout.member}`
+    const archiveMember = layout.format === 'executable' || input !== undefined ? undefined : `${directory}/${layout.member}`
     const localDigest = input === undefined ? undefined : sha256(input)
     const pinnedRelease = pinnedArtifact?.sha256
-    const cacheIdentity =
-      localDigest === undefined ? ['release', pinnedRelease ?? sources] : ['executable', localDigest]
+    const cacheIdentity = localDigest === undefined ? ['release', pinnedRelease ?? sources] : ['executable', localDigest]
     const key = `${version}-${target.distribution}-${sha256(JSON.stringify(cacheIdentity))}`
     const executableDigest = localDigest ?? (layout.format === 'executable' ? pinnedRelease : undefined)
-    const cached = await remote(
-      { kind: 'cached', key, ...(executableDigest === undefined ? {} : { digest: executableDigest }) },
-      signal,
-    )
+    const cached = await remote({ kind: 'cached', key, ...(executableDigest === undefined ? {} : { digest: executableDigest }) }, signal)
     if (cached !== '') {
       const executable = checkedPath(cached)
       progress.log('info', `Reuse cached Node.js at ${executable}`)
       return executable
     }
     progress.log('info', `No cached Node.js ${version} (${target.distribution})`)
-    const common = {
-      kind: 'install',
-      key,
-      version,
-      maxBytes,
-      ...(archiveMember === undefined ? {} : { archiveMember }),
-    } as const
+    const common = { kind: 'install', key, version, maxBytes, ...(archiveMember === undefined ? {} : { archiveMember }) } as const
     const upload = async (bytes: Uint8Array, digest: string): Promise<string> =>
       checkedPath(await remote({ ...common, digest, acquisition: { kind: 'upload' } }, signal, bytes))
     if (input !== undefined && localDigest !== undefined) {
@@ -251,113 +208,62 @@ export async function provisionNode(
       progress.log('info', `Read Node.js checksums from ${sources[0]}`)
       // Reachability of the checksum authority may differ from that of the mirrors serving the binary.
       try {
-        const manifest = await remote(
-          { kind: 'manifest', url: authority, timeoutSeconds: Math.ceil(probeMs / 1000) },
-          budget(probeMs),
-        )
+        const manifest = await remote({ kind: 'manifest', url: authority, timeoutSeconds: Math.ceil(probeMs / 1000) }, budget(probeMs))
         expected = fromManifest(manifest, filename, authority)
       } catch (error) {
         signal.throwIfAborted()
         if (transportFailure(error)) throw error
-        expected = fromManifest(
-          (await download(authority, maxManifestBytes, budget(probeMs))).toString('utf8'),
-          filename,
-          authority,
-        )
+        expected = fromManifest((await download(authority, maxManifestBytes, budget(probeMs))).toString('utf8'), filename, authority)
       }
     }
     const digest = expected
     const newPhase = (): DownloadPhase => ({ deadline: performance.now() + downloadTimeoutMs, signal: budget() })
     progress.log('info', `Download Node.js ${version} on ${host}`)
-    const acquired = await installBinaryWithFallback(
-      {
-        async remote() {
-          const phase = newPhase()
-          const favored = await prefer(
-            sources,
-            (source, probeStop) =>
-              remote(
-                {
-                  kind: 'probeSource',
-                  url: url(source, filename),
-                  timeoutSeconds: Math.ceil(sourceProbeMs / 1000),
-                },
-                AbortSignal.any([probeStop, AbortSignal.timeout(sourceProbeMs)]),
-              ),
-            phase.signal,
-          )
-          return checkedPath(
-            await tryBinarySources(
-              favored,
-              (source, sourcesLeft) => {
-                const { remainingMs, idleMs } = sourceBudget(phase, sourcesLeft)
-                let stop = phase.signal
-                // curl's low-speed timer takes whole seconds. Preserve very short reserves in the SSH caller instead.
-                if (idleMs < 1000) stop = AbortSignal.any([stop, AbortSignal.timeout(idleMs)])
-                return remote(
-                  {
-                    ...common,
-                    digest,
-                    acquisition: {
-                      kind: 'download',
-                      url: url(source, filename),
-                      timeoutSeconds: Math.ceil(remainingMs / 1000),
-                      idleMs,
-                    },
-                  },
-                  stop,
-                )
-              },
-              phase.signal,
-              nodeBootstrapFailed,
-              transportFailure,
-            ),
-          )
-        },
-        async download() {
-          const phase = newPhase()
-          const favored = await prefer(
-            sources,
-            (source, probeStop) =>
-              request(url(source, filename), 'HEAD', AbortSignal.any([probeStop, AbortSignal.timeout(sourceProbeMs)])),
-            phase.signal,
-          )
-          return await tryBinarySources(
-            favored,
-            async (source, sourcesLeft) => {
-              const asset = url(source, filename)
-              const payload = await download(asset, maxBytes, phase.signal, sourceBudget(phase, sourcesLeft).idleMs)
-              if (sha256(payload) !== digest) throw failure(`SHA-256 mismatch for ${asset}.`)
-              return payload
-            },
-            phase.signal,
-            nodeBootstrapFailed,
-          )
-        },
-        upload: (bytes) => upload(bytes, digest),
-        cannotFallback: transportFailure,
+    const acquired = await installBinaryWithFallback({
+      async remote() {
+        const phase = newPhase()
+        const favored = await prefer(sources, (source, probeStop) => remote({
+          kind: 'probeSource', url: url(source, filename), timeoutSeconds: Math.ceil(sourceProbeMs / 1000),
+        }, AbortSignal.any([probeStop, AbortSignal.timeout(sourceProbeMs)])), phase.signal)
+        return checkedPath(await tryBinarySources(favored, (source, sourcesLeft) => {
+          const { remainingMs, idleMs } = sourceBudget(phase, sourcesLeft)
+          let stop = phase.signal
+          // curl's low-speed timer takes whole seconds. Preserve very short reserves in the SSH caller instead.
+          if (idleMs < 1000) stop = AbortSignal.any([stop, AbortSignal.timeout(idleMs)])
+          return remote({
+            ...common, digest,
+            acquisition: { kind: 'download', url: url(source, filename), timeoutSeconds: Math.ceil(remainingMs / 1000), idleMs },
+          }, stop)
+        }, phase.signal, nodeBootstrapFailed, transportFailure))
       },
-      signal,
-      (remoteError) => {
-        progress.log('warn', `Downloading Node.js on ${host} failed: ${String(remoteError)}`)
-        progress.log('info', `Download Node.js on this host and upload it to ${host}`)
+      async download() {
+        const phase = newPhase()
+        const favored = await prefer(sources, (source, probeStop) => request(
+          url(source, filename), 'HEAD', AbortSignal.any([probeStop, AbortSignal.timeout(sourceProbeMs)]),
+        ), phase.signal)
+        return await tryBinarySources(favored, async (source, sourcesLeft) => {
+          const asset = url(source, filename)
+          const payload = await download(asset, maxBytes, phase.signal, sourceBudget(phase, sourcesLeft).idleMs)
+          if (sha256(payload) !== digest) throw failure(`SHA-256 mismatch for ${asset}.`)
+          return payload
+        }, phase.signal, nodeBootstrapFailed)
       },
-    )
+      upload: bytes => upload(bytes, digest),
+      cannotFallback: transportFailure,
+    }, signal, (remoteError) => {
+      progress.log('warn', `Downloading Node.js on ${host} failed: ${String(remoteError)}`)
+      progress.log('info', `Download Node.js on this host and upload it to ${host}`)
+    })
     if (acquired.ok) {
       progress.log('info', `Node.js installed at ${acquired.value}`)
       return acquired.value
     }
     const { remoteError, hostError } = acquired
-    throw failure(
-      `Node runtime acquisition failed for ${host} (${target.distribution}): remote download: ${String(remoteError)}; local download and upload: ${String(hostError)}. Check bootstrap.node.sources or configure bootstrap.node.file.`,
-      [remoteError, hostError],
-    )
+    throw failure(`Node runtime acquisition failed for ${host} (${target.distribution}): remote download: ${String(remoteError)}; local download and upload: ${String(hostError)}. Check bootstrap.node.sources or configure bootstrap.node.file.`,
+      [remoteError, hostError])
   } catch (cause) {
     signal.throwIfAborted()
     if (cause instanceof SshExecHostError) throw cause
-    throw failure(
-      `Cannot provision Node ${version} on ${host}: ${String(cause)}. Check destination permissions and bootstrap.node.file.`,
-      cause,
-    )
+    throw failure(`Cannot provision Node ${version} on ${host}: ${String(cause)}. Check destination permissions and bootstrap.node.file.`, cause)
   }
 }

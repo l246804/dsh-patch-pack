@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Upstream provenance and patch metadata for dsh-patch-pack",
+  "type": "object",
+  "required": ["upstream", "packages"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "upstream": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["version", "integrity"],
+        "additionalProperties": false,
+        "properties": {
+          "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+" },
+          "integrity": { "type": "string", "pattern": "^sha512-[A-Za-z0-9+/]+=*$" }
+        }
+      }
+    },
+    "packages": {
+      "type": "object",
+      "propertyNames": { "pattern": "^dsh-[a-z0-9-]+$" },
+      "additionalProperties": {
+        "type": "object",
+        "required": ["upstream", "extraSources", "title", "description"],
+        "additionalProperties": false,
+        "properties": {
+          "upstream": { "type": "string", "pattern": "^@deepseek-ai/" },
+          "extraSources": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["package", "from", "to", "renames"],
+              "additionalProperties": false,
+              "properties": {
+                "package": { "type": "string", "pattern": "^@deepseek-ai/" },
+                "from": { "type": "string" },
+                "to": { "type": "string" },
+                "renames": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": ["from", "to"],
+                    "additionalProperties": false,
+                    "properties": {
+                      "from": { "type": "string" },
+                      "to": { "type": "string" },
+                      "kind": { "enum": ["type", "value"] }
+                    }
+                  }
+                },
+                "literals": {
+                  "type": "object",
+                  "additionalProperties": { "type": "string" }
+                }
+              }
+            }
+          },
+          "title": { "$ref": "#/$defs/localized" },
+          "description": { "$ref": "#/$defs/localized" }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "localized": {
+      "type": "object",
+      "required": ["en", "zh"],
+      "additionalProperties": false,
+      "properties": {
+        "en": { "type": "string", "minLength": 1 },
+        "zh": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}

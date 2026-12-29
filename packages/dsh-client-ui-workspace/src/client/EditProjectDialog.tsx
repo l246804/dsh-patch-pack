@@ -5,29 +5,14 @@
  * Workspace and a changed list to that environment.
  */
 import {
-  useCallback,
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-  type ChangeEvent,
-  type FocusEvent,
-  type KeyboardEvent,
+  useCallback, useEffect, useId, useMemo, useRef, useState, type ChangeEvent, type FocusEvent, type KeyboardEvent,
 } from 'react'
 import {
-  Button,
-  IconCloseOutlineRegular,
-  IconFolderCloseRegular,
-  IconPlusOutlineRegular,
-  IconWarningTriangleOutlineRegular,
-  Modal,
-  Tooltip,
+  Button, IconCloseOutlineRegular, IconFolderCloseRegular, IconPlusOutlineRegular, IconWarningTriangleOutlineRegular,
+  Modal, Tooltip,
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type {
-  EnvironmentResource,
-  WorkspaceCommandError,
-  WorkspaceView,
+  EnvironmentResource, WorkspaceCommandError, WorkspaceView,
 } from '@deepseek-ai/dsh-api-workspace-controller/client'
 import { workspaceDisplayTitle } from '@deepseek-ai/dsh-api-workspace-controller/default-workspace'
 import { abbreviateHomePath, pathPartsOf } from '@deepseek-ai/dsh-util-workspace-path'
@@ -49,10 +34,9 @@ type ShownError =
  * error-class identity.
  */
 function failureOf(reason: unknown): ShownError {
-  const code =
-    reason instanceof Error && reason.name === 'WorkspaceCommandError'
-      ? (reason as WorkspaceCommandError).rpcError.code
-      : undefined
+  const code = reason instanceof Error && reason.name === 'WorkspaceCommandError'
+    ? (reason as WorkspaceCommandError).rpcError.code
+    : undefined
   if (code === 'workspace/environment-resources-invalid') return { kind: 'foldersInvalid' }
   if (code === 'workspace/not-found' || code === 'workspace/environment-not-found') return { kind: 'gone' }
   return { kind: 'saveFailed' }
@@ -76,7 +60,7 @@ function folderParts(path: string, home: string | undefined): { readonly name: s
 
 /** One list of resources as text: every resource's kind and path, in order. NUL occurs in neither. */
 function resourceListKey(resources: readonly EnvironmentResource[]): string {
-  return resources.map((resource) => `${resource.kind}\0${resource.path}`).join('\0')
+  return resources.map(resource => `${resource.kind}\0${resource.path}`).join('\0')
 }
 
 /** Whether two resource lists hold the same resources in the same order. */
@@ -90,8 +74,8 @@ function sameResources(left: readonly EnvironmentResource[], right: readonly Env
  * @returns the dialog, or null while nothing is asked for or the asked-for Workspace is not listed.
  */
 export function EditProjectDialog(props: EditProjectDialogProps) {
-  const workspaceId = props.useEditProjectRequest((value) => value)
-  const project = props.useWorkspaces((snapshot) => snapshot.items.find((item) => item.workspaceId === workspaceId))
+  const workspaceId = props.useEditProjectRequest(value => value)
+  const project = props.useWorkspaces(snapshot => snapshot.items.find(item => item.workspaceId === workspaceId))
   // A Workspace deleted while its dialog is open leaves nothing to edit.
   if (project === undefined) return null
   // The key remounts the form per Workspace, so one Workspace's draft never seeds the next.
@@ -99,18 +83,7 @@ export function EditProjectDialog(props: EditProjectDialogProps) {
 }
 
 /** One folder of the Workspace being edited, with its place in the list. */
-function FolderRow({
-  path,
-  home,
-  main,
-  sole,
-  editable,
-  unavailable,
-  busy,
-  onMakeMain,
-  onRemove,
-  t,
-}: {
+function FolderRow({ path, home, main, sole, editable, unavailable, busy, onMakeMain, onRemove, t }: {
   readonly path: string
   readonly home: string | undefined
   /** Whether this is the first folder, where a new Session of the Workspace starts. */
@@ -127,12 +100,8 @@ function FolderRow({
   readonly t: Translate
 }) {
   const { name, parent } = folderParts(path, home)
-  const makeMain = useCallback((): void => {
-    onMakeMain(path)
-  }, [onMakeMain, path])
-  const remove = useCallback((): void => {
-    onRemove(path)
-  }, [onRemove, path])
+  const makeMain = useCallback((): void => { onMakeMain(path) }, [onMakeMain, path])
+  const remove = useCallback((): void => { onRemove(path) }, [onRemove, path])
   return (
     <li className={css.folderRow} data-project-folder="" data-unavailable={unavailable ? '' : undefined}>
       <span className={css.folderIcon} aria-hidden="true">
@@ -141,19 +110,13 @@ function FolderRow({
       <span className={css.folder} title={path}>
         <span className={css.folderName}>{name}</span>
         {/* The tag takes the place of the parent folder; the full path stays in the row's title. */}
-        {unavailable ? (
-          <span className={css.unavailable} title={t('project.folder.unavailableReason')}>
-            {t('project.folder.unavailable')}
-          </span>
-        ) : (
-          parent !== '' && <span className={css.folderParent}>{parent}</span>
-        )}
+        {unavailable
+          ? <span className={css.unavailable} title={t('project.folder.unavailableReason')}>{t('project.folder.unavailable')}</span>
+          : parent !== '' && <span className={css.folderParent}>{parent}</span>}
       </span>
       {main && !sole && <span className={css.mainTag}>{t('project.folder.main')}</span>}
       {!main && editable && (
-        <Button size="sm" disabled={busy || unavailable} onClick={makeMain}>
-          {t('project.folder.makeMain')}
-        </Button>
+        <Button size="sm" disabled={busy || unavailable} onClick={makeMain}>{t('project.folder.makeMain')}</Button>
       )}
       {editable && (
         <Tooltip label={t('project.folder.remove', { name })} side="bottom" delayMs={500} portal>
@@ -179,23 +142,12 @@ type ProjectFormProps = EditProjectDialogProps & {
 
 /** The name field and the folder list of one Workspace, with the save that writes what changed. */
 function ProjectForm({
-  project,
-  useEnvironments,
-  useHostInfo,
-  useDirectoryFlow,
-  useUnavailableDirectories,
-  useRemoteAccess,
-  renderSlot,
-  saveProject,
-  settleEditProject,
-  checkFolders,
-  t,
+  project, useEnvironments, useHostInfo, useDirectoryFlow, useUnavailableDirectories, useRemoteAccess, renderSlot,
+  saveProject, settleEditProject, checkFolders, t,
 }: ProjectFormProps) {
-  const savedResources = useEnvironments(
-    (list) => list.find((row) => row.environmentId === project.defaultEnvironmentId)?.resources,
-  )
-  const home = useHostInfo((info) => info.home)
-  const flowAvailable = useDirectoryFlow((occupied) => occupied)
+  const savedResources = useEnvironments(list => list.find(row => row.environmentId === project.defaultEnvironmentId)?.resources)
+  const home = useHostInfo(info => info.home)
+  const flowAvailable = useDirectoryFlow(occupied => occupied)
   // The write names an environment and no Workspace, so the Host decides it on the global resource.
   const mayChangeFolders = useRemoteAccess('workspace/updateEnvironment')
   // An environment the list does not hold yet has no folder list to replace; the Workspace's main folder stands for it.
@@ -217,21 +169,17 @@ function ProjectForm({
   useEffect(() => {
     if (flowOpen && !flowAvailable) setFlowOpen(false)
   }, [flowOpen, flowAvailable])
-  const unavailable = useUnavailableDirectories((paths) => paths)
+  const unavailable = useUnavailableDirectories(paths => paths)
   // The check names no Workspace either, so the Host decides it on the global resource.
   const mayCheckFolders = useRemoteAccess('workspace/checkResources')
   // The Host watches no folder: the saved ones are checked as the dialog opens, when their list changes, and
   // whenever the window comes back to the front.
   useEffect(() => {
     if (!mayCheckFolders) return undefined
-    const check = (): void => {
-      checkFolders(listedFolders)
-    }
+    const check = (): void => { checkFolders(listedFolders) }
     check()
     window.addEventListener('focus', check)
-    return () => {
-      window.removeEventListener('focus', check)
-    }
+    return () => { window.removeEventListener('focus', check) }
   }, [checkFolders, listedFolders, mayCheckFolders])
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<ShownError | null>(null)
@@ -255,8 +203,8 @@ function ProjectForm({
     setSaving(true)
     setError(null)
     saveProject(project, {
-      ...(titleChanged ? { title: trimmed } : {}),
-      ...(foldersChanged ? { resources: folders } : {}),
+      ...titleChanged ? { title: trimmed } : {},
+      ...foldersChanged ? { resources: folders } : {},
     }).then(settleEditProject, (reason: unknown) => {
       const failure = failureOf(reason)
       setSaving(false)
@@ -264,90 +212,47 @@ function ProjectForm({
       // A refused list names a folder the Host does not have: the check marks which, also one this dialog added.
       if (failure.kind === 'foldersInvalid' && mayCheckFolders) checkFolders(folders)
     })
-  }, [
-    blocked,
-    checkFolders,
-    folders,
-    foldersChanged,
-    mayCheckFolders,
-    project,
-    saveProject,
-    settleEditProject,
-    titleChanged,
-    trimmed,
-  ])
+  }, [blocked, checkFolders, folders, foldersChanged, mayCheckFolders, project, saveProject, settleEditProject, titleChanged, trimmed])
 
-  const selectName = useCallback((event: FocusEvent<HTMLInputElement>): void => {
-    event.target.select()
-  }, [])
+  const selectName = useCallback((event: FocusEvent<HTMLInputElement>): void => { event.target.select() }, [])
   const changeName = useCallback((event: ChangeEvent<HTMLInputElement>): void => {
     setEditedName(event.target.value)
     setError(null)
   }, [])
-  const startComposition = useCallback((): void => {
-    composing.current = true
-  }, [])
-  const endComposition = useCallback((): void => {
-    composing.current = false
-  }, [])
-  const saveOnEnter = useCallback(
-    (event: KeyboardEvent<HTMLInputElement>): void => {
-      // Enter that confirms an input-method candidate is not a save.
-      if (event.key !== 'Enter' || composing.current) return
-      event.preventDefault()
-      save()
-    },
-    [save],
-  )
+  const startComposition = useCallback((): void => { composing.current = true }, [])
+  const endComposition = useCallback((): void => { composing.current = false }, [])
+  const saveOnEnter = useCallback((event: KeyboardEvent<HTMLInputElement>): void => {
+    // Enter that confirms an input-method candidate is not a save.
+    if (event.key !== 'Enter' || composing.current) return
+    event.preventDefault()
+    save()
+  }, [save])
 
   const changeFolders = useCallback((next: readonly EnvironmentResource[]): void => {
     setEditedFolders(next)
     setError(null)
   }, [])
-  const makeMain = useCallback(
-    (path: string): void => {
-      changeFolders([
-        ...folders.filter((other) => other.path === path),
-        ...folders.filter((other) => other.path !== path),
-      ])
-    },
-    [changeFolders, folders],
-  )
-  const removeFolder = useCallback(
-    (path: string): void => {
-      changeFolders(folders.filter((other) => other.path !== path))
-    },
-    [changeFolders, folders],
-  )
-  const openFlow = useCallback((): void => {
-    setFlowOpen(true)
-  }, [])
-  const addPicked = useCallback(
-    (path: string): void => {
-      setFlowOpen(false)
-      setError(null)
-      // A folder picked twice is listed once. The Add folder entry adds a directory, so it names the kind.
-      if (!folders.some((other) => other.path === path)) setEditedFolders([...folders, { kind: 'dir', path }])
-    },
-    [folders],
-  )
-  const cancelFlow = useCallback((): void => {
+  const makeMain = useCallback((path: string): void => {
+    changeFolders([...folders.filter(other => other.path === path), ...folders.filter(other => other.path !== path)])
+  }, [changeFolders, folders])
+  const removeFolder = useCallback((path: string): void => {
+    changeFolders(folders.filter(other => other.path !== path))
+  }, [changeFolders, folders])
+  const openFlow = useCallback((): void => { setFlowOpen(true) }, [])
+  const addPicked = useCallback((path: string): void => {
     setFlowOpen(false)
-  }, [])
+    setError(null)
+    // A folder picked twice is listed once. The Add folder entry adds a directory, so it names the kind.
+    if (!folders.some(other => other.path === path)) setEditedFolders([...folders, { kind: 'dir', path }])
+  }, [folders])
+  const cancelFlow = useCallback((): void => { setFlowOpen(false) }, [])
   const failFlow = useCallback((message: string): void => {
     setFlowOpen(false)
     setError({ kind: 'pick', message })
   }, [])
-  const flowOwner = useMemo(
-    (): DirectoryFlowOwnerProps => ({
-      open: flowOpen,
-      busy: false,
-      onPicked: addPicked,
-      onCancel: cancelFlow,
-      onError: failFlow,
-    }),
-    [addPicked, cancelFlow, failFlow, flowOpen],
-  )
+  const flowOwner = useMemo((): DirectoryFlowOwnerProps => ({
+    open: flowOpen, busy: false, onPicked: addPicked, onCancel: cancelFlow, onError: failFlow,
+  }), [addPicked, cancelFlow, failFlow, flowOpen])
 
   return (
     <>
@@ -357,16 +262,12 @@ function ProjectForm({
         closeLabel={t('close')}
         className={css.dialog as string}
         title={t('project.edit.title')}
-        footer={
+        footer={(
           <>
-            <Button variant="outline" disabled={saving} onClick={close}>
-              {t('cancel')}
-            </Button>
-            <Button variant="primary" disabled={blocked} onClick={save}>
-              {t('save')}
-            </Button>
+            <Button variant="outline" disabled={saving} onClick={close}>{t('cancel')}</Button>
+            <Button variant="primary" disabled={blocked} onClick={save}>{t('save')}</Button>
           </>
-        }
+        )}
       >
         <input
           className={css.nameInput}
@@ -380,9 +281,7 @@ function ProjectForm({
           onCompositionEnd={endComposition}
           onKeyDown={saveOnEnter}
         />
-        <div className={css.fieldLabel} id={foldersLabelId}>
-          {t('project.field.folders')}
-        </div>
+        <div className={css.fieldLabel} id={foldersLabelId}>{t('project.field.folders')}</div>
         <div className={css.folderList}>
           <ul className={css.folders} aria-labelledby={foldersLabelId}>
             {folders.map(({ path }, index) => (
@@ -410,13 +309,7 @@ function ProjectForm({
         </div>
         {foldersEditable && <p className={css.hint}>{t('project.field.foldersHint')}</p>}
         {error !== null && (
-          <div className={css.error} role="alert">
-            {errorText(
-              error,
-              folders.some((folder) => unavailable.has(folder.path)),
-              t,
-            )}
-          </div>
+          <div className={css.error} role="alert">{errorText(error, folders.some(folder => unavailable.has(folder.path)), t)}</div>
         )}
       </Modal>
       {renderSlot('workspace.dialogs.directoryFlow', flowOwner)}

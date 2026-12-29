@@ -8,9 +8,7 @@ import { readFileSync } from 'node:fs'
  */
 export function packageVersion(): string {
   try {
-    const manifest = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as {
-      readonly version?: unknown
-    }
+    const manifest = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { readonly version?: unknown }
     return typeof manifest.version === 'string' && manifest.version !== '' ? manifest.version : 'unknown'
   } catch {
     // A copy bundled without a manifest still negotiates; its refusals then name no version.

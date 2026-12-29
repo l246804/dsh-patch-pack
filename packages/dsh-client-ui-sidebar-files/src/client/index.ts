@@ -29,22 +29,9 @@ import { createSearchPreferenceBook, SEARCH_PREFERENCES_KEY } from './search-pre
 import { createFilesStore } from './store.ts'
 
 export type { SidebarFilesKey } from './locales.ts'
-export type {
-  DirLevel,
-  FilesPaneState,
-  FilesSearchResult,
-  FilesSearchState,
-  FilesState,
-  FilesTreeState,
-  LevelState,
-} from './store.ts'
+export type { DirLevel, FilesPaneState, FilesSearchResult, FilesSearchState, FilesState, FilesTreeState, LevelState } from './store.ts'
 export type { FilesInjected, ListWorkspaceDirectory, WorkspaceFilesListRemote } from './face.ts'
-export type {
-  SearchWorkspace,
-  WorkspaceFilesSearchRemote,
-  WorkspaceSearchAnswer,
-  WorkspaceSearchRequest,
-} from './search-workspace.ts'
+export type { SearchWorkspace, WorkspaceFilesSearchRemote, WorkspaceSearchAnswer, WorkspaceSearchRequest } from './search-workspace.ts'
 export type { SearchMatch } from './search-tree.ts'
 export type { ExclusionRule, WorkspaceSearchPreferences } from './search-rules.ts'
 export type { FilesBodyProps } from './FilesBody.tsx'
@@ -102,61 +89,44 @@ export function apply(ctx: ClientContext): void {
   const t = ctx.locale.bind(NS)
   const handle = createFilesStore()
   // One book for the plugin, not per Session: Sessions rooted at the same workspace share its preferences.
-  const preferences = createSearchPreferenceBook(
-    createSnapshotStore<unknown>({}, { persist: { name: SEARCH_PREFERENCES_KEY } }),
-  )
-  const face = filesFace(
-    createList(ctx.remote),
-    createWatch(ctx.remote),
-    canOpenOf(ctx.sidebarRightTabs),
-    (sessionId, tabId) => {
-      const source = ctx.sidebarRight.tabDomain.occurrence(sessionId, { id: tabId }).navigation
-      return {
-        getSnapshot: () => source.getSnapshot(),
-        subscribe: (listener) =>
-          ctx.effect(() => {
-            let active = true
-            const unsubscribe = source.subscribe(() => {
-              // The tab's navigation is recorded inside the layout operation; observe its committed drawing.
-              queueMicrotask(() => {
-                if (active) listener()
-              })
-            })
-            return () => {
-              active = false
-              unsubscribe()
-            }
-          }, 'ui-sidebar-files: tab navigation'),
-      }
-    },
-    createSearch(ctx.remote),
-    preferences,
-  )
+  const preferences = createSearchPreferenceBook(createSnapshotStore<unknown>({}, { persist: { name: SEARCH_PREFERENCES_KEY } }))
+  const face = filesFace(createList(ctx.remote), createWatch(ctx.remote), canOpenOf(ctx.sidebarRightTabs), (sessionId, tabId) => {
+    const source = ctx.sidebarRight.tabDomain.occurrence(sessionId, { id: tabId }).navigation
+    return {
+      getSnapshot: () => source.getSnapshot(),
+      subscribe: listener => ctx.effect(() => {
+        let active = true
+        const unsubscribe = source.subscribe(() => {
+          // The tab's navigation is recorded inside the layout operation; observe its committed drawing.
+          queueMicrotask(() => { if (active) listener() })
+        })
+        return () => { active = false; unsubscribe() }
+      }, 'ui-sidebar-files: tab navigation'),
+    }
+  }, createSearch(ctx.remote), preferences)
   // A Factory runs its inject per occurrence, so each store instance gets its
   // one face when it is minted. The shortcut, which acts outside any body, finds
   // the face placed beside the target tab; a tab's loading and loaded drawings
   // each place it, so placements are counted, and the latest face placed wins.
   const faces = new WeakMap<object, FilesInjected>()
   const beside = new Map<SessionId, Map<TabId, { readonly face: FilesInjected; placed: number }>>()
-  const place =
-    (sessionId: SessionId) =>
-    (tabId: TabId, bound: FilesInjected): (() => void) => {
-      const tabs = beside.get(sessionId) ?? new Map<TabId, { readonly face: FilesInjected; placed: number }>()
-      beside.set(sessionId, tabs)
-      const held = tabs.get(tabId)
-      const entry = held?.face === bound ? held : { face: bound, placed: 0 }
-      entry.placed += 1
-      tabs.set(tabId, entry)
-      let placed = true
-      return () => {
-        if (!placed) return
-        placed = false
-        entry.placed -= 1
-        if (entry.placed > 0 || tabs.get(tabId) !== entry) return
-        tabs.delete(tabId)
-        if (tabs.size === 0) beside.delete(sessionId)
-      }
+  const place = (sessionId: SessionId) => (tabId: TabId, bound: FilesInjected): () => void => {
+    const tabs = beside.get(sessionId) ?? new Map<TabId, { readonly face: FilesInjected; placed: number }>()
+    beside.set(sessionId, tabs)
+    const held = tabs.get(tabId)
+    const entry = held?.face === bound ? held : { face: bound, placed: 0 }
+    entry.placed += 1
+    tabs.set(tabId, entry)
+    let placed = true
+    return () => {
+      if (!placed) return
+      placed = false
+      entry.placed -= 1
+      if (entry.placed > 0 || tabs.get(tabId) !== entry) return
+      tabs.delete(tabId)
+      if (tabs.size === 0) beside.delete(sessionId)
     }
+  }
   const store: typeof handle = {
     ...handle,
     create: (scopeKey) => {
@@ -174,113 +144,58 @@ export function apply(ctx: ClientContext): void {
   }
 
   ctx.inject(['shortcuts'], (ctx) => {
-    ctx.effect(
-      () =>
-        ctx.shortcuts.register({
-          id: 'workspace.files' as ShortcutCommandId,
-          label: () => t('guide.title'),
-          aliases: ['workspace files', 'files'],
-          defaults: {
-            'desktop:macos': { code: 'KeyP', modifiers: ['primary'] },
-            'desktop:windows': { code: 'KeyP', modifiers: ['primary'] },
-            'desktop:linux': { code: 'KeyP', modifiers: ['primary'] },
-            'web:macos': { code: 'KeyP', modifiers: ['primary', 'alt'] },
-            'web:windows': { code: 'KeyP', modifiers: ['primary', 'alt'] },
-          },
-          // Each tab plugin owns its command's availability, localized refusal, and tab kind.
-          /* jscpd:ignore-start */
-          regions: ['page', 'editable', 'terminal'],
-          modals: [],
-          resolve: ({ target: element }) => {
-            const target = ctx.sidebarRight.commandTarget(element)
-            if (target === undefined) return { status: 'blocked', reason: t('shortcut.noSession') }
-            /* jscpd:ignore-end */
-            return {
-              status: 'handled',
-              run: () => {
-                // A docked tab with a navigator beside its content that can draw a tree keeps it:
-                // the navigator is shown and its search field takes the keyboard.
-                const placed = target.tabId === undefined ? undefined : beside.get(target.sessionId)?.get(target.tabId)
-                if (target.host === 'dock' && placed !== undefined) {
-                  if (!ctx.sidebarRight.isExpanded()) ctx.sidebarRight.toggleExpanded()
-                  placed.face.focus(target.paneId)
-                  return
-                }
-                // Elsewhere the files page opens or is revealed and focused; its tree always shows.
-                ctx.sidebarRight.openTabFromTarget(FILES_KIND, target)
-              },
-            }
-          },
-        }),
-      'ui-sidebar-files: shortcut',
-    )
+    ctx.effect(() => ctx.shortcuts.register({
+      id: 'workspace.files' as ShortcutCommandId, label: () => t('guide.title'), aliases: ['workspace files', 'files'],
+      defaults: {
+        'desktop:macos': { code: 'KeyP', modifiers: ['primary'] },
+        'desktop:windows': { code: 'KeyP', modifiers: ['primary'] },
+        'desktop:linux': { code: 'KeyP', modifiers: ['primary'] },
+        'web:macos': { code: 'KeyP', modifiers: ['primary', 'alt'] },
+        'web:windows': { code: 'KeyP', modifiers: ['primary', 'alt'] },
+      },
+      // Each tab plugin owns its command's availability, localized refusal, and tab kind.
+      /* jscpd:ignore-start */
+      regions: ['page', 'editable', 'terminal'], modals: [],
+      resolve: ({ target: element }) => {
+        const target = ctx.sidebarRight.commandTarget(element)
+        if (target === undefined) return { status: 'blocked', reason: t('shortcut.noSession') }
+        /* jscpd:ignore-end */
+        return { status: 'handled', run: () => {
+          // A docked tab with a navigator beside its content that can draw a tree keeps it:
+          // the navigator is shown and its search field takes the keyboard.
+          const placed = target.tabId === undefined ? undefined : beside.get(target.sessionId)?.get(target.tabId)
+          if (target.host === 'dock' && placed !== undefined) {
+            if (!ctx.sidebarRight.isExpanded()) ctx.sidebarRight.toggleExpanded()
+            placed.face.focus(target.paneId)
+            return
+          }
+          // Elsewhere the files page opens or is revealed and focused; its tree always shows.
+          ctx.sidebarRight.openTabFromTarget(FILES_KIND, target)
+        } }
+      },
+    }), 'ui-sidebar-files: shortcut')
   })
   ctx.effect(() => ctx.sidebarRightTabs.register(filesDefinition(t)), 'ui-sidebar-files: files type')
   ctx.effect(() => ctx.locale.register(NS, { zh, en, ja, es, fr, de, ru, pt }), 'ui-sidebar-files: dictionaries')
 
-  ctx.effect(
-    () =>
-      ctx.slots.registerFactory(
-        {
-          name: 'sidebar.files.tree',
-          scope: 'root',
-          locale: NS,
-          slots: { accessory: { scope: 'root' } },
-        },
-        FileTree,
-      ),
-    'ui-sidebar-files: tree factory',
-  )
-  ctx.effect(
-    () =>
-      ctx.slots.registerFactory(
-        {
-          name: 'sidebar.files.navigator',
-          scope: 'session',
-          locale: NS,
-          store,
-          inject: injectFace,
-        },
-        FileNavigator,
-      ),
-    'ui-sidebar-files: navigator factory',
-  )
-  ctx.effect(
-    () =>
-      ctx.slots.registerFactory(
-        {
-          name: 'sidebar.files.navigator.toggle',
-          scope: 'session',
-          locale: NS,
-          store,
-          inject: injectFace,
-        },
-        NavigatorToggle,
-      ),
-    'ui-sidebar-files: navigator toggle factory',
-  )
-  ctx.effect(
-    () =>
-      ctx.slots.inject('sidebar.right.pane.tab', () =>
-        ctx.slots.register(
-          {
-            name: 'sidebar.right.pane.tab',
-            key: FILES_ID,
-            locale: NS,
-            store,
-            inject: injectFace,
-            children: { 'sidebar.right.tab.files.actions': { kind: 'list', scope: 'session' } },
-          },
-          FilesBody,
-        ),
-      ),
-    'ui-sidebar-files: files tab body',
-  )
-  ctx.effect(
-    () =>
-      ctx.slots.inject('sidebar.right.pane.tab.title', () =>
-        ctx.slots.register({ name: 'sidebar.right.pane.tab.title', key: FILES_ID }, FilesTitle),
-      ),
-    'ui-sidebar-files: files tab title',
-  )
+  ctx.effect(() => ctx.slots.registerFactory({
+    name: 'sidebar.files.tree', scope: 'root', locale: NS, slots: { accessory: { scope: 'root' } },
+  }, FileTree), 'ui-sidebar-files: tree factory')
+  ctx.effect(() => ctx.slots.registerFactory({
+    name: 'sidebar.files.navigator', scope: 'session', locale: NS, store, inject: injectFace,
+  }, FileNavigator), 'ui-sidebar-files: navigator factory')
+  ctx.effect(() => ctx.slots.registerFactory({
+    name: 'sidebar.files.navigator.toggle', scope: 'session', locale: NS, store, inject: injectFace,
+  }, NavigatorToggle), 'ui-sidebar-files: navigator toggle factory')
+  ctx.effect(() => ctx.slots.inject('sidebar.right.pane.tab', () => ctx.slots.register(
+    {
+      name: 'sidebar.right.pane.tab', key: FILES_ID, locale: NS, store, inject: injectFace,
+      children: { 'sidebar.right.tab.files.actions': { kind: 'list', scope: 'session' } },
+    },
+    FilesBody,
+  )), 'ui-sidebar-files: files tab body')
+  ctx.effect(() => ctx.slots.inject('sidebar.right.pane.tab.title', () => ctx.slots.register(
+    { name: 'sidebar.right.pane.tab.title', key: FILES_ID },
+    FilesTitle,
+  )), 'ui-sidebar-files: files tab title')
 }

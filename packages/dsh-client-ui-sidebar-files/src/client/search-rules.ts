@@ -37,25 +37,8 @@ export interface WorkspaceSearchPreferences {
  * and volumes.
  */
 const DEFAULT_EXCLUDED_PATHS: readonly string[] = [
-  '.git',
-  '.hg',
-  '.next',
-  '.pnpm-store',
-  '.svn',
-  '.turbo',
-  '.yarn',
-  'build',
-  'coverage',
-  'dist',
-  'node_modules',
-  '.DS_Store',
-  '.Spotlight-V100',
-  '.Trashes',
-  '.fseventsd',
-  'Thumbs.db',
-  'desktop.ini',
-  '$RECYCLE.BIN',
-  'System Volume Information',
+  '.git', '.hg', '.next', '.pnpm-store', '.svn', '.turbo', '.yarn', 'build', 'coverage', 'dist', 'node_modules',
+  '.DS_Store', '.Spotlight-V100', '.Trashes', '.fseventsd', 'Thumbs.db', 'desktop.ini', '$RECYCLE.BIN', 'System Volume Information',
 ]
 
 /** Characters that would make a literal path read as a pattern. */
@@ -84,8 +67,7 @@ export function normalizeRulePath(input: string): RulePathResult {
   const path = relative.replace(/^(.*[^\s/])?[\s/]*$/s, '$1')
   if (GLOB.test(path)) return { kind: 'invalid', reason: 'glob' }
   if (path === '') return { kind: 'invalid', reason: 'empty' }
-  if (path.split('/').some((segment) => segment === '.' || segment === '..'))
-    return { kind: 'invalid', reason: 'parent' }
+  if (path.split('/').some(segment => segment === '.' || segment === '..')) return { kind: 'invalid', reason: 'parent' }
   return { kind: 'ok', path }
 }
 
@@ -94,7 +76,7 @@ export function normalizeRulePath(input: string): RulePathResult {
  * @returns a new list in default order.
  */
 export function defaultRules(): ExclusionRule[] {
-  return DEFAULT_EXCLUDED_PATHS.map((path) => ({ path, enabled: true }))
+  return DEFAULT_EXCLUDED_PATHS.map(path => ({ path, enabled: true }))
 }
 
 /**
@@ -117,13 +99,11 @@ export function defaultSearchPreferences(): WorkspaceSearchPreferences {
 export function addRule(
   rules: readonly ExclusionRule[],
   input: string,
-):
-  | { readonly kind: 'ok'; readonly rules: readonly ExclusionRule[] }
-  | { readonly kind: 'invalid'; readonly reason: RuleInvalidReason } {
+): { readonly kind: 'ok'; readonly rules: readonly ExclusionRule[] } | { readonly kind: 'invalid'; readonly reason: RuleInvalidReason } {
   const normalized = normalizeRulePath(input)
   if (normalized.kind === 'invalid') return normalized
   const { path } = normalized
-  return { kind: 'ok', rules: [{ path, enabled: true }, ...rules.filter((rule) => rule.path !== path)] }
+  return { kind: 'ok', rules: [{ path, enabled: true }, ...rules.filter(rule => rule.path !== path)] }
 }
 
 /**
@@ -133,7 +113,7 @@ export function addRule(
  * @returns the list without it; an unlisted path leaves the list as it was.
  */
 export function removeRule(rules: readonly ExclusionRule[], path: string): readonly ExclusionRule[] {
-  return rules.filter((rule) => rule.path !== path)
+  return rules.filter(rule => rule.path !== path)
 }
 
 /**
@@ -143,12 +123,8 @@ export function removeRule(rules: readonly ExclusionRule[], path: string): reado
  * @param enabled - whether the search leaves the path out.
  * @returns the list with that rule changed; an unlisted path leaves the list as it was.
  */
-export function setRuleEnabled(
-  rules: readonly ExclusionRule[],
-  path: string,
-  enabled: boolean,
-): readonly ExclusionRule[] {
-  return rules.map((rule) => (rule.path === path && rule.enabled !== enabled ? { path, enabled } : rule))
+export function setRuleEnabled(rules: readonly ExclusionRule[], path: string, enabled: boolean): readonly ExclusionRule[] {
+  return rules.map(rule => rule.path === path && rule.enabled !== enabled ? { path, enabled } : rule)
 }
 
 /**
@@ -157,7 +133,7 @@ export function setRuleEnabled(
  * @returns the enabled rules' paths, in list order.
  */
 export function enabledPaths(rules: readonly ExclusionRule[]): string[] {
-  return rules.filter((rule) => rule.enabled).map((rule) => rule.path)
+  return rules.filter(rule => rule.enabled).map(rule => rule.path)
 }
 
 /**
@@ -167,10 +143,8 @@ export function enabledPaths(rules: readonly ExclusionRule[]): string[] {
  * @returns `true` when nothing differs from {@link defaultRules}.
  */
 export function isDefaultRules(rules: readonly ExclusionRule[]): boolean {
-  return (
-    rules.length === DEFAULT_EXCLUDED_PATHS.length &&
-    rules.every((rule, index) => rule.path === DEFAULT_EXCLUDED_PATHS[index] && rule.enabled)
-  )
+  return rules.length === DEFAULT_EXCLUDED_PATHS.length
+    && rules.every((rule, index) => rule.path === DEFAULT_EXCLUDED_PATHS[index] && rule.enabled)
 }
 
 /**
@@ -191,8 +165,7 @@ export function isDefaultRules(rules: readonly ExclusionRule[]): boolean {
 export function readSearchPreferences(value: unknown): WorkspaceSearchPreferences {
   const defaults = defaultSearchPreferences()
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return defaults
-  const field = (name: string): unknown =>
-    Object.hasOwn(value, name) ? Object.getOwnPropertyDescriptor(value, name)?.value : undefined
+  const field = (name: string): unknown => Object.hasOwn(value, name) ? Object.getOwnPropertyDescriptor(value, name)?.value : undefined
   const rules = field('rules')
   const showHidden = field('showHidden')
   const respectGitignore = field('respectGitignore')
@@ -215,7 +188,7 @@ function readRules(rules: readonly unknown[]): ExclusionRule[] {
     const { path, enabled } = rule
     if (typeof path !== 'string' || typeof enabled !== 'boolean') continue
     const normalized = normalizeRulePath(path)
-    if (normalized.kind === 'invalid' || parsed.some((kept) => kept.path === normalized.path)) continue
+    if (normalized.kind === 'invalid' || parsed.some(kept => kept.path === normalized.path)) continue
     parsed.push({ path: normalized.path, enabled })
   }
   return parsed
@@ -228,16 +201,12 @@ function readRules(rules: readonly unknown[]): ExclusionRule[] {
  * @param preferences - the preferences to store.
  * @returns the differing fields, or `undefined` when nothing differs from {@link defaultSearchPreferences}.
  */
-export function changedSearchPreferences(
-  preferences: WorkspaceSearchPreferences,
-): Partial<WorkspaceSearchPreferences> | undefined {
+export function changedSearchPreferences(preferences: WorkspaceSearchPreferences): Partial<WorkspaceSearchPreferences> | undefined {
   const defaults = defaultSearchPreferences()
   const changed: { -readonly [K in keyof WorkspaceSearchPreferences]?: WorkspaceSearchPreferences[K] } = {}
-  if (!isDefaultRules(preferences.rules))
-    changed.rules = preferences.rules.map((rule) => ({ path: rule.path, enabled: rule.enabled }))
+  if (!isDefaultRules(preferences.rules)) changed.rules = preferences.rules.map(rule => ({ path: rule.path, enabled: rule.enabled }))
   if (preferences.showHidden !== defaults.showHidden) changed.showHidden = preferences.showHidden
-  if (preferences.respectGitignore !== defaults.respectGitignore)
-    changed.respectGitignore = preferences.respectGitignore
+  if (preferences.respectGitignore !== defaults.respectGitignore) changed.respectGitignore = preferences.respectGitignore
   return Object.keys(changed).length === 0 ? undefined : changed
 }
 

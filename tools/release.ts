@@ -73,6 +73,12 @@ function check(): string[] {
       if (!manifest.files?.includes(patchFileName)) issues.push(`${manifest.name}: files must include ${patchFileName}`)
     }
     if (!manifest.files?.includes('locale')) issues.push(`${manifest.name}: files must include locale`)
+    if ((manifest.dsh as Record<string, unknown> | undefined)?.patchPack !== undefined) {
+      issues.push(`${manifest.name}: must not declare custom dsh.patchPack metadata`)
+    }
+    for (const legacy of ['patch.json', 'upstream.json']) {
+      if (manifest.files?.includes(legacy)) issues.push(`${manifest.name}: files must not include ${legacy}`)
+    }
   }
   if (versions.size > 1) issues.push(`all packages must share one version: ${[...versions].join(', ')}`)
   if (

@@ -12,12 +12,7 @@ import type { HostObservable } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { relativeDirectoryUnder, sessionFileAddress } from '@deepseek-ai/dsh-util-workspace-path'
 import {
-  childPath,
-  locateFile,
-  relativeFileOf,
-  type DirLevel,
-  type FilesSearchResult,
-  type FilesStoreInstance,
+  childPath, locateFile, relativeFileOf, type DirLevel, type FilesSearchResult, type FilesStoreInstance,
 } from './store.ts'
 import type { WorkspaceFileWatchFrame, WorkspaceLocation } from '@deepseek-ai/dsh-api-workspace-files/types'
 import { RemoteError, remoteErrorOf } from '@deepseek-ai/dsh-typert-protocol'
@@ -65,15 +60,12 @@ export function createWatch(remote: ClientRemote): WatchWorkspaceDirectory {
     if (aborted()) return
     const stream = remote.$stream<WorkspaceFileWatchFrame>({
       name: `directory ${location.path}`,
-      open: (lifetime) => remote.workspaceFiles.changes(sessionId, location, lifetime),
-      ended: () =>
-        /* plain-error: local stream-end sentinel classified as terminal by the Gateway supervisor */ new Error(
-          `Directory watch ended: ${location.path}`,
-        ),
+      open: lifetime => remote.workspaceFiles.changes(sessionId, location, lifetime),
+      ended: () => /* plain-error: local stream-end sentinel classified as terminal by the Gateway supervisor */ new Error(
+        `Directory watch ended: ${location.path}`,
+      ),
     })
-    const abort = (): void => {
-      void stream.dispose()
-    }
+    const abort = (): void => { void stream.dispose() }
     signal.addEventListener('abort', abort, { once: true })
     try {
       for await (const item of stream) {
@@ -313,11 +305,11 @@ export function canOpenOf(registry: TabTypeRegistry): HostObservable<(address: s
       const entries = registry.entries()
       if (entries !== seen) {
         seen = entries
-        check = (address) => registry.candidates(address).length > 0
+        check = address => registry.candidates(address).length > 0
       }
       return check
     },
-    subscribe: (listener) => registry.subscribe(listener),
+    subscribe: listener => registry.subscribe(listener),
   }
 }
 
@@ -431,34 +423,14 @@ export function filesFace(
       let pane = panes.get(paneId)
       if (pane === undefined) {
         pane = {
-          lifetime: undefined,
-          mounts: 0,
-          tabs: new Set(),
-          holds: 0,
-          root: undefined,
-          hostId: undefined,
-          scrollTop: 0,
-          searchScrollTop: 0,
-          searchQuery: '',
-          following: undefined,
-          searching: undefined,
-          input: undefined,
-          revealed: undefined,
-          revealing: undefined,
-          revealingDirectory: undefined,
-          revealedDirectory: undefined,
+          lifetime: undefined, mounts: 0, tabs: new Set(), holds: 0, root: undefined, hostId: undefined, scrollTop: 0,
+          searchScrollTop: 0, searchQuery: '', following: undefined, searching: undefined, input: undefined,
+          revealed: undefined, revealing: undefined, revealingDirectory: undefined, revealedDirectory: undefined,
           revealReplacesDrawing: false,
-          directoryRequest: undefined,
-          drawn: undefined,
-          current: undefined,
-          scrollToCurrent: false,
-          focus: undefined,
-          show: false,
+          directoryRequest: undefined, drawn: undefined, current: undefined, scrollToCurrent: false,
+          focus: undefined, show: false,
           width: createSnapshotStore<number | undefined>(undefined),
-          navigator: undefined,
-          closable: false,
-          unobserve: undefined,
-          toggle: undefined,
+          navigator: undefined, closable: false, unobserve: undefined, toggle: undefined,
         }
         panes.set(paneId, pane)
       }
@@ -486,8 +458,9 @@ export function filesFace(
       home.pane.tabs.delete(tabId)
       settle(home.paneId, home.pane)
     }
-    const locationOf = (path: string, hostId: string | undefined): WorkspaceLocation =>
+    const locationOf = (path: string, hostId: string | undefined): WorkspaceLocation => (
       hostId === undefined ? { path } : { hostId, path }
+    )
     const load = async (
       paneId: PaneId,
       hostId: string | undefined,
@@ -528,13 +501,7 @@ export function filesFace(
       if (pane !== undefined && pane.lifetime === undefined) settle(paneId, pane)
     }
     // `manual` is the reader's toggle; a reveal's own expansions pass `false`.
-    const expand = (
-      paneId: PaneId,
-      parentPath: string,
-      path: string,
-      expanded: readonly string[],
-      manual: boolean,
-    ): void => {
+    const expand = (paneId: PaneId, parentPath: string, path: string, expanded: readonly string[], manual: boolean): void => {
       const pane = panes.get(paneId)
       const root = pane?.root
       if (pane === undefined || root === undefined) return
@@ -555,17 +522,13 @@ export function filesFace(
         pane.scrollToCurrent = false
         pane.revealReplacesDrawing = false
       }
-      const next = collapsing ? expanded.filter((value) => value !== path) : [...expanded, path]
+      const next = collapsing ? expanded.filter(value => value !== path) : [...expanded, path]
       root.setExpanded(next)
       if (collapsing) void parent?.collapse(path)
       else parent?.expand(path, next)
       batch(() => {
         actions.toggled(paneId, path)
-        if (!collapsing)
-          relisting(
-            paneId,
-            next.filter((value) => value === path || value.startsWith(childPath(path, ''))),
-          )
+        if (!collapsing) relisting(paneId, next.filter(value => value === path || value.startsWith(childPath(path, ''))))
       })
       reveal()
     }
@@ -579,13 +542,7 @@ export function filesFace(
       pane.searching?.abort()
       pane.searching = undefined
     }
-    const runSearch = (
-      paneId: PaneId,
-      pane: PaneRecord,
-      cwd: string,
-      hostId: string | undefined,
-      clear = false,
-    ): void => {
+    const runSearch = (paneId: PaneId, pane: PaneRecord, cwd: string, hostId: string | undefined, clear = false): void => {
       pane.searching?.abort()
       const controller = new AbortController()
       pane.searching = controller
@@ -607,33 +564,19 @@ export function filesFace(
         locationOf(cwd, hostId),
         { query, excludedPaths, includeHidden: showHidden, respectGitignore },
         controller.signal,
-      )
-        .then((answer) => {
-          settle(
-            answer.ok
-              ? {
-                  kind: 'found',
-                  query,
-                  tree: buildSearchTree(cwd, answer.value.matches),
-                  count: answer.value.matches.length,
-                  truncated: answer.value.truncated,
-                  incomplete: answer.value.incomplete,
-                  hiddenLeftOut: !showHidden,
-                  excluded: excludedPaths.length > 0,
-                  ignored: respectGitignore,
-                }
-              : { kind: 'failed', query, failure: answer.error },
-          )
-        })
-        .catch((error: unknown) => {
-          // A Remote call rejects only on an assembly fault, and drawing the answer
-          // fails only on a defect; the pane reports either rather than wait forever.
-          settle({
-            kind: 'failed',
-            query,
-            failure: new RemoteError('gateway/internal', error instanceof Error ? error.message : String(error), {}),
-          })
-        })
+      ).then((answer) => {
+        settle(answer.ok
+          ? {
+            kind: 'found', query, tree: buildSearchTree(cwd, answer.value.matches), count: answer.value.matches.length,
+            truncated: answer.value.truncated, incomplete: answer.value.incomplete,
+            hiddenLeftOut: !showHidden, excluded: excludedPaths.length > 0, ignored: respectGitignore,
+          }
+          : { kind: 'failed', query, failure: answer.error })
+      }).catch((error: unknown) => {
+        // A Remote call rejects only on an assembly fault, and drawing the answer
+        // fails only on a defect; the pane reports either rather than wait forever.
+        settle({ kind: 'failed', query, failure: new RemoteError('gateway/internal', error instanceof Error ? error.message : String(error), {}) })
+      })
     }
     /** Run an attached pane's search again with its current query; a pane without a query is left alone. */
     const searchAgain = (paneId: PaneId): void => {
@@ -657,9 +600,7 @@ export function filesFace(
     const focusInput = (pane: PaneRecord): void => {
       pane.focus = undefined
       // As for the tree: the dock's inert host lifts later in this commit.
-      queueMicrotask(() => {
-        pane.input?.focus()
-      })
+      queueMicrotask(() => { pane.input?.focus() })
     }
     const focusTree = (pane: PaneRecord): void => {
       const handoff = { target: 'tree' } as const
@@ -684,15 +625,14 @@ export function filesFace(
       if (address === undefined || tree === undefined || pane.root === undefined) return
       // A directory walk resolves the path the mark resolves, so both read a
       // trailing separator, a relative spelling, and containment the same way.
-      const path =
-        pane.revealingDirectory === undefined
-          ? relativeFileOf(address, sessionId, tree.root, tree.hostId)
-          : relativeDirectoryUnder(tree.root, pane.revealingDirectory)
+      const path = pane.revealingDirectory === undefined
+        ? relativeFileOf(address, sessionId, tree.root, tree.hostId)
+        : relativeDirectoryUnder(tree.root, pane.revealingDirectory)
       // Only a directory walk lets its last segment name a directory; a tab's own
       // file marks the file it shows, exactly as the baseline did.
       const last = pane.revealingDirectory === undefined ? 'file' : 'any'
       const location = path === undefined ? undefined : locateFile(tree, path, last)
-      const next = location?.ancestors.find((ancestor) => !tree.expanded.includes(ancestor.path))
+      const next = location?.ancestors.find(ancestor => !tree.expanded.includes(ancestor.path))
       if (next !== undefined) {
         expand(paneId, next.parent, next.path, tree.expanded, false)
         return
@@ -733,32 +673,19 @@ export function filesFace(
     // the scroll it still owes its row must survive the drawing that went.
     const owesRequestedScroll = (pane: PaneRecord, address: string): boolean => {
       const request = pane.directoryRequest
-      return (
-        pane.scrollToCurrent &&
-        request !== undefined &&
-        request.address === address &&
-        request.path === pane.revealedDirectory
-      )
+      return pane.scrollToCurrent && request !== undefined
+        && request.address === address && request.path === pane.revealedDirectory
     }
     const reveal = (): void => {
       for (const [paneId, pane] of panes) if (pane.revealing !== undefined) step(paneId, pane)
     }
-    store.subscribe(() => {
-      if (!batching) reveal()
-    })
-    const open = (
-      paneId: PaneId,
-      pane: PaneRecord,
-      signal: AbortSignal,
-      root: string,
-      hostId: string | undefined,
-    ): void => {
+    store.subscribe(() => { if (!batching) reveal() })
+    const open = (paneId: PaneId, pane: PaneRecord, signal: AbortSignal, root: string, hostId: string | undefined): void => {
       if (pane.root?.path === root && pane.hostId === hostId) return
       const tree = store.getSnapshot().byPane[paneId]?.tree
-      const hostChanged =
-        (pane.root !== undefined && pane.hostId !== hostId) ||
-        (tree !== undefined && tree.hostId !== hostId) ||
-        (pane.following !== undefined && pane.following.hostId !== hostId)
+      const hostChanged = (pane.root !== undefined && pane.hostId !== hostId)
+        || (tree !== undefined && tree.hostId !== hostId)
+        || (pane.following !== undefined && pane.following.hostId !== hostId)
       void pane.root?.close()
       pane.hostId = hostId
       const kept = tree?.root === root && tree.hostId === hostId ? tree : undefined
@@ -783,31 +710,21 @@ export function filesFace(
         } else walkToDirectory(pane, requested)
       }
       // The node's own lifetime ends with the pane, the last hold, or a later root replacing it.
-      const node = new DirectoryNode(
-        root,
+      const node = new DirectoryNode(root,
         (path, lifetime) => load(paneId, hostId, path, lifetime),
         (path, lifetime) => watch(sessionId, locationOf(path, hostId), lifetime),
         (path, error) => {
           if (pane.root !== node) return
           // A Host refusal keeps its code, which selects the line the tree draws for it. The Remote
           // face throws it from its own copy of the class, so the marker identifies it, not `instanceof`.
-          actions.failed(
-            paneId,
-            path,
-            remoteErrorOf(error) ??
-              new RemoteError('gateway/internal', error instanceof Error ? error.message : String(error), {}),
-          )
-        },
-        signal,
-        kept?.expanded,
+          actions.failed(paneId, path, remoteErrorOf(error)
+            ?? new RemoteError('gateway/internal', error instanceof Error ? error.message : String(error), {}))
+        }, signal, kept?.expanded,
       )
       if (kept !== undefined) node.setAutomatic(kept.autoRefresh)
       pane.root = node
       node.open()
-      if (kept !== undefined)
-        batch(() => {
-          relisting(paneId, kept.expanded)
-        })
+      if (kept !== undefined) batch(() => { relisting(paneId, kept.expanded) })
       // Text held while the Session entered another checkout searches that checkout with its preferences.
       if (pane.searchQuery !== '' && pane.following?.cwd !== root) {
         follow(paneId, pane, root, hostId)
@@ -831,12 +748,8 @@ export function filesFace(
       if (row === null) return
       home.revision = navigation.revision
       const window = row.ownerDocument.defaultView
-      if (
-        pane.closable &&
-        (row.getBoundingClientRect().width < FILL_BELOW ||
-          (typeof window?.matchMedia === 'function' && window.matchMedia(FULLSCREEN_QUERY).matches))
-      )
-        face.hide(paneId)
+      if (pane.closable && (row.getBoundingClientRect().width < FILL_BELOW
+        || (typeof window?.matchMedia === 'function' && window.matchMedia(FULLSCREEN_QUERY).matches))) face.hide(paneId)
     }
     const answerDrawn = (pane: PaneRecord): void => {
       for (const home of homes.values()) if (home.pane === pane) answerNavigation(home)
@@ -860,18 +773,12 @@ export function filesFace(
           const first: TabHome = { paneId, pane, mounts: 0, revision: 0, navigation: navigationOf(sessionId, tabId) }
           home = first
           homes.set(tabId, first)
-          const unsubscribe = first.navigation.subscribe(() => {
-            answerNavigation(first)
-          })
-          tabSignal.addEventListener(
-            'abort',
-            () => {
-              unsubscribe()
-              homes.delete(tabId)
-              leave(tabId, first)
-            },
-            { once: true },
-          )
+          const unsubscribe = first.navigation.subscribe(() => { answerNavigation(first) })
+          tabSignal.addEventListener('abort', () => {
+            unsubscribe()
+            homes.delete(tabId)
+            leave(tabId, first)
+          }, { once: true })
         } else if (home.pane !== pane) {
           leave(tabId, home)
           home.paneId = paneId
@@ -889,7 +796,7 @@ export function filesFace(
           settle(paneId, pane)
         }
       },
-      placeBeside: (tabId) => place(tabId, face),
+      placeBeside: tabId => place(tabId, face),
       hold(paneId, root, hostId) {
         const pane = panes.get(paneId)
         if (pane?.lifetime === undefined) return () => {}
@@ -917,9 +824,7 @@ export function filesFace(
         actions.autoRefresh(paneId, enabled)
         panes.get(paneId)?.root?.setAutomatic(enabled)
       },
-      toggle: (paneId, parentPath, path, expanded) => {
-        expand(paneId, parentPath, path, expanded, true)
-      },
+      toggle: (paneId, parentPath, path, expanded) => { expand(paneId, parentPath, path, expanded, true) },
       scrolled: (paneId, scrollTop) => {
         const pane = panes.get(paneId)
         if (pane?.lifetime === undefined) return
@@ -936,10 +841,7 @@ export function filesFace(
         actions.shown(paneId, false)
         // The tab an open lands on draws its own toggle in the commit React
         // flushes in a microtask queued before this one, so this focus finds it.
-        if (held)
-          queueMicrotask(() => {
-            panes.get(paneId)?.toggle?.focus()
-          })
+        if (held) queueMicrotask(() => { panes.get(paneId)?.toggle?.focus() })
       },
       focus(paneId) {
         // A tab that just moved draws in its new pane before that drawing's
@@ -966,15 +868,12 @@ export function filesFace(
         }
         // Whitespace around the text does not change what the search matches.
         if (pane.searchQuery === trimmed && pane.following?.cwd === cwd && pane.following.hostId === hostId) return
-        const targetChanged =
-          pane.following !== undefined && (pane.following.cwd !== cwd || pane.following.hostId !== hostId)
+        const targetChanged = pane.following !== undefined && (pane.following.cwd !== cwd || pane.following.hostId !== hostId)
         pane.searchQuery = trimmed
         follow(paneId, pane, cwd, hostId)
         runSearch(paneId, pane, cwd, hostId, targetChanged)
       },
-      toggleSearch: (paneId, path) => {
-        actions.searchToggled(paneId, path)
-      },
+      toggleSearch: (paneId, path) => { actions.searchToggled(paneId, path) },
       reveal(paneId, path) {
         const pane = panes.get(paneId)
         if (pane?.lifetime === undefined) return
@@ -1007,9 +906,7 @@ export function filesFace(
         step(paneId, pane)
       },
       retrySearch: searchAgain,
-      setSearchPreferences: (cwd, patch) => {
-        preferences.update(cwd, patch)
-      },
+      setSearchPreferences: (cwd, patch) => { preferences.update(cwd, patch) },
       searchDrawn(paneId, input) {
         if (input === null) {
           const pane = panes.get(paneId)
@@ -1019,9 +916,7 @@ export function filesFace(
           if (gone === undefined || gone.ownerDocument.activeElement !== gone) return
           const handoff = { target: 'search' } as const
           pane.focus = handoff
-          queueMicrotask(() => {
-            if (pane.focus === handoff) pane.focus = undefined
-          })
+          queueMicrotask(() => { if (pane.focus === handoff) pane.focus = undefined })
           return
         }
         const pane = record(paneId)
@@ -1043,9 +938,7 @@ export function filesFace(
           // Only a drawing in the same commit, the next tab's, takes the keyboard over.
           const handoff = { target: 'tree' } as const
           pane.focus = handoff
-          queueMicrotask(() => {
-            if (pane.focus === handoff) pane.focus = undefined
-          })
+          queueMicrotask(() => { if (pane.focus === handoff) pane.focus = undefined })
           return
         }
         const pane = record(paneId)
@@ -1137,11 +1030,11 @@ export function filesFace(
         let covered: Element | undefined
         const release = (event: FocusEvent): void => {
           const target = event.target as Element
-          covered = event.relatedTarget === null && !navigator.contains(target) && hidden(target) ? target : undefined
+          covered = event.relatedTarget === null && !navigator.contains(target) && hidden(target)
+            ? target
+            : undefined
         }
-        const forget = (): void => {
-          covered = undefined
-        }
+        const forget = (): void => { covered = undefined }
         const measure = (): void => {
           // Layout can blur content that the fullscreen stylesheet hides.
           const active = document.activeElement
@@ -1154,34 +1047,18 @@ export function filesFace(
           pane.width.set(width)
           answerDrawn(pane)
           const inContent = active !== null && row.contains(active) && !navigator.contains(active)
-          const blurredByFill =
-            blurred !== undefined &&
-            (active === null || active === document.body) &&
-            row.contains(blurred) &&
-            hidden(blurred)
-          if (
-            entering &&
-            store.getSnapshot().byPane[paneId]?.open === true &&
-            (inContent || blurredByFill) &&
-            pane.focus === undefined
-          )
-            focusTree(pane)
+          const blurredByFill = blurred !== undefined && (active === null || active === document.body)
+            && row.contains(blurred) && hidden(blurred)
+          if (entering && store.getSnapshot().byPane[paneId]?.open === true
+            && (inContent || blurredByFill) && pane.focus === undefined) focusTree(pane)
           // React removes the edge in the commit it flushes in a microtask
           // queued before this one, so the check sees the new drawing.
           if (edge !== undefined) queueMicrotask(handOff)
         }
         // On the document, so the row's own handlers see the key first and can keep it.
         const close = (event: KeyboardEvent): void => {
-          if (
-            event.key !== 'Escape' ||
-            event.defaultPrevented ||
-            event.isComposing ||
-            event.altKey ||
-            event.ctrlKey ||
-            event.metaKey ||
-            event.shiftKey
-          )
-            return
+          if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing
+            || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
           if (!row.contains(event.target as Node)) return
           event.preventDefault()
           pane.toggle?.focus()
@@ -1222,10 +1099,7 @@ export function filesFace(
         drop(paneId)
       },
       hooks: { canOpen },
-      keyedHooks: {
-        rowWidth: (paneId) => record(paneId as PaneId).width,
-        searchPreferences: (cwd) => preferences.source(cwd),
-      },
+      keyedHooks: { rowWidth: paneId => record(paneId as PaneId).width, searchPreferences: cwd => preferences.source(cwd) },
     }
     return face
   }

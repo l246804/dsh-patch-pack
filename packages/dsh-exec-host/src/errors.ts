@@ -54,11 +54,7 @@ export class ExecHostError extends HarnessError {
    * @param code - the failure class.
    * @param options - the original failure as `cause`, and the remote error of a failed run.
    */
-  constructor(
-    message: string,
-    code: ExecHostErrorCode,
-    options?: ErrorOptions & { readonly remote?: ExecHostRemoteFailure },
-  ) {
+  constructor(message: string, code: ExecHostErrorCode, options?: ErrorOptions & { readonly remote?: ExecHostRemoteFailure }) {
     super(message, code, options)
     this.remote = options?.remote
   }

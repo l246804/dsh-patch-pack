@@ -6,14 +6,11 @@
 import type { ReactElement, ReactNode, Ref, RefObject } from 'react'
 import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
 import {
-  Button,
-  IconFolderCloseRegular,
-  IconPlusOutlineRegular,
-  Menu,
-  Modal,
-  type MenuEntry,
+  Button, IconFolderCloseRegular, IconPlusOutlineRegular, Menu, Modal, type MenuEntry,
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
-import type { WorkspaceId, WorkspaceSnapshot, WorkspaceView } from '@deepseek-ai/dsh-api-workspace-controller/client'
+import type {
+  WorkspaceId, WorkspaceSnapshot, WorkspaceView,
+} from '@deepseek-ai/dsh-api-workspace-controller/client'
 import { workspaceDisplayTitle } from '@deepseek-ai/dsh-api-workspace-controller/default-workspace'
 import type { SnapshotSelectorHook } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { TextSearchIndex } from '@deepseek-ai/dsh-util-text-search'
@@ -92,7 +89,7 @@ export function WorkspacePickFlow({
 }: WorkspacePickFlowProps) {
   // Without an owner-provided anchor, the menu remains hidden.
   const absentAnchor = useRef<HTMLElement>(null)
-  const workspaceSnapshot = useWorkspaces((state) => state)
+  const workspaceSnapshot = useWorkspaces(state => state)
   const workspaces = workspaceSnapshot.items
   const showSearch = !addOnly && workspaces.length > 1
   const [query, setQuery] = useState('')
@@ -108,9 +105,7 @@ export function WorkspacePickFlow({
   // menu action stays disabled — a late outcome must not race a concurrent
   // selection or adoption.
   const flowBusy = flowOpen || pickingFolder
-  useEffect(() => {
-    onBusyChange?.(flowBusy)
-  }, [flowBusy, onBusyChange])
+  useEffect(() => { onBusyChange?.(flowBusy) }, [flowBusy, onBusyChange])
   // Set with the request itself: a second request can arrive before the render that shows the first as busy.
   const adopting = useRef(false)
 
@@ -118,7 +113,7 @@ export function WorkspacePickFlow({
   // entry simply is not there (the seam's documented no-flow default). The
   // framework-bound hook keeps occupancy live: flow plugins activate (and
   // HMR-reload) independently of this menu's renders.
-  const flowAvailable = useDirectoryFlow((occupied) => occupied)
+  const flowAvailable = useDirectoryFlow(occupied => occupied)
   // An occupant that unloads mid-interaction leaves nobody to cancel: an
   // open flow over an empty hole withdraws so the menu actions come back.
   // flowOpen is a dependency because the flow can also OPEN over an already
@@ -128,14 +123,7 @@ export function WorkspacePickFlow({
     if (flowOpen && !flowAvailable) setFlowOpen(false)
   }, [flowOpen, flowAvailable])
   const addEntries: MenuEntry[] = flowAvailable
-    ? [
-        {
-          id: ADD_WORKSPACE,
-          label: t('menu.addWorkspace'),
-          icon: <IconPlusOutlineRegular size={16} />,
-          disabled: flowBusy,
-        },
-      ]
+    ? [{ id: ADD_WORKSPACE, label: t('menu.addWorkspace'), icon: <IconPlusOutlineRegular size={16} />, disabled: flowBusy }]
     : []
   // With workspaces listed, the add action pins below the scroll region
   // (divider + always visible); otherwise it IS the menu.
@@ -145,38 +133,35 @@ export function WorkspacePickFlow({
   const defaultWorkspaceName = t('workspace.defaultName')
   const listed = useMemo(() => {
     if (!pinAdd) return []
-    const rows = workspaces.map((workspace) => ({
+    const rows = workspaces.map(workspace => ({
       id: workspace.workspaceId,
       title: workspaceDisplayTitle(workspace.title, defaultWorkspaceName),
       path: workspace.path,
     }))
     const suffixes = distinguishingPathSuffixes(rows)
-    return rows.map((row) => ({ ...row, suffix: suffixes.get(row.id) }))
+    return rows.map(row => ({ ...row, suffix: suffixes.get(row.id) }))
   }, [pinAdd, workspaces, defaultWorkspaceName])
-  const searchIndex = useMemo(
-    () =>
-      open && showSearch
-        ? new TextSearchIndex(listed, ({ title, path }) => ({ fuzzy: [title], substring: [path] }))
-        : undefined,
-    [open, showSearch, listed],
-  )
+  const searchIndex = useMemo(() => open && showSearch
+    ? new TextSearchIndex(listed, ({ title, path }) => ({ fuzzy: [title], substring: [path] }))
+    : undefined, [open, showSearch, listed])
   const matching = searchIndex?.search(query) ?? listed
   const items: MenuEntry[] = pinAdd
     ? matching.map(({ id, title, path, suffix }) => ({
-        id,
-        // The title gives way first, so the suffix that tells the rows apart
-        // stays visible; the native tooltip carries the full path.
-        label:
-          suffix === undefined ? (
-            title
-          ) : (
-            <span className={css.disambiguated} title={path}>
-              <span className={css.title}>{title}</span> <span className={css.pathSuffix}>{suffix}</span>
-            </span>
-          ),
-        icon: <IconFolderCloseRegular size={16} />,
-        disabled: flowBusy,
-      }))
+      id,
+      // The title gives way first, so the suffix that tells the rows apart
+      // stays visible; the native tooltip carries the full path.
+      label: suffix === undefined
+        ? title
+        : (
+          <span className={css.disambiguated} title={path}>
+            <span className={css.title}>{title}</span>
+            {' '}
+            <span className={css.pathSuffix}>{suffix}</span>
+          </span>
+        ),
+      icon: <IconFolderCloseRegular size={16} />,
+      disabled: flowBusy,
+    }))
     : addEntries
   // Nothing listed and nothing to add with (a composition that mounts this
   // package without any directory-picker): an empty popover would claim a
@@ -195,26 +180,23 @@ export function WorkspacePickFlow({
   const adoptDirectory = (path: string, pickedInFlow: boolean): Promise<boolean> => {
     adopting.current = true
     setPickingFolder(true)
-    return createWorkspace({ path })
-      .then((workspace) => {
-        setFlowOpen(false)
-        onPick(workspace.workspaceId)
-        return true
-      })
-      .catch((reason: unknown) => {
-        setModalError(reason instanceof Error ? reason.message : String(reason))
-        setErrorRetryable(pickedInFlow)
-        setFlowOpen(false)
-        setErrorOpen(true)
-        return false
-      })
-      .finally(() => {
-        adopting.current = false
-        setPickingFolder(false)
-      })
+    return createWorkspace({ path }).then((workspace) => {
+      setFlowOpen(false)
+      onPick(workspace.workspaceId)
+      return true
+    }).catch((reason: unknown) => {
+      setModalError(reason instanceof Error ? reason.message : String(reason))
+      setErrorRetryable(pickedInFlow)
+      setFlowOpen(false)
+      setErrorOpen(true)
+      return false
+    }).finally(() => {
+      adopting.current = false
+      setPickingFolder(false)
+    })
   }
   useImperativeHandle(ref, () => ({
-    adopt: (path) => (flowOpen || adopting.current ? Promise.resolve(false) : adoptDirectory(path, false)),
+    adopt: path => flowOpen || adopting.current ? Promise.resolve(false) : adoptDirectory(path, false),
   }))
 
   const openDirectoryFlow = useCallback((): void => {
@@ -238,12 +220,8 @@ export function WorkspacePickFlow({
   const flowOwner: DirectoryFlowOwnerProps = {
     open: flowOpen,
     busy: pickingFolder,
-    onPicked: (path) => {
-      void adoptDirectory(path, true)
-    },
-    onCancel: () => {
-      setFlowOpen(false)
-    },
+    onPicked: (path) => { void adoptDirectory(path, true) },
+    onCancel: () => { setFlowOpen(false) },
     onError: (message) => {
       setFlowOpen(false)
       setModalError(message)
@@ -252,16 +230,13 @@ export function WorkspacePickFlow({
     },
   }
 
-  const handleSelect = useCallback(
-    (id: string): void => {
-      if (id === ADD_WORKSPACE) {
-        openDirectoryFlow()
-        return
-      }
-      onPick(id as WorkspaceId)
-    },
-    [onPick, openDirectoryFlow],
-  )
+  const handleSelect = useCallback((id: string): void => {
+    if (id === ADD_WORKSPACE) {
+      openDirectoryFlow()
+      return
+    }
+    onPick(id as WorkspaceId)
+  }, [onPick, openDirectoryFlow])
 
   return (
     <>
@@ -269,18 +244,14 @@ export function WorkspacePickFlow({
         open={open && !addIsTheOnlyEntry && !menuIsEmpty}
         anchor={null}
         items={items}
-        {...(pinAdd ? { footer: addEntries } : {})}
-        search={
-          showSearch
-            ? {
-                label: t('picker.search'),
-                value: query,
-                onChange: setQuery,
-                emptyMessage: t('picker.noResults'),
-                skipAutoFocusOnTouch: true,
-              }
-            : undefined
-        }
+        {...pinAdd ? { footer: addEntries } : {}}
+        search={showSearch ? {
+          label: t('picker.search'),
+          value: query,
+          onChange: setQuery,
+          emptyMessage: t('picker.noResults'),
+          skipAutoFocusOnTouch: true,
+        } : undefined}
         maxVisibleRows={pinAdd ? VISIBLE_WORKSPACE_ROWS : undefined}
         selectedId={selectedId}
         onSelect={handleSelect}
@@ -289,40 +260,25 @@ export function WorkspacePickFlow({
         portal
         anchorRef={anchorRef ?? absentAnchor}
       />
-      {open && !addIsTheOnlyEntry && !menuIsEmpty && workspaceSnapshot.phase === 'pending' && (
-        <div className={css.menuStatus} role="status">
-          {t('picker.loading')}
-        </div>
-      )}
+      {open && !addIsTheOnlyEntry && !menuIsEmpty && workspaceSnapshot.phase === 'pending' && <div className={css.menuStatus} role="status">{t('picker.loading')}</div>}
       {renderDirectoryFlow(flowOwner)}
       <Modal
         open={errorOpen}
         onClose={closeModal}
         closeLabel={t('close')}
         title={t('folderError.title')}
-        footer={
+        footer={(
           <>
-            <Button variant="outline" className={css.modalAction} onClick={closeModal}>
-              {t('cancel')}
-            </Button>
+            <Button variant="outline" className={css.modalAction} onClick={closeModal}>{t('cancel')}</Button>
             {/* Retrying needs an occupant to serve the flow; without one the
-             * button would open a flow nobody can answer or cancel. */}
+              * button would open a flow nobody can answer or cancel. */}
             {errorRetryable && (
-              <Button
-                variant="primary"
-                className={css.modalAction}
-                disabled={!flowAvailable}
-                onClick={openDirectoryFlow}
-              >
-                {t('folderError.retry')}
-              </Button>
+              <Button variant="primary" className={css.modalAction} disabled={!flowAvailable} onClick={openDirectoryFlow}>{t('folderError.retry')}</Button>
             )}
           </>
-        }
+        )}
       >
-        <div className={css.modalError} role="alert">
-          {modalError}
-        </div>
+        <div className={css.modalError} role="alert">{modalError}</div>
       </Modal>
     </>
   )
@@ -334,29 +290,11 @@ export function WorkspacePickFlow({
  */
 type PickerSurfaceProps = Pick<
   WorkspacePickFlowProps,
-  | 't'
-  | 'open'
-  | 'anchorRef'
-  | 'useWorkspaces'
-  | 'createWorkspace'
-  | 'useDirectoryFlow'
-  | 'selectedId'
-  | 'onPick'
-  | 'onClose'
+  't' | 'open' | 'anchorRef' | 'useWorkspaces' | 'createWorkspace' | 'useDirectoryFlow' | 'selectedId' | 'onPick' | 'onClose'
 >
 
 function surfaceFlow(
-  {
-    t,
-    open,
-    anchorRef,
-    useWorkspaces,
-    createWorkspace,
-    useDirectoryFlow,
-    selectedId,
-    onPick,
-    onClose,
-  }: PickerSurfaceProps,
+  { t, open, anchorRef, useWorkspaces, createWorkspace, useDirectoryFlow, selectedId, onPick, onClose }: PickerSurfaceProps,
   renderDirectoryFlow: WorkspacePickFlowProps['renderDirectoryFlow'],
 ): ReactElement {
   return (
@@ -383,7 +321,7 @@ function surfaceFlow(
  */
 export function WorkspacePicker(props: WorkspacePickerProps) {
   const { renderSlot } = props
-  return surfaceFlow(props, (owner) => renderSlot('conversation.hero.workspace.directoryFlow', owner))
+  return surfaceFlow(props, owner => renderSlot('conversation.hero.workspace.directoryFlow', owner))
 }
 
 /**
@@ -394,5 +332,5 @@ export function WorkspacePicker(props: WorkspacePickerProps) {
  */
 export function WorkspacePickerFactory(props: WorkspacePickerFactoryProps) {
   const { renderSlot } = props
-  return surfaceFlow(props, (owner) => renderSlot('workspace.picker.directoryFlow', owner))
+  return surfaceFlow(props, owner => renderSlot('workspace.picker.directoryFlow', owner))
 }

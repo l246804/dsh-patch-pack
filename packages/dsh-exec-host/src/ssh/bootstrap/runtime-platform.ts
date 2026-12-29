@@ -4,20 +4,17 @@
  * free for executable bytes.
  */
 import { posix as posixPath, win32 as windowsPath } from 'node:path'
+
+type PlatformPath = typeof posixPath
 import { deflateRawSync } from 'node:zlib'
 import { SshExecHostError } from '../errors.ts'
 import { powershellCommand, powershellLiteral, shellQuote, type SshCommandResult } from '../openssh.ts'
 import { POSIX_NODE_INSTALLER } from './node-installer-posix.ts'
 import { WINDOWS_NODE_INSTALLER } from './node-installer-windows.ts'
 
-/** The slice of a platform path module this module reads. */
-type PlatformPath = typeof posixPath
-
 /** Runs one command over a trusted SSH connection with optional binary input. */
 export type RuntimeCommandRunner = (
-  command: string,
-  input: string | Uint8Array | undefined,
-  signal: AbortSignal,
+  command: string, input: string | Uint8Array | undefined, signal: AbortSignal,
 ) => Promise<SshCommandResult>
 
 /** Destination platform, Node process architecture, Node distribution suffix, and the Node already on its `PATH`. */
@@ -71,11 +68,8 @@ const nodeLine = /^node (\S+) (.+)$/
 /** A probe's lines, and the Node its lookup line reports when that line is well formed and its path is absolute there. */
 function readProbe(stdout: string, paths: PlatformPath): { lines: string[]; found: Pick<RuntimeTarget, 'node'> } {
   const lines = stdout.trim().split(/\r?\n/)
-  const [, version, path] = lines.map((line) => nodeLine.exec(line)).find((match) => match !== null) ?? []
-  return {
-    lines,
-    found: version !== undefined && path !== undefined && paths.isAbsolute(path) ? { node: { path, version } } : {},
-  }
+  const [, version, path] = lines.map(line => nodeLine.exec(line)).find(match => match !== null) ?? []
+  return { lines, found: version !== undefined && path !== undefined && paths.isAbsolute(path) ? { node: { path, version } } : {} }
 }
 
 /**
@@ -89,79 +83,47 @@ function readProbe(stdout: string, paths: PlatformPath): { lines: string[]; foun
  * without a managed Node build), and the Node found on `PATH`.
  * @throws SshExecHostError when SSH fails or the target cannot be determined.
  */
-export async function probeRuntimeTarget(
-  run: RuntimeCommandRunner,
-  signal: AbortSignal,
-  nodeConfigured = false,
-): Promise<RuntimeTarget> {
+export async function probeRuntimeTarget(run: RuntimeCommandRunner, signal: AbortSignal, nodeConfigured = false): Promise<RuntimeTarget> {
   const probe = async (command: string): Promise<SshCommandResult> => {
     signal.throwIfAborted()
     const result = await run(command, undefined, signal)
     signal.throwIfAborted()
     if (result.exitCode === 255 || result.exitCode === null) {
-      throw new SshExecHostError(
-        'EXEC_HOST_SSH_BOOTSTRAP_FAILED',
-        `SSH failed while detecting the Node runtime target: ${result.stderr}`,
-      )
+      throw new SshExecHostError('EXEC_HOST_SSH_BOOTSTRAP_FAILED', `SSH failed while detecting the Node runtime target: ${result.stderr}`)
     }
     return result
   }
   const posix = await probe(nodeConfigured ? posixProbe : posixNodeLookup)
-  const {
-    lines: [system, machine, libc],
-    found,
-  } = readProbe(posix.stdout, posixPath)
+  const { lines: [system, machine, libc], found } = readProbe(posix.stdout, posixPath)
   const startsNode = nodeConfigured || found.node !== undefined
   if (posix.exitCode === 1 && system === posixWithoutUname) {
     if (startsNode) return { platform: 'posix', arch: '', distribution: '', ...found }
-    throw new SshExecHostError(
-      'EXEC_HOST_SSH_NODE_UNSUPPORTED',
-      'Cannot detect a managed Node target without uname. Install uname or configure a supported Node executable.',
-    )
+    throw new SshExecHostError('EXEC_HOST_SSH_NODE_UNSUPPORTED', 'Cannot detect a managed Node target without uname. Install uname or configure a supported Node executable.')
   }
   if (posix.exitCode === 0 && !/^(?:MINGW|MSYS|CYGWIN)/.test(posix.stdout)) {
     let arch = machine
     if (arch === 'x86_64') arch = 'x64'
     if (arch === 'aarch64') arch = 'arm64'
-    if (system === 'Darwin' && (arch === 'x64' || arch === 'arm64'))
-      return { platform: 'darwin', arch, distribution: `darwin-${arch}`, ...found }
+    if (system === 'Darwin' && (arch === 'x64' || arch === 'arm64')) return { platform: 'darwin', arch, distribution: `darwin-${arch}`, ...found }
     if (system === 'Linux') {
       const suffix = libc === 'musl' ? '-musl' : ''
       switch (arch) {
-        case 'x64':
-        case 'arm64':
-        case 'riscv64':
-        case 's390x':
-          return { platform: 'linux', arch, distribution: `linux-${arch}${suffix}`, ...found }
-        case 'ppc64le':
-          return { platform: 'linux', arch: 'ppc64', distribution: `linux-ppc64le${suffix}`, ...found }
-        case 'armv7l':
-          return { platform: 'linux', arch: 'arm', distribution: `linux-armv7l${suffix}`, ...found }
-        default:
-          break
+        case 'x64': case 'arm64': case 'riscv64': case 's390x': return { platform: 'linux', arch, distribution: `linux-${arch}${suffix}`, ...found }
+        case 'ppc64le': return { platform: 'linux', arch: 'ppc64', distribution: `linux-ppc64le${suffix}`, ...found }
+        case 'armv7l': return { platform: 'linux', arch: 'arm', distribution: `linux-armv7l${suffix}`, ...found }
+        default: break
       }
     }
     if (startsNode && system && machine) return { platform: 'posix', arch: machine, distribution: '', ...found }
-    throw new SshExecHostError(
-      'EXEC_HOST_SSH_NODE_UNSUPPORTED',
-      `No managed Node target for ${system || 'unknown OS'} ${machine ?? 'unknown architecture'}. Configure a supported Node executable.`,
-    )
+    throw new SshExecHostError('EXEC_HOST_SSH_NODE_UNSUPPORTED', `No managed Node target for ${system || 'unknown OS'} ${machine ?? 'unknown architecture'}. Configure a supported Node executable.`)
   }
   const windows = await probe(powershellCommand(nodeConfigured ? windowsProbe : windowsNodeLookup))
-  const {
-    lines: [arch],
-    found: windowsFound,
-  } = readProbe(windows.stdout, windowsPath)
+  const { lines: [arch], found: windowsFound } = readProbe(windows.stdout, windowsPath)
   if (windows.exitCode === 0) {
-    if (arch === 'x64' || arch === 'arm64')
-      return { platform: 'win32', arch, distribution: `win-${arch}`, ...windowsFound }
-    if ((nodeConfigured || windowsFound.node !== undefined) && arch)
-      return { platform: 'win32', arch, distribution: '', ...windowsFound }
+    if (arch === 'x64' || arch === 'arm64') return { platform: 'win32', arch, distribution: `win-${arch}`, ...windowsFound }
+    if ((nodeConfigured || windowsFound.node !== undefined) && arch) return { platform: 'win32', arch, distribution: '', ...windowsFound }
   }
-  throw new SshExecHostError(
-    'EXEC_HOST_SSH_NODE_UNSUPPORTED',
-    'Cannot detect a supported Node target with uname or Windows PowerShell. Configure a supported Node executable.',
-  )
+  throw new SshExecHostError('EXEC_HOST_SSH_NODE_UNSUPPORTED', 'Cannot detect a supported Node target with uname or Windows PowerShell. Configure a supported Node executable.')
 }
 
 type RuntimeFetch = { readonly url: string; readonly timeoutSeconds: number }
@@ -172,17 +134,15 @@ export type RuntimeOperation =
   | (RuntimeFetch & { readonly kind: 'probeSource' })
   | (RuntimeFetch & { readonly kind: 'manifest' })
   | {
-      readonly kind: 'install'
-      readonly key: string
-      readonly version: string
-      readonly digest: string
-      readonly maxBytes: number
-      /** Exact tar member on POSIX; absent when the payload is the executable. */
-      readonly archiveMember?: string
-      readonly acquisition:
-        | (RuntimeFetch & { readonly kind: 'download'; readonly idleMs: number })
-        | { readonly kind: 'upload' }
-    }
+    readonly kind: 'install'
+    readonly key: string
+    readonly version: string
+    readonly digest: string
+    readonly maxBytes: number
+    /** Exact tar member on POSIX; absent when the payload is the executable. */
+    readonly archiveMember?: string
+    readonly acquisition: (RuntimeFetch & { readonly kind: 'download'; readonly idleMs: number }) | { readonly kind: 'upload' }
+  }
 
 const manifestLimit = 64 * 1024
 
@@ -192,29 +152,19 @@ const manifestLimit = 64 * 1024
  */
 function installerArguments(target: RuntimeTarget, operation: RuntimeOperation): string[] {
   if (operation.kind === 'probeSource') return ['probe', operation.url, String(operation.timeoutSeconds)]
-  if (operation.kind === 'manifest')
-    return ['manifest', operation.url, String(operation.timeoutSeconds), String(manifestLimit)]
+  if (operation.kind === 'manifest') return ['manifest', operation.url, String(operation.timeoutSeconds), String(manifestLimit)]
   if (operation.kind === 'cached') return ['cached', operation.key, operation.digest ?? '']
   const { acquisition } = operation
-  const download =
-    acquisition.kind === 'download'
-      ? [
-          acquisition.url,
-          String(acquisition.timeoutSeconds),
-          String(Math.max(1, Math.floor(acquisition.idleMs / 1000))),
-        ]
-      : ['', '', '']
+  const download = acquisition.kind === 'download'
+    ? [acquisition.url, String(acquisition.timeoutSeconds), String(Math.max(1, Math.floor(acquisition.idleMs / 1000)))]
+    : ['', '', '']
   return [
-    'install',
-    operation.key,
-    operation.version,
-    operation.digest,
-    String(operation.maxBytes),
-    operation.archiveMember ?? '',
-    `${target.platform}/${target.arch}`,
-    ...download,
+    'install', operation.key, operation.version, operation.digest, String(operation.maxBytes), operation.archiveMember ?? '',
+    `${target.platform}/${target.arch}`, ...download,
   ]
 }
+
+
 
 /**
  * Build a pre-Node command for the destination's shell. Cache files live in the trusted SSH user's home.
@@ -227,8 +177,7 @@ function installerArguments(target: RuntimeTarget, operation: RuntimeOperation):
  */
 export function runtimeCommand(target: RuntimeTarget, operation: RuntimeOperation): string {
   const args = installerArguments(target, operation)
-  if (target.platform !== 'win32')
-    return ['sh', '-c', POSIX_NODE_INSTALLER, 'dsh-node-installer', ...args].map(shellQuote).join(' ')
+  if (target.platform !== 'win32') return ['sh', '-c', POSIX_NODE_INSTALLER, 'dsh-node-installer', ...args].map(shellQuote).join(' ')
   // The command carries the installer deflated: in plain text it exceeds the cmd.exe line once encoded for -EncodedCommand.
   // Deflating per command keeps module evaluation free of zlib, which browser-worker deployments of this module lack.
   const installer = deflateRawSync(WINDOWS_NODE_INSTALLER, { level: 9 }).toString('base64')
@@ -238,10 +187,7 @@ $z = [IO.Compression.DeflateStream]::new([IO.MemoryStream]::new([Convert]::FromB
   // Windows OpenSSH can route the command through cmd.exe, whose command line holds at most 8191 characters, with an
   // additional command prefix.
   if (command.length > 8000) {
-    throw new SshExecHostError(
-      'EXEC_HOST_SSH_NODE_BOOTSTRAP_FAILED',
-      'Windows SSH cannot run this Node bootstrap command. Configure a shorter Node runtime source URL or use a local Node runtime file.',
-    )
+    throw new SshExecHostError('EXEC_HOST_SSH_NODE_BOOTSTRAP_FAILED', 'Windows SSH cannot run this Node bootstrap command. Configure a shorter Node runtime source URL or use a local Node runtime file.')
   }
   return command
 }

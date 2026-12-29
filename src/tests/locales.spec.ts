@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vite-plus/test'
+import { CATALOG } from '../catalog.ts'
 import { dictionaries } from '../client/locales.ts'
 
 describe('client locale dictionaries', () => {
@@ -12,22 +13,24 @@ describe('client locale dictionaries', () => {
     }
   })
 
-  it('keeps plugin metadata localized in every child package and root locale file', () => {
-    const readMeta = (path: string) =>
-      (JSON.parse(readFileSync(path, 'utf8')) as { meta: { title: string; description: string } }).meta
-    const rootEn = readMeta('locale/en.json')
-    const rootZh = readMeta('locale/zh.json')
-    expect(Object.keys(rootEn).sort()).toEqual(Object.keys(rootZh).sort())
+  it('keeps plugin metadata localized and consistent with catalog fallbacks and meta.detail', () => {
+    const readJson = (path: string) =>
+      JSON.parse(readFileSync(path, 'utf8')) as { meta: { title: string; description: string; detail?: string } }
+    const rootEn = readJson('locale/en.json').meta
+    const rootZh = readJson('locale/zh.json').meta
     expect(rootEn.title.length).toBeGreaterThan(0)
     expect(rootZh.title.length).toBeGreaterThan(0)
 
-    for (const dir of ['dsh-client-ui-sidebar-files', 'dsh-client-ui-workspace', 'dsh-exec-host']) {
-      const en = readMeta(`packages/${dir}/locale/en.json`)
-      const zh = readMeta(`packages/${dir}/locale/zh.json`)
-      expect(en.title.length).toBeGreaterThan(0)
-      expect(zh.title.length).toBeGreaterThan(0)
-      expect(en.description.length).toBeGreaterThan(0)
-      expect(zh.description.length).toBeGreaterThan(0)
+    for (const entry of CATALOG) {
+      const short = entry.packageName.replace('@dsh-patch-pack/', '')
+      const en = readJson(`packages/${short}/locale/en.json`).meta
+      const zh = readJson(`packages/${short}/locale/zh.json`).meta
+      expect(en.title).toBe(entry.title.en)
+      expect(zh.title).toBe(entry.title.zh)
+      expect(en.description).toBe(entry.description.en)
+      expect(zh.description).toBe(entry.description.zh)
+      expect(en.detail).toBe('docs/DETAIL.md')
+      expect(zh.detail).toBe('docs/DETAIL.zh.md')
     }
   })
 })

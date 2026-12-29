@@ -1,6 +1,7 @@
 {
   "meta": {
     "title": "Workspace menu Move to top",
-    "description": "Adds a Move to top action to the Workspace menu so bottom workspaces can jump to the top without dragging."
+    "description": "Adds a Move to top action to the Workspace menu so bottom workspaces can jump to the top without dragging.",
+    "detail": "docs/DETAIL.md"
   }
 }

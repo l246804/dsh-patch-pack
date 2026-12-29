@@ -146,9 +146,10 @@ function collectCandidateFiles(): string[] {
     if (entry.isFile() && entry.name.endsWith('.md')) files.push(entry.name)
   }
   walkMarkdown(join(ROOT, 'docs'), 'docs', files)
-  const packageFiles: string[] = []
-  walkMarkdown(join(ROOT, 'packages'), 'packages', packageFiles)
-  files.push(...packageFiles.filter((path) => /(?:^|\/)README(?:\.[a-z][a-z0-9-]*)?\.md$/.test(path)))
+  for (const entry of readdirSync(join(ROOT, 'packages'), { withFileTypes: true })) {
+    if (entry.isDirectory())
+      walkMarkdown(join(ROOT, 'packages', entry.name, 'docs'), `packages/${entry.name}/docs`, files)
+  }
   return [...new Set(files)].sort()
 }
 

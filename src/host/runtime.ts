@@ -144,15 +144,15 @@ export class OverrideRuntime {
 
   private async reconcileBlock(): Promise<void> {
     if (this.disposed) return
-    const view: ActiveOverride[] = []
-    for (const packageName of this.activeBundles) {
-      for (const pair of readPairOverridesFromPackage(packageName, this.ctx.profileContext.dir)) {
-        view.push({ packageName, ...pair })
-      }
-    }
-    this.activeView = view
-    this.pairs = view.map(({ target, row }) => ({ target, row }))
     try {
+      const view: ActiveOverride[] = []
+      for (const packageName of this.activeBundles) {
+        for (const pair of readPairOverridesFromPackage(packageName, this.ctx.profileContext.dir)) {
+          view.push({ packageName, ...pair })
+        }
+      }
+      this.activeView = view
+      this.pairs = view.map(({ target, row }) => ({ target, row }))
       const changed = await writeManagedBlockFile(this.ctx.profileContext.patchPath, this.pairs)
       if (changed && !this.ctx.get('hmr')) await this.refreshInclude()
     } catch (err) {

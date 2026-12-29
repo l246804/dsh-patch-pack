@@ -18,16 +18,12 @@ import { childPath, type DirLevel, type FilesTreeState } from './store.ts'
  */
 export function failureLine(t: TranslateNS<'sidebarFiles'>, failure: RemoteFailure): string {
   switch (failure.code) {
-    case 'workspace-file/not-found':
-      return t('error.notFound')
-    case 'workspace-file/outside-workspace':
-      return t('error.outsideWorkspace')
-    case 'workspace-file/not-directory':
-      return t('error.notDirectory')
+    case 'workspace-file/not-found': return t('error.notFound')
+    case 'workspace-file/outside-workspace': return t('error.outsideWorkspace')
+    case 'workspace-file/not-directory': return t('error.notDirectory')
     // Carrier and unclassified host failures reach the reader as themselves:
     // this tree knows nothing useful to add to a transport-level message.
-    default:
-      return t('error.unavailable', { message: failure.message })
+    default: return t('error.unavailable', { message: failure.message })
   }
 }
 
@@ -58,7 +54,7 @@ export function parentOf(tree: FilesTreeState, path: string): string {
  * @returns the entries, without hidden ones unless they are shown.
  */
 function drawnEntries(level: DirLevel, showHidden: boolean): DirLevel['entries'] {
-  return showHidden ? level.entries : level.entries.filter((entry) => !isHiddenEntry(entry))
+  return showHidden ? level.entries : level.entries.filter(entry => !isHiddenEntry(entry))
 }
 
 /**
@@ -78,25 +74,19 @@ export function workspaceEntries(
   showHidden: boolean,
   asked?: readonly string[],
 ): TreeEntry[] {
-  const ready = Object.entries(levels).flatMap(([path, level]) =>
-    level.kind === 'ready' ? [{ path, level: level.level }] : [],
-  )
+  const ready = Object.entries(levels).flatMap(([path, level]) => level.kind === 'ready' ? [{ path, level: level.level }] : [])
   // The reader asked for this folder by name, so the tree shows the way to it.
   const revealed = new Set(showHidden || asked === undefined ? [] : asked)
   const drawsEntry = (parent: string, entry: DirLevel['entries'][number]): boolean =>
     showHidden || !isHiddenEntry(entry) || revealed.has(childPath(parent, entry.name))
-  const hiddenPrefixes = ready.flatMap(({ path, level }) =>
-    level.entries
-      .filter((entry) => entry.type === 'directory' && !drawsEntry(path, entry))
-      .map((entry) => childPath(childPath(path, entry.name), '')),
-  )
+  const hiddenPrefixes = ready.flatMap(({ path, level }) => level.entries
+    .filter(entry => entry.type === 'directory' && !drawsEntry(path, entry))
+    .map(entry => childPath(childPath(path, entry.name), '')))
   return ready
-    .filter(({ path }) => !hiddenPrefixes.some((prefix) => `${path}/`.startsWith(prefix)))
-    .flatMap(({ path, level }) =>
-      level.entries
-        .filter((entry) => drawsEntry(path, entry))
-        .map((entry) => ({ path: childPath(path, entry.name), name: entry.name, meta: { kind: entry.type } })),
-    )
+    .filter(({ path }) => !hiddenPrefixes.some(prefix => `${path}/`.startsWith(prefix)))
+    .flatMap(({ path, level }) => level.entries
+      .filter(entry => drawsEntry(path, entry))
+      .map(entry => ({ path: childPath(path, entry.name), name: entry.name, meta: { kind: entry.type } })))
 }
 
 /**
@@ -115,7 +105,7 @@ export function workspaceDirectories(
 ): Record<string, TreeDirectoryState> {
   const { root, levels, expanded } = tree
   const directories: Record<string, TreeDirectoryState> = {}
-  const keyOf = (path: string): string => (path === root ? treeRootOf(path) : path)
+  const keyOf = (path: string): string => path === root ? treeRootOf(path) : path
   for (const path of expanded) directories[keyOf(path)] = { loading: true }
   for (const [path, level] of Object.entries(levels)) {
     const key = keyOf(path)
@@ -139,10 +129,6 @@ export function workspaceDirectories(
  * @returns the states keyed as the tree draws them.
  */
 export function searchDirectories(tree: Pick<FilesTreeState, 'root' | 'levels'>): Record<string, TreeDirectoryState> {
-  return Object.fromEntries(
-    Object.keys(tree.levels).map((path) => [
-      path === tree.root ? treeRootOf(path) : path,
-      { omitted: 'unmatched' } as const,
-    ]),
-  )
+  return Object.fromEntries(Object.keys(tree.levels)
+    .map(path => [path === tree.root ? treeRootOf(path) : path, { omitted: 'unmatched' } as const]))
 }

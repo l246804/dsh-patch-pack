@@ -1,0 +1,218 @@
+diff --git a/src/client/features/move-to-top.ts b/src/client/features/move-to-top.ts
+new file mode 100644
+index 0000000..37eefbf
+--- /dev/null
++++ b/src/client/features/move-to-top.ts
+@@ -0,0 +1,94 @@
++/**
++ * Workspace menu shortcut that moves one Workspace to the top of its visible
++ * sibling order without dragging.
++ */
++import type { WorkspaceId, WorkspaceView } from '@deepseek-ai/dsh-api-workspace-controller/client'
++import type { ObservableSnapshot } from '@deepseek-ai/dsh-client-store'
++import type { MenuContribution } from '@deepseek-ai/dsh-client-ui-context-menu/client'
++import type { SessionGroupBy } from '../stores.ts'
++import { owningParentFolder } from '../tree.ts'
++
++/** Inputs that wire the Move to top contribution to the workspace browser. */
++export interface MoveToTopMenuDeps {
++  /** Host Workspace list and order mutation. */
++  readonly workspaces: {
++    readonly list: ObservableSnapshot<{ readonly items: readonly WorkspaceView[] }>
++    insertBefore(workspaceId: WorkspaceId, beforeWorkspaceId?: WorkspaceId): Promise<void>
++  }
++  /** Current grouping mode: tree mode moves to the top of the sibling group. */
++  readonly groupBy: () => SessionGroupBy
++  /** Whether the current Peer may reorder one Workspace. */
++  readonly access: (workspaceId: WorkspaceId) => ObservableSnapshot<boolean>
++  /** Reactive inputs that re-resolve the menu while it stays open. */
++  readonly observe: (workspaceId: WorkspaceId) => readonly ObservableSnapshot<unknown>[]
++  /** Localized copy for the action and its failure notice. */
++  readonly t: (key: 'menu.moveToTop' | 'menu.moveToTopFailed') => string
++}
++
++/**
++ * Find the Workspace that must precede the target to move it to the top of its
++ * visible sibling order. Flat grouping treats every Workspace as a sibling;
++ * tree grouping keeps each Workspace under its nearest registered ancestor, so
++ * only siblings compete for the top slot.
++ * @param workspaces - Workspaces in Host display order.
++ * @param workspaceId - Workspace requested to move.
++ * @param nested - whether the browser groups Workspaces as a directory tree.
++ * @returns the anchor Workspace id, or undefined when the target is unknown or already first.
++ */
++export function moveToTopAnchor(
++  workspaces: readonly WorkspaceView[],
++  workspaceId: WorkspaceId,
++  nested: boolean,
++): WorkspaceId | undefined {
++  const target = workspaces.find((workspace) => workspace.workspaceId === workspaceId)
++  if (target === undefined) return undefined
++  const siblings = nested ? siblingWorkspaces(workspaces, target) : workspaces
++  const top = siblings[0]
++  return top === undefined || top.workspaceId === workspaceId ? undefined : top.workspaceId
++}
++
++/** Workspaces that share the target's nearest registered ancestor. */
++function siblingWorkspaces(workspaces: readonly WorkspaceView[], target: WorkspaceView): readonly WorkspaceView[] {
++  const idsByPath = new Map(workspaces.map((workspace) => [workspace.path, workspace.workspaceId]))
++  const paths = [...idsByPath.keys()]
++  const parentOf = (workspace: WorkspaceView): WorkspaceId | undefined => {
++    const parentPath = owningParentFolder(workspace.path, paths)
++    return parentPath === undefined ? undefined : idsByPath.get(parentPath)
++  }
++  const parent = parentOf(target)
++  return workspaces.filter((workspace) => parentOf(workspace) === parent)
++}
++
++/**
++ * Build the Workspace menu contribution for the Move to top action. The action
++ * is offered only when the Peer may reorder the Workspace and the Workspace is
++ * not already first among its visible siblings.
++ * @param deps - workspace list, access, locale, and grouping mode.
++ * @returns the context menu contribution registered by the plugin.
++ */
++export function moveToTopMenuContribution(deps: MoveToTopMenuDeps): MenuContribution<'workspace'> {
++  return {
++    id: 'workspace.moveToTop',
++    target: 'workspace',
++    order: 150,
++    observe: ({ workspaceId }) => deps.observe(workspaceId),
++    resolve: ({ workspaceId }) => {
++      if (!deps.access(workspaceId).getSnapshot()) return []
++      const anchor = moveToTopAnchor(
++        deps.workspaces.list.getSnapshot().items,
++        workspaceId,
++        deps.groupBy() === 'workspace-tree',
++      )
++      if (anchor === undefined) return []
++      return [
++        {
++          id: 'moveToTop',
++          label: deps.t('menu.moveToTop'),
++          icon: { key: 'workspace.moveToTop' },
++          failureLabel: deps.t('menu.moveToTopFailed'),
++          run: () => deps.workspaces.insertBefore(workspaceId, anchor),
++        },
++      ]
++    },
++  }
++}
+diff --git a/src/client/index.ts b/src/client/index.ts
+index bd6a879..8a6a137 100644
+--- a/src/client/index.ts
++++ b/src/client/index.ts
+@@ -3,6 +3,7 @@
+  * Built-in actions use context menus. External React entries keep the Session menu slot.
+  * @see [Session row actions](../../README.md#session-row-actions)
+  */
++import { IconArrowBigUpOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
+ import { IconEditOutlineRegular, IconTrashOutlineRegular, IconPinFillRegular, IconPinOutlineRegular, IconUnarchiveOutlineRegular, IconArchiveOutlineRegular, IconBranchOutlineRegular, IconCopyOutlineRegular, IconMailReadOutlineRegular, IconMailUnreadOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
+ import { SessionMenu } from './session-actions/SessionMenu.tsx'
+ import type {} from '@deepseek-ai/dsh-client-ui-context-menu/client'
+@@ -42,6 +43,7 @@ import { EditProjectDialog } from './EditProjectDialog.tsx'
+ import { createWorkspaceShortcutControls, installWorkspaceShortcuts } from './shortcuts.ts'
+ import { UiWorkspaceService } from './navigation.ts'
+ import { createWorkspaceViewStore } from './stores.ts'
++import { moveToTopMenuContribution } from './features/move-to-top.ts'
+ import { WorkspaceBrowser } from './rows/WorkspaceBrowser.tsx'
+ import { ArchiveSessionRowButton, SessionArchiveConfirmDialog } from './session-actions/ArchiveSession.tsx'
+ import { derive } from './session-actions/derived.ts'
+@@ -354,7 +356,7 @@ export function apply(ctx: Context, config: SyncedConfig<WorkspaceNavigationConf
+       'workspace.pin': IconPinOutlineRegular, 'workspace.unpin': IconPinFillRegular,
+       'workspace.archive': IconArchiveOutlineRegular, 'workspace.unarchive': IconUnarchiveOutlineRegular,
+       'workspace.fork': IconBranchOutlineRegular, 'workspace.copy': IconCopyOutlineRegular,
+-      'workspace.markRead': IconMailReadOutlineRegular, 'workspace.markUnread': IconMailUnreadOutlineRegular,
++      'workspace.markRead': IconMailReadOutlineRegular, 'workspace.markUnread': IconMailUnreadOutlineRegular, 'workspace.moveToTop': IconArrowBigUpOutlineRegular,
+     })) yield ctx.slots.register({ name: 'contextMenu.icon', key }, Icon)
+   })
+   ctx.effect(() => ctx.contextMenus.register({
+@@ -362,6 +364,12 @@ export function apply(ctx: Context, config: SyncedConfig<WorkspaceNavigationConf
+     resolve: ({ workspaceId }) => ctx.remoteAccess.source('workspace', workspaceId, 'workspace/rename').getSnapshot()
+       ? [{ id: 'edit', label: ctx.locale.bind(NS)('project.edit'), icon: { key: 'workspace.rename' }, run: () => { requestProjectEdit(workspaceId) } }] : [],
+   }), 'workspace: edit project menu action')
++  ctx.effect(() => ctx.contextMenus.register(moveToTopMenuContribution({
++    workspaces, groupBy: () => viewInstance.getSnapshot().groupBy,
++    access: (workspaceId) => ctx.remoteAccess.source('workspace', workspaceId, 'workspace/insertBefore'),
++    observe: (workspaceId) => [workspaces.list, ctx.locale, viewInstance, ctx.remoteAccess.source('workspace', workspaceId, 'workspace/insertBefore')],
++    t: ctx.locale.bind(NS),
++  })), 'workspace: move to top menu action')
+   ctx.effect(() => ctx.contextMenus.register({
+     id: 'workspace.delete', target: 'workspace', order: 300,
+     resolve: ({ workspaceId, displayTitle }) => ctx.remoteAccess.source('workspace', workspaceId, 'workspace/delete').getSnapshot()
+diff --git a/src/client/locales.ts b/src/client/locales.ts
+index e4d8b3b..78f45f9 100644
+--- a/src/client/locales.ts
++++ b/src/client/locales.ts
+@@ -68,6 +68,8 @@ export const zh = {
+   'menu.archiveSession': '归档会话',
+   'menu.unarchiveSession': '取消归档',
+   'menu.archiveAllSessions': '归档所有会话',
++  'menu.moveToTop': '移至顶部',
++  'menu.moveToTopFailed': '移至顶部失败，请稍后重试',
+   'toast.workspaceSessionsArchived.one': '已归档 {n} 个会话',
+   'toast.workspaceSessionsArchived.other': '已归档 {n} 个会话',
+   'toast.workspaceSessionsArchivedFilter': '，可',
+@@ -225,6 +227,8 @@ export const en = {
+   'menu.archiveSession': 'Archive session',
+   'menu.unarchiveSession': 'Unarchive session',
+   'menu.archiveAllSessions': 'Archive all sessions',
++  'menu.moveToTop': 'Move to top',
++  'menu.moveToTopFailed': 'Could not move to top. Try again later.',
+   'toast.workspaceSessionsArchived.one': 'Archived {n} session',
+   'toast.workspaceSessionsArchived.other': 'Archived {n} sessions',
+   'toast.workspaceSessionsArchivedFilter': '. You can ',
+@@ -379,6 +383,8 @@ export const ja = {
+   'menu.archiveSession': 'セッションをアーカイブ',
+   'menu.unarchiveSession': 'セッションのアーカイブを解除',
+   'menu.archiveAllSessions': 'すべてのセッションをアーカイブ',
++  'menu.moveToTop': '一番上に移動',
++  'menu.moveToTopFailed': '一番上に移動できませんでした。後でもう一度お試しください。',
+   'toast.workspaceSessionsArchived.one': '{n} 件のセッションをアーカイブしました',
+   'toast.workspaceSessionsArchived.other': '{n} 件のセッションをアーカイブしました',
+   'toast.workspaceSessionsArchivedFilter': '。',
+@@ -533,6 +539,8 @@ export const es = {
+   'menu.archiveSession': 'Sesión de archivo',
+   'menu.unarchiveSession': 'Desarchivar sesión',
+   'menu.archiveAllSessions': 'Archivar todas las sesiones',
++  'menu.moveToTop': 'Mover arriba',
++  'menu.moveToTopFailed': 'No se pudo mover arriba. Inténtalo de nuevo más tarde.',
+   'toast.workspaceSessionsArchived.one': 'Se archivó {n} sesión',
+   'toast.workspaceSessionsArchived.other': 'Se archivaron {n} sesiones',
+   'toast.workspaceSessionsArchivedFilter': '. Puedes ',
+@@ -687,6 +695,8 @@ export const fr = {
+   'menu.archiveSession': "Séance d'archivage",
+   'menu.unarchiveSession': 'Session de désarchivage',
+   'menu.archiveAllSessions': 'Archiver toutes les sessions',
++  'menu.moveToTop': 'Déplacer en haut',
++  'menu.moveToTopFailed': 'Impossible de déplacer en haut. Réessayez plus tard.',
+   'toast.workspaceSessionsArchived.one': '{n} session archivée',
+   'toast.workspaceSessionsArchived.other': '{n} sessions archivées',
+   'toast.workspaceSessionsArchivedFilter': '. Vous pouvez ',
+@@ -841,6 +851,8 @@ export const de = {
+   'menu.archiveSession': 'Archivsitzung',
+   'menu.unarchiveSession': 'Sitzung dearchivieren',
+   'menu.archiveAllSessions': 'Alle Sitzungen archivieren',
++  'menu.moveToTop': 'Nach oben verschieben',
++  'menu.moveToTopFailed': 'Verschieben nach oben fehlgeschlagen. Versuchen Sie es erneut.',
+   'toast.workspaceSessionsArchived.one': '{n} Sitzung archiviert',
+   'toast.workspaceSessionsArchived.other': '{n} Sitzungen archiviert',
+   'toast.workspaceSessionsArchivedFilter': '. Du kannst ',
+@@ -995,6 +1007,8 @@ export const ru = {
+   'menu.archiveSession': 'Архивировать сессию',
+   'menu.unarchiveSession': 'Разархивировать сессию',
+   'menu.archiveAllSessions': 'Архивировать все сессии',
++  'menu.moveToTop': 'Переместить наверх',
++  'menu.moveToTopFailed': 'Не удалось переместить наверх. Повторите попытку позже.',
+   'toast.workspaceSessionsArchived.one': 'Заархивирована {n} сессия',
+   'toast.workspaceSessionsArchived.other': 'Заархивировано сессий: {n}',
+   'toast.workspaceSessionsArchivedFilter': '. Вы можете ',
+@@ -1149,6 +1163,8 @@ export const pt = {
+   'menu.archiveSession': 'Sessão de arquivamento',
+   'menu.unarchiveSession': 'Desarquivar sessão',
+   'menu.archiveAllSessions': 'Arquivar todas as sessões',
++  'menu.moveToTop': 'Mover para o topo',
++  'menu.moveToTopFailed': 'Não foi possível mover para o topo. Tente novamente mais tarde.',
+   'toast.workspaceSessionsArchived.one': '{n} sessão arquivada',
+   'toast.workspaceSessionsArchived.other': '{n} sessões arquivadas',
+   'toast.workspaceSessionsArchivedFilter': '. Você pode ',

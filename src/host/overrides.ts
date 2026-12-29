@@ -15,25 +15,12 @@ export interface ActiveOverride {
   readonly row: string
 }
 
-interface ManifestLike {
-  dsh?: { patchPack?: { overrides?: readonly OverridePair[] } }
-}
-
 function isJsExpr(value: unknown): boolean {
   return typeof value === 'object' && value !== null && typeof (value as Record<string, unknown>).__jsExpr === 'string'
 }
 
-export function parseBundleOverrides(
-  packageName: string,
-  patches: readonly PatchOptions[],
-  manifest?: ManifestLike,
-): OverridePair[] {
-  const explicit = manifest?.dsh?.patchPack?.overrides
-  if (Array.isArray(explicit) && explicit.length > 0) {
-    return explicit
-      .filter((p) => typeof p?.target === 'string' && typeof p?.row === 'string')
-      .map(({ target, row }) => ({ target, row }))
-  }
+/** Pair official rows disabled by the patch with this bundle's inserted rows, in declaration order. */
+export function parseBundleOverrides(packageName: string, patches: readonly PatchOptions[]): OverridePair[] {
   const targets: string[] = []
   const rows: string[] = []
   for (const patch of patches) {
@@ -49,20 +36,27 @@ export function parseBundleOverrides(
   return targets.slice(0, rows.length).map((target, i) => ({ target, row: rows[i]! }))
 }
 
-export function parseOverrideYaml(packageName: string, yamlText: string, manifest?: ManifestLike): OverridePair[] {
+export function parseOverrideYaml(packageName: string, yamlText: string): OverridePair[] {
   const parsed = parseEntryYaml(yamlText)
-  return parseBundleOverrides(packageName, Array.isArray(parsed) ? parsed : [], manifest)
+  return parseBundleOverrides(packageName, Array.isArray(parsed) ? parsed : [])
 }
 
+/** Read override pairs from a bundle's official `dsh.bundle.patch` declaration. */
 export function readPairOverridesFromPackage(packageName: string, anchorDir: string): OverridePair[] {
-  try {
-    const req = createRequire(join(anchorDir, 'package.json'))
-    const manifest = JSON.parse(readFileSync(req.resolve(`${packageName}/package.json`), 'utf8')) as ManifestLike
-    const yaml = readFileSync(req.resolve(`${packageName}/cordis.patch.yml`), 'utf8')
-    return parseOverrideYaml(packageName, yaml, manifest)
-  } catch {
-    return []
+  const req = createRequire(join(anchorDir, 'package.json'))
+  const manifest = JSON.parse(readFileSync(req.resolve(`${packageName}/package.json`), 'utf8')) as {
+    dsh?: { bundle?: { patch?: string | string[] } }
   }
+  const declared = manifest.dsh?.bundle?.patch
+  if (declared === undefined) return []
+  const files = Array.isArray(declared) ? declared : [declared]
+  const patches: PatchOptions[] = []
+  for (const file of files) {
+    const subpath = `./${file.replace(/^\.\//, '')}`
+    const parsed = parseEntryYaml(readFileSync(req.resolve(`${packageName}${subpath.slice(1)}`), 'utf8'))
+    if (Array.isArray(parsed)) patches.push(...(parsed as PatchOptions[]))
+  }
+  return parseBundleOverrides(packageName, patches)
 }
 
 export function buildSystemPromptText(active: readonly ActiveOverride[]): string {

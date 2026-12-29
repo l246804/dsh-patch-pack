@@ -7,17 +7,10 @@ import type {} from '@deepseek-ai/dsh-jobs/view'
 import type {} from '@deepseek-ai/dsh-schedule/client'
 import type {} from '@deepseek-ai/dsh-subagent/client'
 import {
-  Button,
-  IconArchiveOutlineRegular,
-  IconUnarchiveOutlineRegular,
-  Modal,
-  Tooltip,
+  Button, IconArchiveOutlineRegular, IconUnarchiveOutlineRegular, Modal, Tooltip,
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type {
-  ArchiveSessionInjected,
-  SessionArchiveConfirmInjected,
-  SessionArchiveConfirmProps,
-  SessionArchiveConfirmRequest,
+  ArchiveSessionInjected, SessionArchiveConfirmInjected, SessionArchiveConfirmProps, SessionArchiveConfirmRequest,
   SessionRowActionProps,
 } from '../contract/slots.ts'
 import css from '../rows/Rows.module.css'
@@ -30,31 +23,18 @@ import browserCss from '../rows/WorkspaceBrowser.module.css'
  * @returns the button, or nothing when the caller may not toggle this Session's archival.
  */
 export function ArchiveSessionRowButton({
-  sessionId,
-  useArchived,
-  useSessionAccess,
-  archiveSession,
-  unarchiveSession,
-  t,
+  sessionId, useArchived, useSessionAccess, archiveSession, unarchiveSession, t,
 }: SessionRowActionProps<ArchiveSessionInjected>) {
-  const archived = useArchived((set) => set.has(sessionId))
+  const archived = useArchived(set => set.has(sessionId))
   const allowed = useSessionAccess(sessionId, archived ? 'workspace/unarchiveSession' : 'workspace/archiveSession')
   if (!allowed) return null
   return (
-    <Tooltip
-      label={t(archived ? 'actions.unarchive' : 'actions.archive')}
-      side="bottom"
-      align="end"
-      delayMs={500}
-      portal
-    >
+    <Tooltip label={t(archived ? 'actions.unarchive' : 'actions.archive')} side="bottom" align="end" delayMs={500} portal>
       <button
         type="button"
         className={css.iconButton}
         aria-label={t(archived ? 'menu.unarchiveSession' : 'menu.archiveSession')}
-        onClick={() => {
-          ;(archived ? unarchiveSession : archiveSession)(sessionId)
-        }}
+        onClick={() => { (archived ? unarchiveSession : archiveSession)(sessionId) }}
       >
         {archived ? <IconUnarchiveOutlineRegular size={14} /> : <IconArchiveOutlineRegular size={14} />}
       </button>
@@ -71,12 +51,9 @@ export function ArchiveSessionRowButton({
  * @returns the open dialog, or null.
  */
 export function SessionArchiveConfirmDialog({
-  useArchiveRequest,
-  settleSessionArchive,
-  stopAndArchiveSession,
-  t,
+  useArchiveRequest, settleSessionArchive, stopAndArchiveSession, t,
 }: SessionArchiveConfirmProps) {
-  const request = useArchiveRequest((pending) => pending)
+  const request = useArchiveRequest(pending => pending)
   if (request === null) return null
   return (
     <ArchiveConfirmForm
@@ -90,12 +67,7 @@ export function SessionArchiveConfirmDialog({
 }
 
 /** One request's dialog: in-flight and error state die with it. */
-function ArchiveConfirmForm({
-  request,
-  stopAndArchiveSession,
-  onSettle,
-  t,
-}: {
+function ArchiveConfirmForm({ request, stopAndArchiveSession, onSettle, t }: {
   request: SessionArchiveConfirmRequest
   stopAndArchiveSession: SessionArchiveConfirmInjected['stopAndArchiveSession']
   onSettle: () => void
@@ -110,15 +82,13 @@ function ArchiveConfirmForm({
   const confirm = useCallback((): void => {
     setArchiving(true)
     setError(null)
-    stopAndArchiveSession(request.sessionId)
-      .then(() => {
-        setArchiving(false)
-        onSettle()
-      })
-      .catch((reason: unknown) => {
-        setArchiving(false)
-        setError(reason instanceof Error ? reason.message : String(reason))
-      })
+    stopAndArchiveSession(request.sessionId).then(() => {
+      setArchiving(false)
+      onSettle()
+    }).catch((reason: unknown) => {
+      setArchiving(false)
+      setError(reason instanceof Error ? reason.message : String(reason))
+    })
   }, [onSettle, request.sessionId, stopAndArchiveSession])
   return (
     <Modal
@@ -127,32 +97,27 @@ function ArchiveConfirmForm({
       closeLabel={t('close')}
       title={t('archive.confirm.title')}
       description={t('archive.confirm.desc', { title: request.displayTitle })}
-      footer={
+      footer={(
         <>
-          <Button variant="outline" disabled={archiving} onClick={close}>
-            {t('cancel')}
-          </Button>
-          <Button variant="outline" className={browserCss.deleteAction} disabled={archiving} onClick={confirm}>
+          <Button variant="outline" disabled={archiving} onClick={close}>{t('cancel')}</Button>
+          <Button
+            variant="outline"
+            className={browserCss.deleteAction}
+            disabled={archiving}
+            onClick={confirm}
+          >
             {t('archive.confirm.action')}
           </Button>
         </>
-      }
+      )}
     >
       <ul className={browserCss.archiveActivity} aria-label={t('archive.confirm.activity')}>
         {request.activity.map((entry, index) => (
           <li key={`${entry.kind}-${String(index)}`}>{activityLine(entry, t)}</li>
         ))}
       </ul>
-      {archiving && (
-        <div className={browserCss.deleteStatus} role="status">
-          {t('archive.confirm.pending')}
-        </div>
-      )}
-      {error !== null && (
-        <div className={browserCss.renameError} role="alert">
-          {error}
-        </div>
-      )}
+      {archiving && <div className={browserCss.deleteStatus} role="status">{t('archive.confirm.pending')}</div>}
+      {error !== null && <div className={browserCss.renameError} role="alert">{error}</div>}
     </Modal>
   )
 }
@@ -165,18 +130,13 @@ function ArchiveConfirmForm({
 function activityLine(entry: SessionActivity, t: SessionArchiveConfirmProps['t']): string {
   const items = entry.items ?? []
   const n = items.length
-  const names = items.map((item) => item.label ?? item.id).join(t('archive.confirm.listSeparator'))
+  const names = items.map(item => item.label ?? item.id).join(t('archive.confirm.listSeparator'))
   const plural = n === 1 ? 'one' : 'other'
   switch (entry.kind) {
-    case 'turn':
-      return t('archive.confirm.turn')
-    case 'subagent':
-      return t(`archive.confirm.subagents.${plural}`, { n, names })
-    case 'job':
-      return t(`archive.confirm.jobs.${plural}`, { n, names })
-    case 'schedule':
-      return t(`archive.confirm.schedules.${plural}`, { n, names })
-    default:
-      return t(`archive.confirm.other.${plural}`, { kind: entry.kind, n })
+    case 'turn': return t('archive.confirm.turn')
+    case 'subagent': return t(`archive.confirm.subagents.${plural}`, { n, names })
+    case 'job': return t(`archive.confirm.jobs.${plural}`, { n, names })
+    case 'schedule': return t(`archive.confirm.schedules.${plural}`, { n, names })
+    default: return t(`archive.confirm.other.${plural}`, { kind: entry.kind, n })
   }
 }

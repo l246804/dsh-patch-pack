@@ -8,9 +8,7 @@
   background-clip: padding-box;
   box-sizing: border-box;
   padding: 0 8px;
-  padding-inline-start: calc(
-    var(--dsh-sidebar-row-padding) - var(--dsh-sidebar-paint-inset) + var(--dsh-workspace-indent, 0px)
-  );
+  padding-inline-start: calc(var(--dsh-sidebar-row-padding) - var(--dsh-sidebar-paint-inset) + var(--dsh-workspace-indent, 0px));
   cursor: pointer;
   -webkit-user-select: none;
   user-select: none;
@@ -114,8 +112,7 @@
   color: color-mix(in srgb, var(--dsw-alias-label-primary) 80%, var(--dsw-alias-state-warn-secondary));
   font: inherit;
   font-weight: 500;
-  text-decoration: underline
-    color-mix(in srgb, var(--dsw-alias-state-warn-primary) 24%, var(--dsw-alias-state-warn-tertiary)) 1.1em;
+  text-decoration: underline color-mix(in srgb, var(--dsw-alias-state-warn-primary) 24%, var(--dsw-alias-state-warn-tertiary)) 1.1em;
   text-decoration-skip-ink: none;
   text-underline-offset: -0.92em;
 }
@@ -164,18 +161,13 @@
   color: var(--dsw-alias-state-business-primary);
 }
 
-/* Project leading slot: folder by default, expand arrow on row hover. */
-.projectRow .chevron {
-  display: none;
-}
-@media (hover: hover) {
-  .projectRow:hover .chevron {
-    display: inline-flex;
-  }
 
-  .projectRow:hover .folder {
-    display: none;
-  }
+/* Project leading slot: folder by default, expand arrow on row hover. */
+.projectRow .chevron { display: none; }
+@media (hover: hover) {
+  .projectRow:hover .chevron { display: inline-flex; }
+
+  .projectRow:hover .folder { display: none; }
 }
 
 /* Expand arrow (filled triangle): points right closed, rotates to point down open. */
@@ -392,20 +384,20 @@
   height: 12px;
   background:
     linear-gradient(
-        55deg,
-        transparent calc(50% - 1px),
-        var(--dsw-alias-state-business-primary) calc(50% - 1px) calc(50% + 1px),
-        transparent calc(50% + 1px)
-      )
-      0 0 / 5px 7px no-repeat,
+      55deg,
+      transparent calc(50% - 1px),
+      var(--dsw-alias-state-business-primary) calc(50% - 1px) calc(50% + 1px),
+      transparent calc(50% + 1px)
+    ) 0 0 / 5px 7px no-repeat,
     linear-gradient(
-        125deg,
-        transparent calc(50% - 1px),
-        var(--dsw-alias-state-business-primary) calc(50% - 1px) calc(50% + 1px),
-        transparent calc(50% + 1px)
-      )
-      0 5px / 5px 7px no-repeat,
-    linear-gradient(var(--dsw-alias-state-business-primary) 0 0) 4px 5px / calc(100% - 4px) 2px no-repeat;
+      125deg,
+      transparent calc(50% - 1px),
+      var(--dsw-alias-state-business-primary) calc(50% - 1px) calc(50% + 1px),
+      transparent calc(50% + 1px)
+    ) 0 5px / 5px 7px no-repeat,
+    linear-gradient(
+      var(--dsw-alias-state-business-primary) 0 0
+    ) 4px 5px / calc(100% - 4px) 2px no-repeat;
   pointer-events: none;
 }
 

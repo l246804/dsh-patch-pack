@@ -17,10 +17,7 @@ import { createSnapshotStore, type ObservableSnapshot } from '@deepseek-ai/dsh-c
 import type {} from '@deepseek-ai/dsh-client-ui-session-status/client'
 import type { SubagentAddress } from '@deepseek-ai/dsh-subagent/client'
 import type {
-  IWorkspaces,
-  WorkspaceId,
-  WorkspaceSnapshot,
-  WorkspaceView,
+  IWorkspaces, WorkspaceId, WorkspaceSnapshot, WorkspaceView,
 } from '@deepseek-ai/dsh-api-workspace-controller/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type {} from '@deepseek-ai/dsh-client-ui-layout/client'
@@ -182,15 +179,14 @@ export class DirectoryBrowseError extends Error {
 /** Implements Workspace archive and directory UI operations. */
 class UiWorkspaceService extends Service implements UiWorkspace {
   /** The latest in-flight connection per Workspace; a request joins it only when both name the same preset. */
-  private readonly connecting = new Map<
-    WorkspaceId,
-    {
-      readonly agentPreset: string | undefined
-      readonly attempt: Promise<SessionId>
-    }
-  >()
+  private readonly connecting = new Map<WorkspaceId, {
+    readonly agentPreset: string | undefined
+    readonly attempt: Promise<SessionId>
+  }>()
   private readonly lifetime = new AbortController()
-  private readonly selection = createSnapshotStore<MainSelection>({}, { persist: { name: 'dsh.sessions.current' } })
+  private readonly selection = createSnapshotStore<MainSelection>(
+    {}, { persist: { name: 'dsh.sessions.current' } },
+  )
   private mainReference: SessionReference | undefined
   private readonly recentViews: RecentSessionViews
   private restorationNavigation: AbortSignal | undefined
@@ -232,10 +228,7 @@ class UiWorkspaceService extends Service implements UiWorkspace {
     }, 'ui-workspace: Workspace navigation policy')
   }
 
-  connectWorkspace(
-    workspaceId: WorkspaceId,
-    options: Pick<StartSessionOptions, 'agentPreset'> = {},
-  ): Promise<SessionId> {
+  connectWorkspace(workspaceId: WorkspaceId, options: Pick<StartSessionOptions, 'agentPreset'> = {}): Promise<SessionId> {
     return this.connectBlank(workspaceId, options)
   }
 
@@ -253,15 +246,12 @@ class UiWorkspaceService extends Service implements UiWorkspace {
   realignBlank(workspaceId: WorkspaceId): void {
     const current = this.mainReference?.sessionId
     const summary = current === undefined ? undefined : this.sessions.list.getSnapshot().byId[current]
-    const workspace = this.workspaces.list.getSnapshot().items.find((item) => item.workspaceId === workspaceId)
+    const workspace = this.workspaces.list.getSnapshot().items.find(item => item.workspaceId === workspaceId)
     if (summary === undefined || !summary.blank || workspace?.sessionIds.includes(summary.id) !== true) return
     if (summary.cwd === this.mainFolder(workspace)) return
     const listed = summary.projectionValues?.agentPreset
-    void this.openWorkspace(workspaceId, undefined, typeof listed === 'string' ? { agentPreset: listed } : {}).catch(
-      (reason: unknown) => {
-        console.warn('new session realignment failed:', reason)
-      },
-    )
+    void this.openWorkspace(workspaceId, undefined, typeof listed === 'string' ? { agentPreset: listed } : {})
+      .catch((reason: unknown) => { console.warn('new session realignment failed:', reason) })
   }
 
   /**
@@ -270,9 +260,7 @@ class UiWorkspaceService extends Service implements UiWorkspace {
    * the Workspace row's path while that list does not hold the environment.
    */
   private mainFolder(workspace: WorkspaceView): string {
-    const environment = this.workspaces.environments
-      .getSnapshot()
-      .find((row) => row.environmentId === workspace.defaultEnvironmentId)
+    const environment = this.workspaces.environments.getSnapshot().find(row => row.environmentId === workspace.defaultEnvironmentId)
     return environment?.resources[0]?.path ?? workspace.path
   }
 
@@ -283,7 +271,8 @@ class UiWorkspaceService extends Service implements UiWorkspace {
     workspaceId: WorkspaceId,
     reuse: Pick<StartSessionOptions, 'agentPreset'>,
   ): Promise<SessionId> {
-    const workspace = this.workspaces.list.getSnapshot().items.find((item) => item.workspaceId === workspaceId)
+    const workspace = this.workspaces.list.getSnapshot().items
+      .find(item => item.workspaceId === workspaceId)
     if (workspace === undefined) {
       throw new Error(`uiWorkspace.connectWorkspace: unknown workspace ${workspaceId}`)
     }
@@ -301,24 +290,16 @@ class UiWorkspaceService extends Service implements UiWorkspace {
    * Name the first reusable member blank created in the Workspace's main folder; a requested preset also
    * skips blanks listing another preset.
    */
-  private createInWorkspace(
-    workspace: WorkspaceView,
-    options: Pick<StartSessionOptions, 'agentPreset'>,
-  ): Promise<SessionId> {
+  private createInWorkspace(workspace: WorkspaceView, options: Pick<StartSessionOptions, 'agentPreset'>): Promise<SessionId> {
     const archived = this.workspaces.list.getSnapshot().archivedSessionIds
     const sessions = this.sessions.list.getSnapshot()
     const start = this.mainFolder(workspace)
     const blank = sessions.ids.find((id) => {
       const summary = sessions.byId[id]
       const listed = summary?.projectionValues?.agentPreset
-      return (
-        summary !== undefined &&
-        summary.blank &&
-        summary.cwd === start &&
-        workspace.sessionIds.includes(id) &&
-        !archived.includes(id) &&
-        (options.agentPreset === undefined || typeof listed !== 'string' || listed === options.agentPreset)
-      )
+      return summary !== undefined && summary.blank && summary.cwd === start
+        && workspace.sessionIds.includes(id) && !archived.includes(id)
+        && (options.agentPreset === undefined || typeof listed !== 'string' || listed === options.agentPreset)
     })
     return this.createNamed({
       workspaceId: workspace.workspaceId,
@@ -411,8 +392,8 @@ class UiWorkspaceService extends Service implements UiWorkspace {
         onCreated?.(childId)
         this.placeFork(childId, sessionId)
       },
-      ...(options?.allowMigration === undefined ? {} : { allowMigration: options.allowMigration }),
-      ...(options?.atSeq === undefined ? {} : { atSeq: options.atSeq }),
+      ...options?.allowMigration === undefined ? {} : { allowMigration: options.allowMigration },
+      ...options?.atSeq === undefined ? {} : { atSeq: options.atSeq },
     })
   }
 
@@ -435,19 +416,17 @@ class UiWorkspaceService extends Service implements UiWorkspace {
   startSession(workspaceId?: WorkspaceId, options?: StartSessionOptions): void {
     const { agentPreset, ...draft } = options ?? {}
     const draftOptions = options === undefined ? undefined : draft
-    const initializeDraft =
-      draftOptions !== undefined &&
-      (draftOptions.prompt !== undefined ||
-        (draftOptions.whenDraftExists ?? (draftOptions.clearPreviousDraft === true ? 'replace' : 'keep')) === 'replace')
+    const initializeDraft = draftOptions !== undefined && (draftOptions.prompt !== undefined
+      || (draftOptions.whenDraftExists ?? (draftOptions.clearPreviousDraft === true ? 'replace' : 'keep')) === 'replace')
     const workspace = this.workspaces.list.getSnapshot()
     const sessions = this.sessions.list.getSnapshot()
     const current = this.mainReference?.sessionId
-    const currentWorkspaceId =
-      current === undefined ? undefined : workspace.items.find((item) => item.sessionIds.includes(current))?.workspaceId
-    const recent =
-      workspace.phase === 'ready' && sessions.phase === 'ready'
-        ? recentWorkspace(workspace.items, sessions.byId)
-        : undefined
+    const currentWorkspaceId = current === undefined
+      ? undefined
+      : workspace.items.find(item => item.sessionIds.includes(current))?.workspaceId
+    const recent = workspace.phase === 'ready' && sessions.phase === 'ready'
+      ? recentWorkspace(workspace.items, sessions.byId)
+      : undefined
     const target = workspaceId ?? currentWorkspaceId ?? recent
     if (target === undefined) {
       if (initializeDraft) {
@@ -457,20 +436,14 @@ class UiWorkspaceService extends Service implements UiWorkspace {
       this.clearMain()
       return
     }
-    const opening = this.openWorkspace(
-      target,
-      initializeDraft
-        ? (id) => {
-            const binding = this.sessions.binding(id)
-            if (binding === undefined) this.draftPreparationFailed()
-            this.prepareDraft(binding, draftOptions)
-          }
-        : undefined,
-      agentPreset === undefined ? {} : { agentPreset },
+    const opening = this.openWorkspace(target, initializeDraft ? (id) => {
+      const binding = this.sessions.binding(id)
+      if (binding === undefined) this.draftPreparationFailed()
+      this.prepareDraft(binding, draftOptions)
+    } : undefined, agentPreset === undefined ? {} : { agentPreset })
+    void opening.catch(
+      (reason: unknown) => { console.warn('new session failed:', reason) },
     )
-    void opening.catch((reason: unknown) => {
-      console.warn('new session failed:', reason)
-    })
   }
 
   private prepareDraft(binding: SessionBinding, options: DraftInitializationOptions): void {
@@ -556,9 +529,7 @@ class UiWorkspaceService extends Service implements UiWorkspace {
       }
       initial = 'connecting'
       void this.restoreSelection(workspace, sessions).then(
-        () => {
-          initial = 'done'
-        },
+        () => { initial = 'done' },
         (reason: unknown) => {
           if (this.lifetime.signal.aborted) return
           initial = 'waiting'
@@ -584,8 +555,8 @@ class UiWorkspaceService extends Service implements UiWorkspace {
       return
     }
     const summary = saved.sessionId === undefined ? undefined : sessions.byId[saved.sessionId]
-    const workspace =
-      summary === undefined ? undefined : workspaces.items.find((item) => item.sessionIds.includes(summary.id))
+    const workspace = summary === undefined ? undefined
+      : workspaces.items.find(item => item.sessionIds.includes(summary.id))
     if (summary !== undefined && (!summary.blank || workspace === undefined)) {
       this.replaceMain(summary.id, this.lifetime.signal, 'preserve')
       return
@@ -593,12 +564,8 @@ class UiWorkspaceService extends Service implements UiWorkspace {
     const navigation = AbortSignal.any([this.ctx.layout.beginNavigation(), this.lifetime.signal])
     this.restorationNavigation = navigation
     let sessionId: SessionId | undefined
-    if (
-      summary !== undefined &&
-      workspace !== undefined &&
-      summary.cwd === this.mainFolder(workspace) &&
-      !workspaces.archivedSessionIds.includes(summary.id)
-    ) {
+    if (summary !== undefined && workspace !== undefined && summary.cwd === this.mainFolder(workspace)
+      && !workspaces.archivedSessionIds.includes(summary.id)) {
       sessionId = await this.restoreBlank(workspace.workspaceId, summary.id)
     }
     let target = workspace?.workspaceId ?? recentWorkspace(workspaces.items, sessions.byId)
@@ -616,7 +583,7 @@ class UiWorkspaceService extends Service implements UiWorkspace {
   private async initializeDefaultWorkspace(signal: AbortSignal): Promise<WorkspaceView | undefined> {
     try {
       return await this.workspaces.initializeDefault(signal)
-    } catch {
+    } catch (_error: unknown) {
       if (!signal.aborted) this.notify({ kind: 'defaultWorkspaceFailed' })
       return undefined
     }
@@ -625,7 +592,8 @@ class UiWorkspaceService extends Service implements UiWorkspace {
   /** @returns true when an archived current selection was cleared. */
   private clearArchivedCurrent(): boolean {
     const current = this.mainReference?.sessionId
-    if (current === undefined || !this.workspaces.list.getSnapshot().archivedSessionIds.includes(current)) return false
+    if (current === undefined
+      || !this.workspaces.list.getSnapshot().archivedSessionIds.includes(current)) return false
     this.clearMain()
     return true
   }
@@ -654,7 +622,9 @@ class UiWorkspaceService extends Service implements UiWorkspace {
         reference.release()
         return
       }
-      const subagentAddress = typeof target === 'string' ? this.sessions.subagentAddress(reference.sessionId) : target
+      const subagentAddress = typeof target === 'string'
+        ? this.sessions.subagentAddress(reference.sessionId)
+        : target
       this.selection.set({
         sessionId: reference.sessionId,
         ...(subagentAddress === undefined ? {} : { subagentAddress }),
@@ -670,6 +640,7 @@ class UiWorkspaceService extends Service implements UiWorkspace {
     previous?.release()
     if (panel === 'reveal') this.ctx.layout.selectPanel(null)
   }
+
 }
 
 /**
@@ -678,7 +649,7 @@ class UiWorkspaceService extends Service implements UiWorkspace {
  * name decides.
  */
 function sessionCreateErrorOf(error: unknown): SessionCreateError | undefined {
-  return error instanceof Error && error.name === 'SessionCreateError' ? (error as SessionCreateError) : undefined
+  return error instanceof Error && error.name === 'SessionCreateError' ? error as SessionCreateError : undefined
 }
 
 /**

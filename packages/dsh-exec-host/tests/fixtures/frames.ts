@@ -1,5 +1,5 @@
 /** Length-prefixed portable wire frames as specs write and inspect them on a connection's streams. */
-import { decodeValue, encodeValue } from '../../codec.ts'
+import { decodeValue, encodeValue } from '../../src/codec.ts'
 
 /** A decoded frame as the specs inspect it. */
 export interface WireFrame {

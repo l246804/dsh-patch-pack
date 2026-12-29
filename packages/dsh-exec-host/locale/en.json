@@ -1,6 +1,7 @@
 {
   "meta": {
     "title": "Execution host SSH compatibility",
-    "description": "Replaces V8 wire serialization on execution hosts with a portable binary codec to fix deserialization errors between Desktop Electron and remote daemons."
+    "description": "Replaces V8 wire serialization on execution hosts with a portable binary codec to fix deserialization errors between Desktop Electron and remote daemons.",
+    "detail": "docs/DETAIL.md"
   }
 }

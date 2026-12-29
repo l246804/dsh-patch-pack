@@ -1,6 +1,6 @@
 import { readFile, rename, writeFile } from 'node:fs/promises'
 import { isMap, isSeq, parseDocument, stringify } from 'yaml'
-import type { OverridePair } from '../overrides.ts'
+import type { OverridePair } from './overrides.ts'
 
 const START_MARKER = '# >>> dsh-patch-pack managed replacements (auto-generated; do not edit) >>>'
 const END_MARKER = '# <<< dsh-patch-pack managed replacements <<<'

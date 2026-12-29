@@ -20,11 +20,11 @@ export function ToastEntry<P extends PropsRuntime<'workspace.toast'>>(props: Toa
  */
 export function ArchiveToastEntry(props: ArchiveToastEntryProps) {
   const { dismissToast, display, filterAction, useStore, t, renderFactorySlot, seq } = props
-  const archivedVisible = useStore((state) => (state.archivedFilter ?? 'default') !== 'default')
+  const archivedVisible = useStore(state => (state.archivedFilter ?? 'default') !== 'default')
   const fields = display(props, t, dismissToast)
   return renderFactorySlot('workspace.toast.content', {
     ...fields,
-    actions: [...(fields.actions ?? []), ...(archivedVisible ? [] : [filterAction(props, t, dismissToast)])],
+    actions: [...fields.actions ?? [], ...archivedVisible ? [] : [filterAction(props, t, dismissToast)]],
     seq,
     onDone: dismissToast,
   })
@@ -36,15 +36,9 @@ export function ArchiveToastEntry(props: ArchiveToastEntryProps) {
  * @returns One Toast, remounted only for a new display identity.
  */
 export function WorkspaceToast({ seq, text, tone, holdMs, actions, onDone }: WorkspaceToastProps) {
-  return (
-    <Toast
-      key={seq}
-      text={text}
-      onDone={onDone}
-      {...(tone === 'success' ? { tone: 'success' as const } : {})}
-      {...(tone === 'warning' ? { icon: <IconWarningOutlineRegular /> } : {})}
-      {...(holdMs === undefined ? {} : { holdMs })}
-      {...(actions === undefined ? {} : { actions })}
-    />
-  )
+  return <Toast key={seq} text={text} onDone={onDone}
+    {...tone === 'success' ? { tone: 'success' as const } : {}}
+    {...tone === 'warning' ? { icon: <IconWarningOutlineRegular /> } : {}}
+    {...holdMs === undefined ? {} : { holdMs }}
+    {...actions === undefined ? {} : { actions }} />
 }

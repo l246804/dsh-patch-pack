@@ -1,5 +1,7 @@
 /** Recently viewed Sessions that keep their history stream after leaving the main view. */
-import type { ISessions, SessionListState, SessionReference } from '@deepseek-ai/dsh-api-session-controller/client'
+import type {
+  ISessions, SessionListState, SessionReference,
+} from '@deepseek-ai/dsh-api-session-controller/client'
 import type { IWorkspaces, WorkspaceSnapshot } from '@deepseek-ai/dsh-api-workspace-controller/client'
 import type { SessionStatusSnapshot } from '@deepseek-ai/dsh-client-ui-session-status/client'
 import type { ObservableSnapshot } from '@deepseek-ai/dsh-client-store'
@@ -49,9 +51,9 @@ export class RecentSessionViews {
   show(sessionId: SessionId | undefined): void {
     const previous = this.current
     if (previous !== undefined && previous !== sessionId) {
-      this.order = [previous, ...this.order.filter((id) => id !== previous)]
+      this.order = [previous, ...this.order.filter(id => id !== previous)]
     }
-    if (sessionId !== undefined) this.order = this.order.filter((id) => id !== sessionId)
+    if (sessionId !== undefined) this.order = this.order.filter(id => id !== sessionId)
     this.current = sessionId
     this.sync()
   }
@@ -61,9 +63,7 @@ export class RecentSessionViews {
    * @returns disposer that stops syncing and releases every held Session.
    */
   start(): () => void {
-    const sync = (): void => {
-      this.sync()
-    }
+    const sync = (): void => { this.sync() }
     const stops = [
       this.sessions.list.subscribe(sync),
       this.workspaces.list.subscribe(sync),
@@ -115,21 +115,17 @@ export class RecentSessionViews {
     const { byId } = this.sessions.list.getSnapshot()
     const workspaces = this.workspaces.list.getSnapshot()
     const status = this.status.getSnapshot()
-    const eligible = this.order.filter((id) => id !== this.current && isEligible(id, byId, workspaces))
+    const eligible = this.order.filter(id => id !== this.current && isEligible(id, byId, workspaces))
     // A Session the main view already retains, but has not shown yet, takes no recent-view slot.
-    const counted = eligible.filter(
-      (id) => !needsAttention(id, byId, status) && (byId[id]?.retainedBy.mainView ?? 0) === 0,
-    )
+    const counted = eligible.filter(id => !needsAttention(id, byId, status) && (byId[id]?.retainedBy.mainView ?? 0) === 0)
     const countedIds = new Set(counted)
     const pinned = new Set(workspaces.pinnedSessionIds)
     // Pinned Sessions take the limit first, so eviction reaches them only after every unpinned Session.
-    const kept = new Set(
-      [...counted.filter((id) => pinned.has(id)), ...counted.filter((id) => !pinned.has(id))].slice(
-        0,
-        this.limit.getSnapshot() ?? Number.POSITIVE_INFINITY,
-      ),
-    )
-    return eligible.filter((id) => kept.has(id) || !countedIds.has(id))
+    const kept = new Set([
+      ...counted.filter(id => pinned.has(id)),
+      ...counted.filter(id => !pinned.has(id)),
+    ].slice(0, this.limit.getSnapshot() ?? Number.POSITIVE_INFINITY))
+    return eligible.filter(id => kept.has(id) || !countedIds.has(id))
   }
 
   private acquire(sessionId: SessionId): void {
@@ -139,7 +135,7 @@ export class RecentSessionViews {
     } catch (error: unknown) {
       // Without the reference the Session is released with its main-view reference; navigation continues.
       console.warn('recent Session view retention failed:', error)
-      this.order = this.order.filter((id) => id !== sessionId)
+      this.order = this.order.filter(id => id !== sessionId)
       this.requests++
     }
   }
@@ -154,10 +150,6 @@ function isEligible(sessionId: SessionId, byId: SessionListState['byId'], worksp
 /** Whether the user is likely to return to a Session: it runs, awaits the user, or has an unread completion. */
 function needsAttention(sessionId: SessionId, byId: SessionListState['byId'], status: SessionStatusSnapshot): boolean {
   const current = status.get(sessionId)
-  return (
-    byId[sessionId]?.running === true ||
-    current?.running === true ||
-    current?.pendingInteraction !== undefined ||
-    current?.completionUnread === true
-  )
+  return byId[sessionId]?.running === true || current?.running === true
+    || current?.pendingInteraction !== undefined || current?.completionUnread === true
 }

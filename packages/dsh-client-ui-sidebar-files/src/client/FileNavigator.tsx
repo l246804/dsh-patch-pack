@@ -15,20 +15,11 @@ import type { UseSidebarRightTabInfo } from '@deepseek-ai/dsh-client-ui-sidebar-
 import type { FileTreeInput, TreeEntry } from './FileTree.tsx'
 import type { FactoryComponentPropsOf, RenderFactorySlot, TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
 import {
-  Button,
-  IconCloseOutlineRegular,
-  IconEyeOffOutlineRegular,
-  IconEyeOutlineRegular,
-  IconInfoOutlineRegular,
-  IconSearchOutlineRegular,
-  StateDot,
-  Tooltip,
+  Button, IconCloseOutlineRegular, IconEyeOffOutlineRegular, IconEyeOutlineRegular, IconInfoOutlineRegular, IconSearchOutlineRegular,
+  StateDot, Tooltip,
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import {
-  fileAddressFor,
-  relativeDirectoryUnder,
-  resolveWorkingDirectory,
-  resolveWorkspacePath,
+  fileAddressFor, relativeDirectoryUnder, resolveWorkingDirectory, resolveWorkspacePath,
 } from '@deepseek-ai/dsh-util-workspace-path'
 import type {} from '@deepseek-ai/dsh-working-directory/types'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
@@ -37,23 +28,10 @@ import type { SidebarFilesKey } from './locales.ts'
 import { SearchSettings } from './SearchSettings.tsx'
 import { defaultSearchPreferences, type ExclusionRule, type WorkspaceSearchPreferences } from './search-rules.ts'
 import {
-  DEFAULT_NAVIGATOR_WIDTH,
-  PUSH_FROM,
-  locateFile,
-  navigatorGeometry,
-  relativeFileOf,
-  type FilesTreeState,
-  type createFilesStore,
+  DEFAULT_NAVIGATOR_WIDTH, PUSH_FROM, locateFile, navigatorGeometry, relativeFileOf, type FilesTreeState, type createFilesStore,
 } from './store.ts'
 import type { FilesSearchResult, FilesSearchState } from './store.ts'
-import {
-  failureLine,
-  parentOf,
-  searchDirectories,
-  treeRootOf,
-  workspaceDirectories,
-  workspaceEntries,
-} from './workspace-tree.ts'
+import { failureLine, parentOf, searchDirectories, treeRootOf, workspaceDirectories, workspaceEntries } from './workspace-tree.ts'
 import { FILL_BELOW } from './navigator-layout.ts'
 import css from './FilesBody.module.css'
 
@@ -126,20 +104,9 @@ function emptyHint(result: SearchFilters): SidebarFilesKey | undefined {
  */
 function moveAlongRows(event: KeyboardEvent<HTMLElement>): void {
   if (event.defaultPrevented || event.nativeEvent.isComposing) return
-  if (
-    (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') ||
-    event.altKey ||
-    event.ctrlKey ||
-    event.metaKey ||
-    event.shiftKey
-  )
-    return
-  const stops = [
-    ...event.currentTarget.querySelectorAll<HTMLElement>(
-      '[data-files-search], [data-files-body] [data-files-path] > div > button',
-    ),
-  ]
-  const at = stops.findIndex((stop) => stop === event.target)
+  if ((event.key !== 'ArrowDown' && event.key !== 'ArrowUp') || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+  const stops = [...event.currentTarget.querySelectorAll<HTMLElement>('[data-files-search], [data-files-body] [data-files-path] > div > button')]
+  const at = stops.findIndex(stop => stop === event.target)
   const next = at === -1 ? undefined : stops[at + (event.key === 'ArrowDown' ? 1 : -1)]
   if (next === undefined) return
   event.preventDefault()
@@ -155,13 +122,7 @@ type SearchFilters = { readonly hiddenLeftOut: boolean; readonly excluded: boole
  * left entries out, that only the first matches are drawn, and that the
  * result may be incomplete.
  */
-function SearchNotes({
-  result,
-  t,
-}: {
-  result: Extract<FilesSearchResult, { kind: 'found' }>
-  t: TranslateNS<'sidebarFiles'>
-}): ReactNode {
+function SearchNotes({ result, t }: { result: Extract<FilesSearchResult, { kind: 'found' }>; t: TranslateNS<'sidebarFiles'> }): ReactNode {
   const hint = result.count > 0 ? undefined : emptyHint(result)
   return (
     <>
@@ -170,13 +131,7 @@ function SearchNotes({
           <span>{t('search.empty')}</span>
           {hint !== undefined && (
             <Tooltip label={t(hint)} side="bottom" delayMs={300} maxWidth={300} portal openOnClick>
-              <Button
-                variant="ghost"
-                size="sm"
-                className={css.infoButton}
-                aria-label={t('search.emptyHint.label')}
-                data-files-search-hint
-              >
+              <Button variant="ghost" size="sm" className={css.infoButton} aria-label={t('search.emptyHint.label')} data-files-search-hint>
                 <IconInfoOutlineRegular size={11} aria-hidden="true" />
               </Button>
             </Tooltip>
@@ -184,15 +139,9 @@ function SearchNotes({
         </p>
       )}
       {result.truncated && (
-        <p className={css.note} data-files-row="search-truncated">
-          {t('search.truncated', { count: String(result.count) })}
-        </p>
+        <p className={css.note} data-files-row="search-truncated">{t('search.truncated', { count: String(result.count) })}</p>
       )}
-      {result.incomplete && (
-        <p className={css.note} data-files-row="search-incomplete">
-          {t('search.incomplete')}
-        </p>
-      )}
+      {result.incomplete && <p className={css.note} data-files-row="search-incomplete">{t('search.incomplete')}</p>}
     </>
   )
 }
@@ -204,23 +153,15 @@ function SearchNotes({
  * @param props.t - namespace-bound translate.
  * @returns the notice.
  */
-function SearchFailure({
-  failure,
-  onRetry,
-  t,
-}: {
+function SearchFailure({ failure, onRetry, t }: {
   readonly failure: RemoteFailure
   readonly onRetry: () => void
   readonly t: TranslateNS<'sidebarFiles'>
 }): ReactNode {
   return (
     <div className={css.searchFailure} data-files-row="search-failed">
-      <p className={css.note} role="alert">
-        {t('search.failed', { message: failureLine(t, failure) })}
-      </p>
-      <Button variant="outline" size="sm" className={css.searchRetry} data-files-search-retry onClick={onRetry}>
-        {t('search.retry')}
-      </Button>
+      <p className={css.note} role="alert">{t('search.failed', { message: failureLine(t, failure) })}</p>
+      <Button variant="outline" size="sm" className={css.searchRetry} data-files-search-retry onClick={onRetry}>{t('search.retry')}</Button>
     </div>
   )
 }
@@ -234,21 +175,8 @@ type TreeViewInput = Omit<FileTreeInput, 'entries' | 'directories' | 'highlight'
  * @returns the drawn body, or nothing while a shown search has not reported yet.
  */
 function NavigatorBody({
-  tree,
-  entries,
-  directories,
-  current,
-  search,
-  result,
-  found,
-  resultView,
-  resultEntries,
-  resultDirectories,
-  resultCurrent,
-  currentRef,
-  onRetry,
-  renderFactorySlot,
-  t,
+  tree, entries, directories, current, search, result, found, resultView, resultEntries, resultDirectories,
+  resultCurrent, currentRef, onRetry, renderFactorySlot, t,
 }: {
   readonly tree: TreeViewInput
   readonly entries: readonly TreeEntry[]
@@ -273,16 +201,10 @@ function NavigatorBody({
   if (found === undefined) return false
   return (
     <>
-      {resultView !== undefined &&
-        resultEntries !== undefined &&
-        resultDirectories !== undefined &&
-        renderFactorySlot('sidebar.files.tree', {
-          ...resultView,
-          entries: resultEntries,
-          directories: resultDirectories,
-          highlight: found.query,
-          current: resultCurrent,
-          currentRef,
+      {resultView !== undefined && resultEntries !== undefined && resultDirectories !== undefined
+        && renderFactorySlot('sidebar.files.tree', {
+          ...resultView, entries: resultEntries, directories: resultDirectories, highlight: found.query,
+          current: resultCurrent, currentRef,
         })}
       <SearchNotes result={found} t={t} />
     </>
@@ -301,16 +223,7 @@ function NavigatorBody({
  * @param props.t - namespace-bound translate.
  * @returns the settings panel.
  */
-function SearchSettingsPanel({
-  rules,
-  trigger,
-  setDraft,
-  respectGitignore,
-  cwd,
-  setSearchPreferences,
-  closeSettings,
-  t,
-}: {
+function SearchSettingsPanel({ rules, trigger, setDraft, respectGitignore, cwd, setSearchPreferences, closeSettings, t }: {
   readonly rules: readonly ExclusionRule[]
   readonly trigger: RefObject<HTMLElement | null>
   readonly setDraft: (rules: readonly ExclusionRule[]) => void
@@ -320,28 +233,14 @@ function SearchSettingsPanel({
   readonly closeSettings: (rules: readonly ExclusionRule[], refocus: boolean) => void
   readonly t: TranslateNS<'sidebarFiles'>
 }) {
-  const changeGitignore = useCallback(
-    (respectGitignore: boolean): void => {
-      setSearchPreferences(cwd, { respectGitignore })
-    },
-    [cwd, setSearchPreferences],
-  )
-  const close = useCallback(
-    (refocus: boolean): void => {
-      closeSettings(rules, refocus)
-    },
-    [closeSettings, rules],
-  )
+  const changeGitignore = useCallback((respectGitignore: boolean): void => {
+    setSearchPreferences(cwd, { respectGitignore })
+  }, [cwd, setSearchPreferences])
+  const close = useCallback((refocus: boolean): void => { closeSettings(rules, refocus) }, [closeSettings, rules])
   return (
-    <SearchSettings
-      rules={rules}
-      trigger={trigger}
-      onChange={setDraft}
+    <SearchSettings rules={rules} trigger={trigger} onChange={setDraft}
       respectGitignore={respectGitignore}
-      onRespectGitignore={changeGitignore}
-      onClose={close}
-      t={t}
-    />
+      onRespectGitignore={changeGitignore} onClose={close} t={t} />
   )
 }
 
@@ -373,33 +272,9 @@ function markedPathOf(
  * @returns the navigator, or nothing while hidden or without a workspace.
  */
 export function FileNavigator({
-  useTabInfo,
-  page,
-  onOpen,
-  sessionId,
-  useSession,
-  useProjection,
-  useStore,
-  actions,
-  useRowWidth,
-  useCanOpen,
-  useSearchPreferences,
-  attach,
-  placeBeside,
-  hold,
-  toggle,
-  scrolled,
-  bodyDrawn,
-  currentDrawn,
-  navigatorDrawn,
-  setQuery,
-  toggleSearch,
-  retrySearch,
-  setSearchPreferences,
-  searchDrawn,
-  t,
-  renderFactorySlot,
-  useContextMenu,
+  useTabInfo, page, onOpen, sessionId, useSession, useProjection, useStore, actions, useRowWidth, useCanOpen, useSearchPreferences,
+  attach, placeBeside, hold, toggle, scrolled, bodyDrawn, currentDrawn, navigatorDrawn,
+  setQuery, toggleSearch, retrySearch, setSearchPreferences, searchDrawn, t, renderFactorySlot, useContextMenu,
 }: FactoryComponentPropsOf<'sidebar.files.navigator'>): ReactNode {
   const { tab, panel } = useTabInfo()
   const { getTriggerProps } = useContextMenu()
@@ -407,12 +282,12 @@ export function FileNavigator({
   // The tree is rooted at the active execution host's directory, or the local working directory.
   const execHost = useProjection('workingDirectoryHost') ?? undefined
   const projectedCwd = useProjection('workingDirectory')
-  const sessionCwd = useSession((s) => s.cwd)
+  const sessionCwd = useSession(s => s.cwd)
   const hostId = execHost?.id
   const cwd = execHost?.cwd ?? resolveWorkingDirectory(projectedCwd, sessionCwd)
-  const state = useStore((store) => store.byPane[paneId])
+  const state = useStore(store => store.byPane[paneId])
   const rowWidth = useRowWidth(paneId)
-  const canOpen = useCanOpen((check) => check)
+  const canOpen = useCanOpen(check => check)
   const open = page || state?.open === true
   // Measured by the face; the viewport rule is CSS's, read again when a file opens.
   const mode = navigatorMode(rowWidth)
@@ -435,44 +310,29 @@ export function FileNavigator({
   const trigger = useRef<HTMLButtonElement | null>(null)
   // Stable, so each element registers once per drawing rather than on every render.
   const navigatorRef = useCallback(
-    (element: HTMLElement | null) => {
-      navigatorDrawn(paneId, element, !page)
-    },
+    (element: HTMLElement | null) => { navigatorDrawn(paneId, element, !page) },
     [navigatorDrawn, paneId, page],
   )
   // Also new when the container switches between the tree and the results, so
   // the face restores that view's scroll offset once its rows are drawn.
   const resultsShown = search !== undefined
   const bodyRef = useCallback(
-    (body: HTMLDivElement | null) => {
-      bodyDrawn(paneId, tab.contentId, body)
-    },
+    (body: HTMLDivElement | null) => { bodyDrawn(paneId, tab.contentId, body) },
     [bodyDrawn, paneId, tab.contentId, resultsShown],
   )
-  const inputRef = useCallback(
-    (element: HTMLInputElement | null) => {
-      input.current = element
-      searchDrawn(paneId, element)
-    },
-    [searchDrawn, paneId],
-  )
+  const inputRef = useCallback((element: HTMLInputElement | null) => {
+    input.current = element
+    searchDrawn(paneId, element)
+  }, [searchDrawn, paneId])
   // Also new when the container switches between the tree and the results: a
   // row the switch reuses keeps its element, and the face must record it as
   // this drawing's current row rather than the one the results drew.
-  const currentRef = useCallback(
-    (row: HTMLElement | null) => {
-      currentDrawn(paneId, row)
-    },
-    [currentDrawn, paneId, resultsShown],
-  )
+  const currentRef = useCallback((row: HTMLElement | null) => { currentDrawn(paneId, row) }, [currentDrawn, paneId, resultsShown])
 
   useEffect(() => attach(paneId, tab.id, tab.signal), [attach, paneId, tab.id, tab.signal])
   // Only a navigator that can draw a tree keeps the workspace command on its tab.
-  useEffect(() => (page || cwd === undefined ? undefined : placeBeside(tab.id)), [page, cwd, placeBeside, tab.id])
-  useEffect(
-    () => (cwd === undefined || !open ? undefined : hold(paneId, cwd, hostId)),
-    [cwd, hostId, open, paneId, hold],
-  )
+  useEffect(() => page || cwd === undefined ? undefined : placeBeside(tab.id), [page, cwd, placeBeside, tab.id])
+  useEffect(() => cwd === undefined || !open ? undefined : hold(paneId, cwd, hostId), [cwd, hostId, open, paneId, hold])
 
   // A file tab marks the file it shows; the page marks the directory its own
   // navigation names, so a link to a folder lands on that folder's row. A
@@ -484,7 +344,7 @@ export function FileNavigator({
   // marks the file it shows, and only a regular file is that.
   const last = page ? 'any' : 'file'
   const location = useMemo(
-    () => (tree === undefined || relativePath === undefined ? undefined : locateFile(tree, relativePath, last)),
+    () => tree === undefined || relativePath === undefined ? undefined : locateFile(tree, relativePath, last),
     [tree, relativePath, last],
   )
   const root = tree?.root
@@ -494,36 +354,29 @@ export function FileNavigator({
   // through the same keys that mark its row. The folder belongs to the page, so
   // a preview's tree beside it never inherits it.
   const asked = useMemo(
-    () => (page ? location?.ancestors.map((ancestor) => ancestor.path) : undefined),
+    () => page ? location?.ancestors.map(ancestor => ancestor.path) : undefined,
     [page, location],
   )
   const entries = useMemo(
-    () => (levels === undefined ? undefined : workspaceEntries(levels, showHidden, asked)),
+    () => levels === undefined ? undefined : workspaceEntries(levels, showHidden, asked),
     [levels, showHidden, asked],
   )
   const directories = useMemo(
-    () =>
-      root === undefined || levels === undefined || expanded === undefined
-        ? undefined
-        : workspaceDirectories({ root, levels, expanded }, t, showHidden),
+    () => root === undefined || levels === undefined || expanded === undefined
+      ? undefined
+      : workspaceDirectories({ root, levels, expanded }, t, showHidden),
     [root, levels, expanded, t, showHidden],
   )
   const resultTree = found !== undefined && found.count > 0 ? found.tree : undefined
   const resultCurrent = useMemo(
-    () =>
-      resultTree === undefined || relativePath === undefined
-        ? undefined
-        : locateFile(resultTree, relativePath, last).current,
+    () => resultTree === undefined || relativePath === undefined ? undefined : locateFile(resultTree, relativePath, last).current,
     [resultTree, relativePath, last],
   )
   const resultEntries = useMemo(
-    () => (resultTree === undefined ? undefined : workspaceEntries(resultTree.levels, showHidden)),
+    () => resultTree === undefined ? undefined : workspaceEntries(resultTree.levels, showHidden),
     [resultTree, showHidden],
   )
-  const resultDirectories = useMemo(
-    () => (resultTree === undefined ? undefined : searchDirectories(resultTree)),
-    [resultTree],
-  )
+  const resultDirectories = useMemo(() => resultTree === undefined ? undefined : searchDirectories(resultTree), [resultTree])
   // Kept between renders, so the tree redraws only when what it shows changes,
   // not on every measure of the row or render of the host.
   const view = useMemo(() => {
@@ -532,46 +385,26 @@ export function FileNavigator({
     return {
       root: treeRootOf(tree.root),
       expanded: tree.expanded,
-      onToggle: (entry: TreeEntry) => {
-        toggle(paneId, parentOf(tree, entry.path), entry.path, tree.expanded)
-      },
-      onOpen: (entry: TreeEntry) => {
-        onOpen(fileAddressFor(sessionId, tree.root, entry.path, tree.hostId))
-      },
+      onToggle: (entry: TreeEntry) => { toggle(paneId, parentOf(tree, entry.path), entry.path, tree.expanded) },
+      onOpen: (entry: TreeEntry) => { onOpen(fileAddressFor(sessionId, tree.root, entry.path, tree.hostId)) },
       canOpen: (entry: TreeEntry) => canOpen(fileAddressFor(sessionId, tree.root, entry.path, tree.hostId)),
-      rowTriggerProps: (entry: TreeEntry, kind: 'file' | 'directory') =>
-        getTriggerProps(
-          kind === 'directory'
-            ? { kind, value: { sessionId, path: entry.path, ...hostField } }
-            : { kind, value: { sessionId, path: entry.path, paneId, ...hostField } },
-        ),
+      rowTriggerProps: (entry: TreeEntry, kind: 'file' | 'directory') => getTriggerProps(kind === 'directory'
+        ? { kind, value: { sessionId, path: entry.path, ...hostField } }
+        : { kind, value: { sessionId, path: entry.path, paneId, ...hostField } }),
     }
   }, [tree, paneId, sessionId, toggle, canOpen, onOpen, getTriggerProps])
   // The results keep their own expansion; every other gesture acts as on the tree.
-  const resultView = useMemo(
-    () =>
-      view === undefined || resultTree === undefined
-        ? undefined
-        : {
-            ...view,
-            expanded: resultTree.expanded,
-            onToggle: (entry: TreeEntry) => {
-              toggleSearch(paneId, entry.path)
-            },
-          },
-    [view, resultTree, toggleSearch, paneId],
-  )
-  const closeSettings = useCallback(
-    (rules: readonly ExclusionRule[], refocus: boolean) => {
-      setDraft(undefined)
-      if (refocus) trigger.current?.focus()
-      if (cwd !== undefined && rules !== preferences.rules) setSearchPreferences(cwd, { rules })
-    },
-    [cwd, preferences.rules, setSearchPreferences],
-  )
-  const retryFailedSearch = useCallback((): void => {
-    retrySearch(paneId)
-  }, [paneId, retrySearch])
+  const resultView = useMemo(() => view === undefined || resultTree === undefined ? undefined : {
+    ...view,
+    expanded: resultTree.expanded,
+    onToggle: (entry: TreeEntry) => { toggleSearch(paneId, entry.path) },
+  }, [view, resultTree, toggleSearch, paneId])
+  const closeSettings = useCallback((rules: readonly ExclusionRule[], refocus: boolean) => {
+    setDraft(undefined)
+    if (refocus) trigger.current?.focus()
+    if (cwd !== undefined && rules !== preferences.rules) setSearchPreferences(cwd, { rules })
+  }, [cwd, preferences.rules, setSearchPreferences])
+  const retryFailedSearch = useCallback((): void => { retrySearch(paneId) }, [paneId, retrySearch])
 
   if (cwd === undefined || !open) return null
   const geometry = navigatorGeometry(rowWidth, state?.width ?? DEFAULT_NAVIGATOR_WIDTH)
@@ -586,7 +419,7 @@ export function FileNavigator({
     <aside
       ref={navigatorRef}
       className={clsx(css.navigator, shown === undefined ? css.wholePage : css[shown], dragging && css.dragging)}
-      style={page ? undefined : ({ '--files-navigator-width': `${geometry.width}px` } as CSSProperties)}
+      style={page ? undefined : { '--files-navigator-width': `${geometry.width}px` } as CSSProperties}
       aria-label={t('guide.title')}
       data-files-navigator={paneId}
       data-files-navigator-mode={shown}
@@ -614,16 +447,11 @@ export function FileNavigator({
           tabIndex={0}
           data-files-navigator-resize
           onKeyDown={(event) => {
-            const next =
-              event.key === 'ArrowLeft'
-                ? geometry.width + RESIZE_STEP
-                : event.key === 'ArrowRight'
-                  ? geometry.width - RESIZE_STEP
-                  : event.key === 'Home'
-                    ? geometry.minimum
-                    : event.key === 'End'
-                      ? geometry.maximum
-                      : undefined
+            const next = event.key === 'ArrowLeft' ? geometry.width + RESIZE_STEP
+              : event.key === 'ArrowRight' ? geometry.width - RESIZE_STEP
+                : event.key === 'Home' ? geometry.minimum
+                  : event.key === 'End' ? geometry.maximum
+                    : undefined
             if (next === undefined) return
             event.preventDefault()
             actions.resized(paneId, clamp(next))
@@ -650,83 +478,52 @@ export function FileNavigator({
           }}
         />
       )}
-      {searchBarOpen && (
-        <div className={css.searchBar}>
-          <div className={css.searchField}>
-            <Tooltip label={t('search.settings')} side="bottom" portal>
-              <button
-                ref={trigger}
-                type="button"
-                className={clsx(css.tool, css.searchTool)}
-                aria-label={t('search.settings')}
-                aria-haspopup="dialog"
-                aria-expanded={settings}
-                data-files-search-settings-toggle
-                // Pressing it while the panel is open must not move focus out of the panel first, which would close it before the click.
-                onMouseDown={(event) => {
-                  if (settings) event.preventDefault()
-                }}
-                onClick={() => {
-                  if (draft === undefined) setDraft(preferences.rules)
-                  else closeSettings(draft, true)
-                }}
-              >
-                <IconSearchOutlineRegular />
+      {searchBarOpen && <div className={css.searchBar}>
+        <div className={css.searchField}>
+          <Tooltip label={t('search.settings')} side="bottom" portal>
+            <button ref={trigger} type="button" className={clsx(css.tool, css.searchTool)} aria-label={t('search.settings')}
+              aria-haspopup="dialog" aria-expanded={settings} data-files-search-settings-toggle
+              // Pressing it while the panel is open must not move focus out of the panel first, which would close it before the click.
+              onMouseDown={(event) => { if (settings) event.preventDefault() }}
+              onClick={() => {
+                if (draft === undefined) setDraft(preferences.rules)
+                else closeSettings(draft, true)
+              }}>
+              <IconSearchOutlineRegular />
+            </button>
+          </Tooltip>
+          <input
+            ref={inputRef}
+            className={css.searchInput}
+            type="search"
+            value={query}
+            placeholder={t('search.placeholder')}
+            aria-label={t('search.placeholder')}
+            autoComplete="off"
+            spellCheck={false}
+            data-files-search
+            onChange={(event) => { setQuery(paneId, cwd, event.target.value, hostId) }}
+          />
+          <Tooltip label={t('search.showHidden')} side="bottom" portal>
+            <button type="button" className={clsx(css.tool, css.searchTool)} aria-pressed={preferences.showHidden}
+              aria-label={t('search.showHidden')} data-files-show-hidden
+              onClick={() => { setSearchPreferences(cwd, { showHidden: !preferences.showHidden }) }}>
+              {preferences.showHidden ? <IconEyeOutlineRegular /> : <IconEyeOffOutlineRegular />}
+            </button>
+          </Tooltip>
+          {query !== '' && (
+            <Tooltip label={t('search.clear')} side="bottom" portal>
+              <button type="button" className={clsx(css.tool, css.searchTool)} aria-label={t('search.clear')} data-files-search-clear
+                onClick={clear}>
+                <IconCloseOutlineRegular />
               </button>
             </Tooltip>
-            <input
-              ref={inputRef}
-              className={css.searchInput}
-              type="search"
-              value={query}
-              placeholder={t('search.placeholder')}
-              aria-label={t('search.placeholder')}
-              autoComplete="off"
-              spellCheck={false}
-              data-files-search
-              onChange={(event) => {
-                setQuery(paneId, cwd, event.target.value, hostId)
-              }}
-            />
-            <Tooltip label={t('search.showHidden')} side="bottom" portal>
-              <button
-                type="button"
-                className={clsx(css.tool, css.searchTool)}
-                aria-pressed={preferences.showHidden}
-                aria-label={t('search.showHidden')}
-                data-files-show-hidden
-                onClick={() => {
-                  setSearchPreferences(cwd, { showHidden: !preferences.showHidden })
-                }}
-              >
-                {preferences.showHidden ? <IconEyeOutlineRegular /> : <IconEyeOffOutlineRegular />}
-              </button>
-            </Tooltip>
-            {query !== '' && (
-              <Tooltip label={t('search.clear')} side="bottom" portal>
-                <button
-                  type="button"
-                  className={clsx(css.tool, css.searchTool)}
-                  aria-label={t('search.clear')}
-                  data-files-search-clear
-                  onClick={clear}
-                >
-                  <IconCloseOutlineRegular />
-                </button>
-              </Tooltip>
-            )}
-          </div>
+          )}
         </div>
-      )}
+      </div>}
       {/* Always mounted, so a screen reader announces each new text; empty, it takes no room. */}
-      <p
-        className={clsx(css.searchStatus, search === undefined && css.searchStatusIdle)}
-        aria-live="polite"
-        data-files-search-status
-      >
-        {found !== undefined && (
-          <span className={css.searchStatusLine}>{t('search.results', { count: String(found.count) })}</span>
-        )}
+      <p className={clsx(css.searchStatus, search === undefined && css.searchStatusIdle)} aria-live="polite" data-files-search-status>
+        {found !== undefined && <span className={css.searchStatusLine}>{t('search.results', { count: String(found.count) })}</span>}
         {pending && <StateDot state="ongoing" size={12} className={css.searchSpinner} />}
       </p>
       <div
@@ -736,45 +533,19 @@ export function FileNavigator({
         data-files-body
         data-files-view={resultsShown ? 'search' : 'tree'}
         aria-busy={pending}
-        onScroll={(event) => {
-          scrolled(paneId, event.currentTarget.scrollTop)
-        }}
+        onScroll={(event) => { scrolled(paneId, event.currentTarget.scrollTop) }}
       >
-        {view === undefined || entries === undefined || directories === undefined ? (
-          <p className={css.note} data-files-row="loading">
-            {t('loading')}
-          </p>
-        ) : (
-          <NavigatorBody
-            tree={view}
-            entries={entries}
-            directories={directories}
-            current={location?.current}
-            search={search}
-            result={result}
-            found={found}
-            resultView={resultView}
-            resultEntries={resultEntries}
-            resultDirectories={resultDirectories}
-            resultCurrent={resultCurrent}
-            currentRef={currentRef}
-            onRetry={retryFailedSearch}
-            renderFactorySlot={renderFactorySlot}
-            t={t}
-          />
-        )}
+        {view === undefined || entries === undefined || directories === undefined
+          ? <p className={css.note} data-files-row="loading">{t('loading')}</p>
+          : <NavigatorBody tree={view} entries={entries} directories={directories} current={location?.current}
+            search={search} result={result} found={found} resultView={resultView} resultEntries={resultEntries}
+            resultDirectories={resultDirectories} resultCurrent={resultCurrent} currentRef={currentRef}
+            onRetry={retryFailedSearch} renderFactorySlot={renderFactorySlot} t={t} />}
       </div>
       {searchBarOpen && draft !== undefined && (
-        <SearchSettingsPanel
-          rules={draft}
-          trigger={trigger}
-          setDraft={setDraft}
-          respectGitignore={preferences.respectGitignore}
-          cwd={cwd}
-          setSearchPreferences={setSearchPreferences}
-          closeSettings={closeSettings}
-          t={t}
-        />
+        <SearchSettingsPanel rules={draft} trigger={trigger} setDraft={setDraft}
+          respectGitignore={preferences.respectGitignore} cwd={cwd}
+          setSearchPreferences={setSearchPreferences} closeSettings={closeSettings} t={t} />
       )}
     </aside>
   )

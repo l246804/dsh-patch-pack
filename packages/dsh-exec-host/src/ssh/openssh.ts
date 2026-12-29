@@ -38,9 +38,7 @@ export type ToolArgv = readonly [string, ...string[]]
 
 /** Runs one OpenSSH helper command with collected output; `input`, text or bytes, is its complete standard input. */
 export type CommandRunner = (
-  tool: ToolArgv,
-  args: readonly string[],
-  options: {
+  tool: ToolArgv, args: readonly string[], options: {
     readonly input?: string | Uint8Array
     readonly signal: AbortSignal
     /** Receives each standard error line as it arrives; a line it returns false for is left out of the result. */
@@ -56,33 +54,19 @@ export type CommandRunner = (
  * @param maxBytes - collected bytes per output stream; truncated output fails the command.
  * @returns the runner.
  */
-export function commandRunner(
-  subprocess: SubprocessRuntime,
-  cwd: string,
-  graceMs: number,
-  maxBytes: number,
-): CommandRunner {
+export function commandRunner(subprocess: SubprocessRuntime, cwd: string, graceMs: number, maxBytes: number): CommandRunner {
   return async ([program, ...prefix], args, { input, signal, stderrLine }) => {
     let executable: string
     try {
       executable = await subprocess.resolveExecutable(program, undefined, signal)
     } catch (cause) {
       signal.throwIfAborted()
-      throw new SshExecHostError(
-        'EXEC_HOST_SSH_DEPENDENCY_MISSING',
-        `Required local executable ${program} is unavailable. Install the OpenSSH client or configure its executable path.`,
-        { cause },
-      )
+      throw new SshExecHostError('EXEC_HOST_SSH_DEPENDENCY_MISSING', `Required local executable ${program} is unavailable. Install the OpenSSH client or configure its executable path.`, { cause })
     }
     const handle = subprocess.spawn({
-      argv: [executable, ...prefix, ...args],
-      cwd,
-      graceMs,
-      signal,
+      argv: [executable, ...prefix, ...args], cwd, graceMs, signal,
       stdio: {
-        stdin: input === undefined ? 'ignore' : 'pipe',
-        stdout: { maxBytes },
-        stderr: stderrLine === undefined ? { maxBytes } : 'pipe',
+        stdin: input === undefined ? 'ignore' : 'pipe', stdout: { maxBytes }, stderr: stderrLine === undefined ? { maxBytes } : 'pipe',
       },
     })
     let kept = ''
@@ -120,11 +104,7 @@ export function commandRunner(
     const stdout = read('stdout')
     if (stdout.truncated) throw new Error(`${program} printed more than ${maxBytes} bytes`)
     await drained
-    return {
-      exitCode: outcome.exitCode,
-      stdout: stdout.text,
-      stderr: (handle.stderr === undefined ? read('stderr').text : `${kept}${partial}`).trim(),
-    }
+    return { exitCode: outcome.exitCode, stdout: stdout.text, stderr: (handle.stderr === undefined ? read('stderr').text : `${kept}${partial}`).trim() }
   }
 }
 
@@ -136,26 +116,19 @@ export function commandRunner(
  * @param signal - cancellation.
  * @returns the effective settings.
  */
-export async function resolveDestination(
-  run: CommandRunner,
-  ssh: ToolArgv,
-  host: string,
-  signal: AbortSignal,
-): Promise<SshDestination> {
+export async function resolveDestination(run: CommandRunner, ssh: ToolArgv, host: string, signal: AbortSignal): Promise<SshDestination> {
   const result = await run(ssh, ['-G', '--', host], { signal })
   if (result.exitCode !== 0) throw new Error(`ssh -G ${host} failed: ${result.stderr}`)
   const settings = new Map<string, string>()
   for (const line of result.stdout.split('\n')) {
     const separator = line.indexOf(' ')
-    if (separator > 0 && !settings.has(line.slice(0, separator)))
-      settings.set(line.slice(0, separator), line.slice(separator + 1).trim())
+    if (separator > 0 && !settings.has(line.slice(0, separator))) settings.set(line.slice(0, separator), line.slice(separator + 1).trim())
   }
   const hostname = settings.get('hostname') ?? host
   const port = settings.get('port') ?? '22'
   const alias = settings.get('hostkeyalias')
   return {
-    hostname,
-    port,
+    hostname, port,
     knownHostsName: alias ?? (port === '22' ? hostname : `[${hostname}]:${port}`),
     userKnownHostsFiles: splitFiles(settings.get('userknownhostsfile')),
     globalKnownHostsFiles: splitFiles(settings.get('globalknownhostsfile')),
@@ -164,12 +137,7 @@ export async function resolveDestination(
 
 function splitFiles(value: string | undefined): string[] {
   // Older OpenSSH releases print `~/` paths unexpanded; ssh-keygen -f needs the expanded path.
-  return value === undefined
-    ? []
-    : value
-        .split(/\s+/)
-        .filter((file) => file !== '' && file !== 'none')
-        .map(expandHomePath)
+  return value === undefined ? [] : value.split(/\s+/).filter(file => file !== '' && file !== 'none').map(expandHomePath)
 }
 
 /** One fetched host key with its fingerprint. */
@@ -205,37 +173,14 @@ export async function fetchHostKeys(
   let lines: string[]
   let stderr: string
   try {
-    const probe = await run(
-      tools.ssh,
-      [
-        '-T',
-        '-o',
-        'BatchMode=yes',
-        '-o',
-        'StrictHostKeyChecking=accept-new',
-        '-o',
-        'HashKnownHosts=no',
-        '-o',
-        connectTimeoutOption(tools.connectTimeoutMs),
-        '-o',
-        `UserKnownHostsFile=${sshOptionQuote(scratch)}`,
-        '-o',
-        'GlobalKnownHostsFile=/dev/null',
-        '-o',
-        'ControlPath=none',
-        '-o',
-        'PreferredAuthentications=none',
-        '--',
-        host,
-        'true',
-      ],
-      { signal },
-    )
+    const probe = await run(tools.ssh, [
+      '-T', '-o', 'BatchMode=yes', '-o', 'StrictHostKeyChecking=accept-new', '-o', 'HashKnownHosts=no',
+      '-o', connectTimeoutOption(tools.connectTimeoutMs),
+      '-o', `UserKnownHostsFile=${sshOptionQuote(scratch)}`, '-o', 'GlobalKnownHostsFile=/dev/null',
+      '-o', 'ControlPath=none', '-o', 'PreferredAuthentications=none', '--', host, 'true',
+    ], { signal })
     stderr = probe.stderr
-    lines = (await readFile(scratch, 'utf8').catch(() => ''))
-      .split('\n')
-      .map((line) => line.trim())
-      .filter((line) => line !== '' && !line.startsWith('#'))
+    lines = (await readFile(scratch, 'utf8').catch(() => '')).split('\n').map(line => line.trim()).filter(line => line !== '' && !line.startsWith('#'))
   } finally {
     await rm(scratch, { force: true })
   }
@@ -263,11 +208,7 @@ export async function fetchHostKeys(
  * @returns whether a key is recorded.
  */
 export async function isKnownHost(
-  run: CommandRunner,
-  sshKeygen: ToolArgv,
-  name: string,
-  files: readonly string[],
-  signal: AbortSignal,
+  run: CommandRunner, sshKeygen: ToolArgv, name: string, files: readonly string[], signal: AbortSignal,
 ): Promise<boolean> {
   for (const file of files) {
     const result = await run(sshKeygen, ['-F', name, '-f', file], { signal })
@@ -282,7 +223,7 @@ export async function isKnownHost(
  * @returns the single-quoted word.
  */
 export function shellQuote(word: string): string {
-  return `'${word.replaceAll("'", "'\\''")}'`
+  return `'${word.replaceAll('\'', '\'\\\'\'')}'`
 }
 
 /**
@@ -312,10 +253,9 @@ export function powershellCommand(script: string): string {
  */
 export function windowsNodeCommand(node: string, inputType: 'module' | 'commonjs', source: string): string {
   const encoded = Buffer.from(source).toString('base64')
-  const evaluate =
-    inputType === 'module'
-      ? "await import('data:text/javascript;base64,'+process.argv.splice(1,1)[0])"
-      : "eval(Buffer.from(process.argv.splice(1,1)[0],'base64').toString())"
+  const evaluate = inputType === 'module'
+    ? "await import('data:text/javascript;base64,'+process.argv.splice(1,1)[0])"
+    : "eval(Buffer.from(process.argv.splice(1,1)[0],'base64').toString())"
   const argumentsLiteral = powershellLiteral(`--input-type=${inputType} -e "${evaluate}" ${encoded}`)
   const command = powershellCommand(String.raw`
 $ErrorActionPreference = 'Stop'
@@ -335,10 +275,7 @@ exit $status
 `)
   // Windows OpenSSH can route this through cmd.exe; leave space for its command prefix.
   if (command.length > 8000) {
-    throw new SshExecHostError(
-      'EXEC_HOST_SSH_BOOTSTRAP_FAILED',
-      'Windows SSH cannot launch the daemon with these path lengths. Configure shorter Node and daemon paths.',
-    )
+    throw new SshExecHostError('EXEC_HOST_SSH_BOOTSTRAP_FAILED', 'Windows SSH cannot launch the daemon with these path lengths. Configure shorter Node and daemon paths.')
   }
   return command
 }
@@ -370,9 +307,7 @@ export function connectTimeoutOption(connectTimeoutMs: number): string {
  * @returns the error that ended the channel.
  */
 export async function describeEnd(
-  host: string,
-  done: Promise<{ readonly exitCode: number | null; readonly signal: string | null }>,
-  stderr: () => string,
+  host: string, done: Promise<{ readonly exitCode: number | null; readonly signal: string | null }>, stderr: () => string,
 ): Promise<Error> {
   const detail = (): string => {
     const text = stderr().trim()

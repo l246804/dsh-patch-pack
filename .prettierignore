@@ -1,0 +1,5 @@
+# Upstream files in child packages stay byte-identical to the official npm tarballs (verified by tools/upstream.ts).
+packages/*/src/
+packages/*/README.md
+packages/*/README.zh.md
+packages/*/README.i18n.yaml

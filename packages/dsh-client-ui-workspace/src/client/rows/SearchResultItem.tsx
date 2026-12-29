@@ -31,16 +31,7 @@ import css from './Rows.module.css'
  * @returns the result row with the same hover card as its list row.
  */
 export function SearchResultItem({
-  result,
-  query,
-  currentId,
-  onOpen,
-  onUnarchive,
-  useSessionAccess,
-  now,
-  renderSlot,
-  home,
-  t,
+  result, query, currentId, onOpen, onUnarchive, useSessionAccess, now, renderSlot, home, t,
 }: {
   result: SearchResultNode
   /** Current search text; its terms are marked in the title and the Workspace label. */
@@ -52,8 +43,7 @@ export function SearchResultItem({
   /** Host account home; POSIX home-rooted hover paths display as `~`. */
   home?: string | undefined
   t: RowTranslate
-} & Pick<WorkspaceBrowserProps, 'useSessionAccess'> &
-  PropsRenderSlots<'sidebar.session.row.hover'>) {
+} & Pick<WorkspaceBrowserProps, 'useSessionAccess'> & PropsRenderSlots<'sidebar.session.row.hover'>) {
   const selected = result.id === currentId
   const canUnarchive = useSessionAccess(result.id, 'workspace/unarchiveSession')
   const statuses = sessionStatuses(result, t)
@@ -68,20 +58,18 @@ export function SearchResultItem({
       role="treeitem"
       aria-selected={selected}
       aria-description={result.archived ? t('toast.archivedNotOpenable') : undefined}
-      onClick={() => {
-        onOpen(result.id)
-      }}
+      onClick={() => { onOpen(result.id) }}
     >
       <span className={css.searchResultHeading}>
         {/* Like session rows, the leading slot owns every row marker; on
             archived rows it stays blank — the grayed row carries the
             archived look. */}
         <span className={css.slot}>
-          {!result.archived && primaryStatus.state !== 'idle' && <SessionStatusDots statuses={statuses} />}
+          {!result.archived && primaryStatus.state !== 'idle' && (
+            <SessionStatusDots statuses={statuses} />
+          )}
         </span>
-        <span className={css.searchResultTitle}>
-          {title === '' ? t('session.untitled') : markedText(title, queryRanges(title, query))}
-        </span>
+        <span className={css.searchResultTitle}>{title === '' ? t('session.untitled') : markedText(title, queryRanges(title, query))}</span>
         {result.archived && canUnarchive && (
           <span className={css.rowActions}>
             <Tooltip label={t('actions.unarchive')} side="bottom" align="end" delayMs={500} portal>
@@ -89,10 +77,7 @@ export function SearchResultItem({
                 type="button"
                 className={css.iconButton}
                 aria-label={t('menu.unarchiveSession')}
-                onClick={(e) => {
-                  e.stopPropagation()
-                  onUnarchive(result.id)
-                }}
+                onClick={(e) => { e.stopPropagation(); onUnarchive(result.id) }}
               >
                 <IconUnarchiveOutlineRegular size={14} />
               </button>
@@ -102,28 +87,22 @@ export function SearchResultItem({
       </span>
       {/* A content match shows only its excerpt; a title or Workspace match shows the Workspace it belongs to. */}
       <span className={css.searchResultMeta}>
-        {excerpt === undefined ? (
-          <span className={css.searchResultWorkspace}>{markedText(workspace, queryRanges(workspace, query))}</span>
-        ) : (
-          <span className={css.searchResultSnippet}>
-            {highlightedSnippet(excerpt, result.highlights ?? [], result.field)}
-          </span>
-        )}
+        {excerpt === undefined
+          ? <span className={css.searchResultWorkspace}>{markedText(workspace, queryRanges(workspace, query))}</span>
+          : <span className={css.searchResultSnippet}>{highlightedSnippet(excerpt, result.highlights ?? [], result.field)}</span>}
       </span>
     </div>
   )
   return (
     <HoverCard
       anchor={ownRow}
-      content={
-        <SessionHoverContent
-          node={result}
-          cwd={result.cwd === undefined ? undefined : abbreviateHomePath(result.cwd, home)}
-          now={now}
-          renderSlot={renderSlot}
-          t={t}
-        />
-      }
+      content={<SessionHoverContent
+        node={result}
+        cwd={result.cwd === undefined ? undefined : abbreviateHomePath(result.cwd, home)}
+        now={now}
+        renderSlot={renderSlot}
+        t={t}
+      />}
       openDelayMs={800}
       grouped
       copyText={result.title === '' ? undefined : result.title}
@@ -179,8 +158,7 @@ function queryRanges(text: string, query: string): NonNullable<SearchResultNode[
   const found: Array<{ start: number; end: number }> = []
   for (const term of query.replaceAll('"', ' ').toLowerCase().split(/\s+/u)) {
     if (term === '') continue
-    for (let at = lower.indexOf(term); at !== -1; at = lower.indexOf(term, at + 1))
-      found.push({ start: at, end: at + term.length })
+    for (let at = lower.indexOf(term); at !== -1; at = lower.indexOf(term, at + 1)) found.push({ start: at, end: at + term.length })
   }
   found.sort((left, right) => left.start - right.start || right.end - left.end)
   const merged: Array<{ start: number; end: number }> = []
@@ -203,11 +181,7 @@ function markedText(text: string, ranges: NonNullable<SearchResultNode['highligh
   let cursor = 0
   for (const { start, end } of ranges) {
     if (start > cursor) parts.push(text.slice(cursor, start))
-    parts.push(
-      <mark key={start} className={css.searchHighlight}>
-        {text.slice(start, end)}
-      </mark>,
-    )
+    parts.push(<mark key={start} className={css.searchHighlight}>{text.slice(start, end)}</mark>)
     cursor = end
   }
   if (cursor < text.length) parts.push(text.slice(cursor))
@@ -291,23 +265,19 @@ function highlightedSnippet(
   field: SearchResultNode['field'],
 ): ReactNode[] {
   const shown = readable(snippet, field)
-  const ranges = highlights.flatMap(({ start, end }) =>
-    end <= start || end > snippet.length ? [] : [{ start: shown.from[start] as number, end: shown.to[end] as number }],
-  )
+  const ranges = highlights.flatMap(({ start, end }) => end <= start || end > snippet.length
+    ? []
+    : [{ start: shown.from[start] as number, end: shown.to[end] as number }])
   const first = leadingMatch(shown.text, ranges)
   let cursor = first > SNIPPET_LEAD_CHARS ? first - SNIPPET_LEAD_CHARS : 0
   // The lead starts on a whole code point: a cut between the halves of a surrogate pair moves back one unit.
   const unit = shown.text.charCodeAt(cursor)
-  if (cursor > 0 && unit >= 0xdc00 && unit <= 0xdfff) cursor -= 1
+  if (cursor > 0 && unit >= 0xDC00 && unit <= 0xDFFF) cursor -= 1
   const parts: ReactNode[] = cursor === 0 ? [] : ['…']
   for (const { start, end } of ranges) {
     if (start < cursor || end <= start) continue
     if (start > cursor) parts.push(shown.text.slice(cursor, start))
-    parts.push(
-      <mark key={start} className={css.searchHighlight}>
-        {shown.text.slice(start, end)}
-      </mark>,
-    )
+    parts.push(<mark key={start} className={css.searchHighlight}>{shown.text.slice(start, end)}</mark>)
     cursor = end
   }
   if (cursor < shown.text.length) parts.push(shown.text.slice(cursor))

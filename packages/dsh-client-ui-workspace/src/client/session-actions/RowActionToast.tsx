@@ -8,7 +8,7 @@ import type {} from '../contract/toast.ts'
  * @returns The selected notice presentation, or nothing.
  */
 export function RowActionToast({ useToast, dismissToast, renderSlot }: RowToastProps) {
-  const notice = useToast((current) => current)
+  const notice = useToast(current => current)
   if (notice === null) return null
   return renderSlot('workspace.toast', { ...notice, dismissToast }, { entryKey: notice.kind })
 }

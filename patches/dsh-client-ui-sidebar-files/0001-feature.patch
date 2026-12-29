@@ -1,0 +1,110 @@
+diff --git a/src/client/FilesBody.tsx b/src/client/FilesBody.tsx
+index 199046c..70f947d 100644
+--- a/src/client/FilesBody.tsx
++++ b/src/client/FilesBody.tsx
+@@ -21,6 +21,7 @@ import {
+ import type { FilesInjected } from './face.ts'
+ import type {} from './FileNavigator.tsx'
+ import type {} from './locales.ts'
++import { FILES_PAGE_OPEN_PLACEMENT } from './features/files-page-defaults.ts'
+ import type { createFilesStore } from './store.ts'
+ import css from './FilesBody.module.css'
+ 
+@@ -46,9 +47,8 @@ export function FilesBody(props: FilesBodyProps): ReactNode {
+   const { tab, panel } = useTabInfo()
+   const { getTriggerProps } = useContextMenu()
+   const onOpen = useCallback((address: string): void => {
+-    if (panel.isFloating) tab.actions.openResource(address)
+-    else tab.actions.openResource(address, { paneId: panel.id })
+-  }, [tab.actions, panel.id, panel.isFloating])
++    tab.actions.openResource(address, FILES_PAGE_OPEN_PLACEMENT)
++  }, [tab.actions])
+   useEffect(
+     () => tab.actions.bindCommands({ refresh: () => { refresh(panel.id) } }),
+     [tab.actions, panel.id, refresh],
+diff --git a/src/client/face.ts b/src/client/face.ts
+index 2af3fc4..28f20bf 100644
+--- a/src/client/face.ts
++++ b/src/client/face.ts
+@@ -18,6 +18,7 @@ import type { WorkspaceFileWatchFrame, WorkspaceLocation } from '@deepseek-ai/ds
+ import { RemoteError, remoteErrorOf } from '@deepseek-ai/dsh-typert-protocol'
+ import { DirectoryNode } from './directory-node.ts'
+ import { FILL_BELOW, FULLSCREEN_QUERY } from './navigator-layout.ts'
++import { CURRENT_FILE_SCROLL } from './features/current-file-scroll.ts'
+ import type { WorkspaceSearchPreferenceBook } from './search-preferences.ts'
+ import { enabledPaths, type WorkspaceSearchPreferences } from './search-rules.ts'
+ import type { SearchWorkspace } from './search-workspace.ts'
+@@ -650,7 +651,7 @@ export function filesFace(
+       if (pane.current === undefined || replaced) pane.scrollToCurrent = true
+       else {
+         pane.scrollToCurrent = false
+-        pane.current.scrollIntoView({ block: 'nearest', inline: 'nearest' })
++        pane.current.scrollIntoView(CURRENT_FILE_SCROLL)
+       }
+     }
+     // A page asked for a directory: walk the tree to it, and let the drawing of
+@@ -949,7 +950,7 @@ export function filesFace(
+         const marked = pane.current
+         if (pane.scrollToCurrent && marked !== undefined) {
+           pane.scrollToCurrent = false
+-          marked.scrollIntoView({ block: 'nearest', inline: 'nearest' })
++          marked.scrollIntoView(CURRENT_FILE_SCROLL)
+         }
+         if (pane.focus?.target === 'tree') focusTree(pane)
+         const requested = requestFor(pane, address)
+@@ -974,7 +975,7 @@ export function filesFace(
+         // scrolls once it has restored the offset it shows.
+         if (pane.drawn === undefined) return
+         pane.scrollToCurrent = false
+-        row.scrollIntoView({ block: 'nearest', inline: 'nearest' })
++        row.scrollIntoView(CURRENT_FILE_SCROLL)
+       },
+       navigatorDrawn(paneId, navigator, closable) {
+         const pane = navigator === null ? panes.get(paneId) : record(paneId)
+diff --git a/src/client/features/current-file-scroll.ts b/src/client/features/current-file-scroll.ts
+new file mode 100644
+index 0000000..9da07dd
+--- /dev/null
++++ b/src/client/features/current-file-scroll.ts
+@@ -0,0 +1,2 @@
++/** Options that scroll the current file row into the middle of the file tree list. */
++export const CURRENT_FILE_SCROLL: ScrollIntoViewOptions = { block: 'center', inline: 'nearest' }
+diff --git a/src/client/features/files-page-defaults.ts b/src/client/features/files-page-defaults.ts
+new file mode 100644
+index 0000000..9c21774
+--- /dev/null
++++ b/src/client/features/files-page-defaults.ts
+@@ -0,0 +1,12 @@
++/**
++ * Files page defaults chosen by this patch: the page starts with its search
++ * bar shown, and a file opened from the page replaces the page's tab as the
++ * guide page's entries already do.
++ */
++import type { SidebarRightTabPlacement } from '@deepseek-ai/dsh-client-ui-sidebar-right/client'
++
++/** Initial value of a pane's `searchBarOpen` state. */
++export const FILES_SEARCH_BAR_OPEN = true
++
++/** Placement for a file opened from the files page: land in this tab's place and close the page. */
++export const FILES_PAGE_OPEN_PLACEMENT: SidebarRightTabPlacement = { replaceTab: true }
+diff --git a/src/client/store.ts b/src/client/store.ts
+index 0c32c52..c29e62b 100644
+--- a/src/client/store.ts
++++ b/src/client/store.ts
+@@ -9,6 +9,7 @@ import type { PaneId } from '@deepseek-ai/dsh-client-ui-dockkit/client'
+ import type { WorkspaceDirectoryEntry } from '@deepseek-ai/dsh-api-workspace-files/types'
+ import type { SessionId } from '@deepseek-ai/dsh-session/types'
+ import { isAbsoluteWorkspacePath, parseFileAddress, relativePathUnder } from '@deepseek-ai/dsh-util-workspace-path'
++import { FILES_SEARCH_BAR_OPEN } from './features/files-page-defaults.ts'
+ 
+ /** The navigator's width before a pane has a preference, in CSS pixels. */
+ export const DEFAULT_NAVIGATOR_WIDTH = 260
+@@ -261,7 +262,7 @@ export function relativeFileOf(
+  */
+ function pane(state: FilesState, paneId: PaneId): FilesPaneState {
+   state.byPane[paneId] ??= {
+-    open: undefined, width: DEFAULT_NAVIGATOR_WIDTH, tree: undefined, query: '', searchBarOpen: false, search: undefined,
++    open: undefined, width: DEFAULT_NAVIGATOR_WIDTH, tree: undefined, query: '', searchBarOpen: FILES_SEARCH_BAR_OPEN, search: undefined,
+   }
+   return state.byPane[paneId]
+ }

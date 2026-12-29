@@ -1,5 +1,9 @@
 {
   "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "types": ["node"],
+    "typeRoots": ["../../node_modules/@types"]
+  },
   "include": ["src", "tests", "vite.config.ts"],
   "exclude": ["lib"]
 }

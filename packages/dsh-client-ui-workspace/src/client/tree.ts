@@ -4,12 +4,12 @@
  * blank Session remains visible.
  */
 import {
-  type SessionListState,
-  type SessionSearchItem,
-  type SessionSummary,
+  type SessionListState, type SessionSearchItem, type SessionSummary,
 } from '@deepseek-ai/dsh-api-session-controller/client'
 import type { WorkspaceId, WorkspaceView } from '@deepseek-ai/dsh-api-workspace-controller/client'
-import type { SessionStatusSnapshot } from '@deepseek-ai/dsh-client-ui-session-status/client'
+import type {
+  SessionStatusSnapshot,
+} from '@deepseek-ai/dsh-client-ui-session-status/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { foldText, TextSearchIndex, type SearchKeys } from '@deepseek-ai/dsh-util-text-search'
 import { assertNever } from '@deepseek-ai/dsh-util-values'
@@ -24,11 +24,12 @@ export const UNGROUPED_KEY = ''
  * @param sessionId - Session whose browser group is required.
  * @returns owning Workspace id, or {@link UNGROUPED_KEY} when no Workspace accounts for it.
  */
-export function owningGroupKey(workspaces: readonly WorkspaceView[], sessionId: SessionId): string {
-  return (
-    (workspaces.find((workspace) => workspace.sessionIds.includes(sessionId))?.workspaceId as string | undefined) ??
-    UNGROUPED_KEY
-  )
+export function owningGroupKey(
+  workspaces: readonly WorkspaceView[],
+  sessionId: SessionId,
+): string {
+  return (workspaces.find(workspace => workspace.sessionIds.includes(sessionId))
+    ?.workspaceId as string | undefined) ?? UNGROUPED_KEY
 }
 
 /** Pending interaction kinds with dedicated Workspace-row presentation. */
@@ -42,13 +43,9 @@ type SessionStatuses = SessionStatusSnapshot
  *   through `list`; a missing parent or a lineage cycle stops at the last such Session reached.
  */
 export function currentRowSessionId(list: SessionListState): SessionId | undefined {
-  let session = Object.values(list.byId).find((row) => (row.retainedBy.mainView ?? 0) > 0)
+  let session = Object.values(list.byId).find(row => (row.retainedBy.mainView ?? 0) > 0)
   const seen = new Set<SessionId>()
-  while (
-    (session?.origin === 'subagent' || session?.origin === 'side') &&
-    session.parentId !== undefined &&
-    !seen.has(session.id)
-  ) {
+  while ((session?.origin === 'subagent' || session?.origin === 'side') && session.parentId !== undefined && !seen.has(session.id)) {
     seen.add(session.id)
     const parent: SessionSummary | undefined = list.byId[session.parentId]
     if (parent === undefined) break
@@ -155,18 +152,20 @@ export function workspaceLabel(cwd: string | undefined): string {
  * @param summaries - current Session summaries; members without a summary are omitted until it arrives.
  * @returns known members newest first, with Session identity as the deterministic tie-break.
  */
-export function orderByRecency(sessionIds: readonly SessionId[], summaries: SessionListState['byId']): SessionId[] {
-  return sessionIds
-    .flatMap((id) => {
-      const summary = summaries[id]
-      if (summary === undefined) return []
-      return [{ id, rank: summary.updatedAt }]
-    })
+export function orderByRecency(
+  sessionIds: readonly SessionId[],
+  summaries: SessionListState['byId'],
+): SessionId[] {
+  return sessionIds.flatMap((id) => {
+    const summary = summaries[id]
+    if (summary === undefined) return []
+    return [{ id, rank: summary.updatedAt }]
+  })
     .sort((a, b) => {
       if (a.rank !== b.rank) return b.rank - a.rank
       return a.id < b.id ? -1 : 1
     })
-    .map((member) => member.id)
+    .map(member => member.id)
 }
 
 /**
@@ -184,7 +183,7 @@ export function reconcileManualOrder(
   summaries: SessionListState['byId'],
   rowState?: Pick<SessionRowState, 'pinnedSessionIds' | 'archivedSessionIds'>,
 ): SessionId[] {
-  const members = new Map(memberIds.map((id) => [id as string, id]))
+  const members = new Map(memberIds.map(id => [id as string, id]))
   const included = new Set<string>()
   const ordered: SessionId[] = []
   for (const key of savedOrder ?? []) {
@@ -203,10 +202,7 @@ export function reconcileManualOrder(
   }
   const ordinary: SessionId[] = []
   const archives: SessionId[] = []
-  for (const id of orderByRecency(
-    [...members.values()].filter((id) => !included.has(id)),
-    summaries,
-  )) {
+  for (const id of orderByRecency([...members.values()].filter(id => !included.has(id)), summaries)) {
     if (archived.has(id)) archives.push(id)
     else ordinary.push(id)
   }
@@ -219,9 +215,12 @@ export function reconcileManualOrder(
  * @param currentBlank - selected blank Session in this account, when present.
  * @returns a copy with the selected blank first and no duplicate slot.
  */
-export function pinCurrentBlank(order: readonly SessionId[], currentBlank: SessionId | undefined): SessionId[] {
+export function pinCurrentBlank(
+  order: readonly SessionId[],
+  currentBlank: SessionId | undefined,
+): SessionId[] {
   if (currentBlank === undefined) return [...order]
-  return [currentBlank, ...order.filter((id) => id !== currentBlank)]
+  return [currentBlank, ...order.filter(id => id !== currentBlank)]
 }
 
 /**
@@ -317,18 +316,10 @@ function orderedUngrouped(
   stored: readonly string[] | undefined,
   summaries: SessionListState['byId'],
 ): SessionSummary[] {
-  const byId = new Map(members.map((session) => [session.id as string, session]))
-  const ids =
-    stored === undefined
-      ? orderByRecency(
-          members.map((session) => session.id),
-          summaries,
-        )
-      : reconcileManualOrder(
-          members.map((session) => session.id),
-          stored,
-          summaries,
-        )
+  const byId = new Map(members.map(session => [session.id as string, session]))
+  const ids = stored === undefined
+    ? orderByRecency(members.map(session => session.id), summaries)
+    : reconcileManualOrder(members.map(session => session.id), stored, summaries)
   return ids.flatMap((id) => {
     const session = byId.get(id)
     /* v8 ignore next -- ids are projected exclusively from the members used to build byId. */
@@ -364,34 +355,24 @@ function groupByWorkspace(
     // The archived-only view lists archives, not the Workspace inventory, so
     // a Workspace without archived Sessions contributes no group.
     if (archivedFilter === 'only' && members.length === 0) continue
-    groups.push(
-      buildGroup(
-        workspace.workspaceId,
-        workspace.workspaceId,
-        workspace.path,
-        Date.parse(workspace.createdAt),
-        workspace.title,
-        members,
-      ),
-    )
+    groups.push(buildGroup(
+      workspace.workspaceId, workspace.workspaceId, workspace.path,
+      Date.parse(workspace.createdAt), workspace.title, members,
+    ))
   }
   const stray = list.ids
-    .map((id) => list.byId[id])
-    .filter(
-      (s): s is SessionSummary =>
-        s !== undefined && !accounted.has(s.id) && sessionVisible(s, current, archived, archivedFilter),
-    )
+    .map(id => list.byId[id])
+    .filter((s): s is SessionSummary =>
+      s !== undefined && !accounted.has(s.id) && sessionVisible(s, current, archived, archivedFilter))
   if (stray.length > 0) {
-    groups.push(
-      buildGroup(
-        UNGROUPED_KEY,
-        undefined,
-        undefined,
-        undefined,
-        '',
-        orderedUngrouped(stray, ungroupedOrder, list.byId),
-      ),
-    )
+    groups.push(buildGroup(
+      UNGROUPED_KEY,
+      undefined,
+      undefined,
+      undefined,
+      '',
+      orderedUngrouped(stray, ungroupedOrder, list.byId),
+    ))
   }
   return groups
 }
@@ -409,12 +390,10 @@ function visiblePendingKind(kind: string | undefined): SessionPendingInteraction
 }
 
 function runningChildCount(list: SessionListState, parentId: SessionId, statuses: SessionStatuses): number {
-  return (
-    list.projectionsBySession[parentId]?.values.subagentCatalog?.reduce(
-      (count, child) => count + ((statuses.get(child.id)?.running ?? list.byId[child.id]?.running) === true ? 1 : 0),
-      0,
-    ) ?? 0
-  )
+  return list.projectionsBySession[parentId]?.values.subagentCatalog?.reduce(
+    (count, child) => count + ((statuses.get(child.id)?.running ?? list.byId[child.id]?.running) === true ? 1 : 0),
+    0,
+  ) ?? 0
 }
 
 function sessionNode(
@@ -471,7 +450,9 @@ export function deriveGroups(
   const pinned = new Set(rowState.pinnedSessionIds)
   const expandedGroups = new Set(view.expandedGroups)
   const current = currentRowSessionId(list)
-  const currentGroup = current === undefined ? undefined : owningGroupKey(workspaces, current)
+  const currentGroup = current === undefined
+    ? undefined
+    : owningGroupKey(workspaces, current)
   const groups: GroupNode[] = []
   for (const g of groupByWorkspace(list, workspaces, archived, rowState.archivedFilter, view.ungroupedOrder)) {
     const expanded = expandedGroups.has(g.key)
@@ -485,9 +466,8 @@ export function deriveGroups(
       expanded,
       containsCurrent: g.key === currentGroup,
       sessions: expanded
-        ? sectionMembers(g.sessions, pinned, archived).map((session) =>
-            sessionNode(session, list, statuses, pinned, archived),
-          )
+        ? sectionMembers(g.sessions, pinned, archived)
+          .map(session => sessionNode(session, list, statuses, pinned, archived))
         : [],
     })
   }
@@ -543,11 +523,12 @@ export function deriveFlat(
   const current = currentRowSessionId(list)
   const members = sessionIds.flatMap((id) => {
     const session = list.byId[id]
-    return session !== undefined && sessionVisible(session, current, archived, rowState.archivedFilter) ? [session] : []
+    return session !== undefined && sessionVisible(session, current, archived, rowState.archivedFilter)
+      ? [session]
+      : []
   })
-  return sectionMembers(members, pinned, archived).map((session) =>
-    sessionNode(session, list, statuses, pinned, archived),
-  )
+  return sectionMembers(members, pinned, archived)
+    .map(session => sessionNode(session, list, statuses, pinned, archived))
 }
 
 /** Display label of each Session's Workspace: its first Workspace's title, else its cwd label. */
@@ -558,7 +539,7 @@ function workspaceLabels(workspaces: readonly WorkspaceView[]): (summary: Sessio
       if (!workspaceBySession.has(sessionId)) workspaceBySession.set(sessionId, workspace.title)
     }
   }
-  return (summary) => workspaceBySession.get(summary.id) ?? workspaceLabel(summary.cwd)
+  return summary => workspaceBySession.get(summary.id) ?? workspaceLabel(summary.cwd)
 }
 
 interface SidebarIndex {
@@ -594,11 +575,8 @@ export function sessionSearchIndex(
     const summary = list.byId[id]
     return summary !== undefined && !summary.blank && sessionVisible(summary, current, archived, archivedFilter)
   })
-  const sessions = orderByRecency(visible, list.byId).map((id) => list.byId[id] as SessionSummary)
-  const keys = (summary: SessionSummary): SearchKeys => ({
-    fuzzy: [sessionTitle(summary), labelOf(summary)],
-    substring: [summary.id],
-  })
+  const sessions = orderByRecency(visible, list.byId).map(id => list.byId[id] as SessionSummary)
+  const keys = (summary: SessionSummary): SearchKeys => ({ fuzzy: [sessionTitle(summary), labelOf(summary)], substring: [summary.id] })
   const text = previous === undefined ? new TextSearchIndex(sessions, keys) : previous.text.update(sessions, keys)
   return { list, text, labelOf, visible: new Set(visible), archived }
 }
@@ -668,16 +646,13 @@ export function matchSessionMetadata(index: SidebarIndex, query: string): Metada
   if (!trimmed) return undefined
   // Tiers compare the folded text the index matched, so case, width, and diacritics never demote a literal hit.
   // A term made only of combining marks folds to nothing and constrains nothing, as in the index.
-  const terms = trimmed
-    .split(/\s+/u)
-    .map(foldText)
-    .filter((term) => term !== '')
+  const terms = trimmed.split(/\s+/u).map(foldText).filter(term => term !== '')
   for (const summary of index.text.search(trimmed)) {
     const keys = [sessionTitle(summary), index.labelOf(summary), summary.id].map(foldText)
-    if (terms.length === 0 || !terms.every((term) => keys.some((key) => key.includes(term)))) fuzzy.push(summary)
+    if (terms.length === 0 || !terms.every(term => keys.some(key => key.includes(term)))) fuzzy.push(summary)
     // One term alone is no phrase; it leads only as a whole word.
-    else if (terms.length > 1 && keys.some((key) => phrase(key, terms))) phrases.push(summary)
-    else if (terms.every((term) => keys.some((key) => wholeWord(key, term)))) words.push(summary)
+    else if (terms.length > 1 && keys.some(key => phrase(key, terms))) phrases.push(summary)
+    else if (terms.every(term => keys.some(key => wholeWord(key, term)))) words.push(summary)
     else partial.push(summary)
   }
   return { index, literal: [...phrases, ...words], partial, fuzzy }
@@ -726,7 +701,7 @@ export function deriveSearchResults(
         // A Session the list has not read a title for yet shows the title the search index holds.
         title: node.title || (match?.title?.trim() ?? ''),
         workspace: labelOf(summary),
-        ...(match === undefined ? {} : { field: match.field, snippet: match.snippet, highlights: match.highlights }),
+        ...match === undefined ? {} : { field: match.field, snippet: match.snippet, highlights: match.highlights },
       }
     }),
     hasMore: content.hasMore || ordered.size > limit,

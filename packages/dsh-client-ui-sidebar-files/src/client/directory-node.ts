@@ -79,7 +79,7 @@ export class DirectoryNode {
    * @returns once the child subtree's reads and watches have ended.
    */
   async collapse(path: string): Promise<void> {
-    this.restore = this.restore.filter((value) => value !== path && !value.startsWith(`${path}/`))
+    this.restore = this.restore.filter(value => value !== path && !value.startsWith(`${path}/`))
     const child = this.children.get(path)
     this.children.delete(path)
     await child?.close()
@@ -105,13 +105,13 @@ export class DirectoryNode {
   /** Refresh this node and its open descendants. @returns once their listings settle. */
   async refreshTree(): Promise<void> {
     await this.refresh()
-    await Promise.all([...this.children.values()].map((child) => child.refreshTree()))
+    await Promise.all([...this.children.values()].map(child => child.refreshTree()))
   }
 
   /** Cancel the active subtree. @returns once all owned reads and watches have ended. */
   async close(): Promise<void> {
     this.controller.abort()
-    await Promise.all([this.task, this.reading, ...[...this.children.values()].map((child) => child.close())])
+    await Promise.all([this.task, this.reading, ...[...this.children.values()].map(child => child.close())])
     this.children.clear()
   }
 
@@ -124,12 +124,7 @@ export class DirectoryNode {
     } catch (error) {
       if (!this.signal.aborted) {
         if (!this.initialized) await this.refresh()
-        if (!(
-          typeof error === 'object' &&
-          error !== null &&
-          'code' in error &&
-          error.code === 'workspace-file/watch-unsupported'
-        )) {
+        if (!(typeof error === 'object' && error !== null && 'code' in error && error.code === 'workspace-file/watch-unsupported')) {
           this.failed(this.path, error)
         }
       }
@@ -144,11 +139,8 @@ export class DirectoryNode {
         const level = await this.load(this.path, this.signal)
         if (this.signal.aborted || level === undefined) return
         this.initialized = true
-        const directories = new Set(
-          level.entries
-            .filter((entry) => entry.type === 'directory')
-            .map((entry) => `${this.path.replace(/[/\\]+$/, '')}/${entry.name}`),
-        )
+        const directories = new Set(level.entries.filter(entry => entry.type === 'directory')
+          .map(entry => `${this.path.replace(/[/\\]+$/, '')}/${entry.name}`))
         for (const path of this.children.keys()) {
           if (!directories.has(path)) await this.collapse(path)
         }

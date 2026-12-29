@@ -8,20 +8,19 @@ import type { SandboxMode } from '@deepseek-ai/dsh-sandbox'
 import type { ExecHostHandle } from './handle.ts'
 
 /**
- * A value that crosses the connection through the portable structured-clone-compatible wire encoding, and the daemon's
- * thread boundary as a `postMessage` structured clone: primitives other than symbols, plain objects and arrays, `Date`,
- * `RegExp`, `Map`, `Set`, `ArrayBuffer`, typed arrays such as `Uint8Array`, and errors, which keep only their message,
- * stack, cause and a standard name such as `TypeError`. `undefined` is preserved, also as a property value. Class
- * instances arrive as plain objects of their own enumerable properties, and a `Buffer` arrives as a `Buffer`. Functions,
- * symbols, promises and other values the algorithm cannot clone pass this type but fail their message at run time,
- * before anything is sent.
+ * A value that crosses the connection as a `node:v8` structured clone, and the daemon's thread boundary as a
+ * `postMessage` structured clone: primitives other than symbols, plain objects and arrays, `Date`, `RegExp`, `Map`,
+ * `Set`, `ArrayBuffer`, typed arrays such as `Uint8Array`, and errors, which keep only their message, stack, cause and a
+ * standard name such as `TypeError`. `undefined` is preserved, also as a property value. Class instances arrive as plain
+ * objects of their own enumerable properties, and a `Buffer` arrives as a `Uint8Array`. Functions, symbols, promises and
+ * other values the algorithm cannot clone pass this type but fail their message at run time, before anything is sent.
  */
 export type ExecHostValue = undefined | null | boolean | number | bigint | string | object
 
 /** Bounds that apply to every connection of one registry. */
 export interface ExecHostLimits {
   /**
-   * Largest wire encoding of one message: a run's source, arguments and method names, a run's result, or one
+   * Largest `node:v8` encoding of one message: a run's source, arguments and method names, a run's result, or one
    * `origin` call or its result. Larger messages are refused before sending. Binary data counts its byte length;
    * strings count at most two bytes per UTF-16 code unit.
    */
@@ -229,10 +228,7 @@ export interface ExecHostContext<H extends ExecHostHandlers = Record<never, neve
    * device.
    * @returns exit facts and the retained output of each stream.
    */
-  exec(
-    argv: readonly string[],
-    options?: { readonly cwd?: string; readonly input?: string },
-  ): Promise<ExecHostExecResult>
+  exec(argv: readonly string[], options?: { readonly cwd?: string; readonly input?: string }): Promise<ExecHostExecResult>
   /**
    * Host handlers of the definition being run, with {@link ExecHostValue} parameters and awaited results. Omitted
    * parameters and undefined results stay `undefined`. A call rejects with an error carrying the `name`, `message` and
@@ -253,10 +249,9 @@ export interface ExecHostContext<H extends ExecHostHandlers = Record<never, neve
  * Daemon-side code. Only the function source is sent: it must not reference
  * host variables or imports, and its {@link ExecHostValue} result is returned.
  */
-export type ExecHostFunction<A extends ExecHostValue, H extends ExecHostHandlers = Record<never, never>> = (
-  args: A,
-  env: ExecHostContext<H>,
-) => unknown
+export type ExecHostFunction<
+  A extends ExecHostValue, H extends ExecHostHandlers = Record<never, never>,
+> = (args: A, env: ExecHostContext<H>) => unknown
 
 /**
  * Host-side handler a remote function reaches through `env.origin`. Parameter and

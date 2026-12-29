@@ -33,14 +33,10 @@ export class StreamSender {
   }
 
   /** The sender stops on a cancelled, answered or closed request. */
-  get signal(): AbortSignal {
-    return this.lifetime.signal
-  }
+  get signal(): AbortSignal { return this.lifetime.signal }
 
   /** Whether this writer has begun transmitting its terminal frame. */
-  get ended(): boolean {
-    return this.terminal
-  }
+  get ended(): boolean { return this.terminal }
 
   /**
    * Return consumed slots and resume a waiting writer.
@@ -63,9 +59,7 @@ export class StreamSender {
   }
 
   /** Write the terminal frame after all data has been written. */
-  async end(): Promise<void> {
-    await this.frame(new Uint8Array(0))
-  }
+  async end(): Promise<void> { await this.frame(new Uint8Array(0)) }
 
   /**
    * Abort the producer and wake a write waiting for credit.
@@ -101,14 +95,10 @@ export class StreamInbox {
   private waiting: PromiseWithResolvers<undefined> | undefined
 
   /** @param grant - returns consumed credit to the sender. */
-  constructor(grant: (slots: number) => void) {
-    this.grant = grant
-  }
+  constructor(grant: (slots: number) => void) { this.grant = grant }
 
   /** Whether an explicit terminal frame arrived. */
-  get ended(): boolean {
-    return this.terminal
-  }
+  get ended(): boolean { return this.terminal }
 
   /**
    * Admit a frame only within the granted window and before the terminal frame.
@@ -116,8 +106,7 @@ export class StreamInbox {
    */
   push(bytes: Uint8Array): void {
     if (this.stopped !== undefined) return
-    if (this.terminal || this.available === 0)
-      throw streamFault('Execution host peer sent a stream frame after its end or beyond its credit')
+    if (this.terminal || this.available === 0) throw streamFault('Execution host peer sent a stream frame after its end or beyond its credit')
     this.available--
     if (bytes.length === 0) this.terminal = true
     else this.queue.push(bytes)

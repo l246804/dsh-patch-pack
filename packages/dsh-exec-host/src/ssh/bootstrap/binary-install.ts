@@ -25,9 +25,7 @@ interface BinaryInstaller<T> {
  * @throws the cancellation reason or a remote failure that does not permit fallback.
  */
 export async function installBinaryWithFallback<T>(
-  installer: BinaryInstaller<T>,
-  signal: AbortSignal,
-  onFallback: (remoteError: unknown) => void,
+  installer: BinaryInstaller<T>, signal: AbortSignal, onFallback: (remoteError: unknown) => void,
 ): Promise<BinaryInstallResult<T>> {
   signal.throwIfAborted()
   try {
@@ -61,11 +59,8 @@ export async function installBinaryWithFallback<T>(
  * @returns the first successful result.
  */
 export async function tryBinarySources<T>(
-  sources: readonly [string, ...string[]],
-  attempt: (source: string, sourcesLeft: number) => Promise<T>,
-  signal: AbortSignal,
-  code: SshExecHostErrorCode,
-  cannotRetry?: (error: unknown) => boolean,
+  sources: readonly [string, ...string[]], attempt: (source: string, sourcesLeft: number) => Promise<T>, signal: AbortSignal,
+  code: SshExecHostErrorCode, cannotRetry?: (error: unknown) => boolean,
 ): Promise<T> {
   const errors: unknown[] = []
   for (const [index, source] of sources.entries()) {
@@ -95,10 +90,7 @@ export async function tryBinarySources<T>(
  * @returns a complete bounded payload.
  */
 export async function bootstrapBytes(
-  chunks: AsyncIterable<Uint8Array>,
-  maxBytes: number,
-  signal: AbortSignal,
-  code: SshExecHostErrorCode,
+  chunks: AsyncIterable<Uint8Array>, maxBytes: number, signal: AbortSignal, code: SshExecHostErrorCode,
   progress?: () => void,
 ): Promise<Buffer> {
   const parts: Uint8Array[] = []
@@ -121,21 +113,13 @@ export async function bootstrapBytes(
  * @returns the executable bytes; the caller must verify them before publication.
  */
 export async function readBootstrapFile(
-  path: string,
-  options: { label: string; maxBytes: number; code: SshExecHostErrorCode },
-  signal: AbortSignal,
+  path: string, options: { label: string; maxBytes: number; code: SshExecHostErrorCode }, signal: AbortSignal,
 ): Promise<Buffer> {
   signal.throwIfAborted()
   const file = await open(path, constants.O_RDONLY | constants.O_NONBLOCK)
   try {
-    if (!(await file.stat()).isFile())
-      throw new SshExecHostError(options.code, `${path} must name a regular ${options.label} executable.`)
-    return await bootstrapBytes(
-      file.createReadStream({ autoClose: false, signal }),
-      options.maxBytes,
-      signal,
-      options.code,
-    )
+    if (!(await file.stat()).isFile()) throw new SshExecHostError(options.code, `${path} must name a regular ${options.label} executable.`)
+    return await bootstrapBytes(file.createReadStream({ autoClose: false, signal }), options.maxBytes, signal, options.code)
   } finally {
     await file.close()
   }

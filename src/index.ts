@@ -10,7 +10,7 @@ export {
   type CatalogEntry,
   type LocalizedText,
 } from './catalog.ts'
-export { buildSystemPromptText, type OverridePair, type ActiveOverrideView } from './overrides.ts'
+export { buildSystemPromptText, type ActiveOverride, type OverridePair } from './host/overrides.ts'
 
 export function apply(ctx: Context): void {
   if (!ctx.get('profileContext')) return

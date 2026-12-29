@@ -1,7 +1,9 @@
 /** Rename dialog shared by Session menus, shortcuts, and title double-clicks. */
 import { useCallback, useRef, useState } from 'react'
 import { Button, Modal } from '@deepseek-ai/dsh-client-ui-primitives/client'
-import type { SessionRenameDialogInjected, SessionRenameDialogProps, SessionRenameTarget } from '../contract/slots.ts'
+import type {
+  SessionRenameDialogInjected, SessionRenameDialogProps, SessionRenameTarget,
+} from '../contract/slots.ts'
 import css from '../rows/WorkspaceBrowser.module.css'
 
 /**
@@ -13,13 +15,8 @@ import css from '../rows/WorkspaceBrowser.module.css'
  * @param props - the request hook, its settlement, the rename hop, and the locale seat.
  * @returns the open dialog, or null.
  */
-export function SessionRenameDialog({
-  useRenameRequest,
-  settleSessionRename,
-  renameSession,
-  t,
-}: SessionRenameDialogProps) {
-  const request = useRenameRequest((pending) => pending)
+export function SessionRenameDialog({ useRenameRequest, settleSessionRename, renameSession, t }: SessionRenameDialogProps) {
+  const request = useRenameRequest(pending => pending)
   if (request === null) return null
   return (
     <RenameForm
@@ -33,12 +30,7 @@ export function SessionRenameDialog({
 }
 
 /** One request's dialog: the draft seeds from the request on mount; in-flight and error state die with it. */
-function RenameForm({
-  request,
-  renameSession,
-  onSettle,
-  t,
-}: {
+function RenameForm({ request, renameSession, onSettle, t }: {
   request: SessionRenameTarget
   renameSession: SessionRenameDialogInjected['renameSession']
   onSettle: () => void
@@ -59,15 +51,13 @@ function RenameForm({
     if (blocked) return
     setRenaming(true)
     setError(null)
-    renameSession(request.sessionId, trimmed)
-      .then(() => {
-        setRenaming(false)
-        onSettle()
-      })
-      .catch((reason: unknown) => {
-        setRenaming(false)
-        setError(reason instanceof Error ? reason.message : String(reason))
-      })
+    renameSession(request.sessionId, trimmed).then(() => {
+      setRenaming(false)
+      onSettle()
+    }).catch((reason: unknown) => {
+      setRenaming(false)
+      setError(reason instanceof Error ? reason.message : String(reason))
+    })
   }, [blocked, onSettle, renameSession, request.sessionId, trimmed])
   return (
     <Modal
@@ -75,16 +65,12 @@ function RenameForm({
       onClose={close}
       closeLabel={t('close')}
       title={t('rename.session.title')}
-      footer={
+      footer={(
         <>
-          <Button variant="outline" disabled={renaming} onClick={close}>
-            {t('cancel')}
-          </Button>
-          <Button variant="primary" disabled={blocked} onClick={confirm}>
-            {t('rename')}
-          </Button>
+          <Button variant="outline" disabled={renaming} onClick={close}>{t('cancel')}</Button>
+          <Button variant="primary" disabled={blocked} onClick={confirm}>{t('rename')}</Button>
         </>
-      }
+      )}
     >
       <input
         className={css.renameInput}
@@ -92,19 +78,10 @@ function RenameForm({
         aria-label={t('field.sessionName')}
         data-modal-autofocus
         disabled={renaming}
-        onFocus={(e) => {
-          e.target.select()
-        }}
-        onChange={(e) => {
-          setDraft(e.target.value)
-          setError(null)
-        }}
-        onCompositionStart={() => {
-          composingRef.current = true
-        }}
-        onCompositionEnd={() => {
-          composingRef.current = false
-        }}
+        onFocus={(e) => { e.target.select() }}
+        onChange={(e) => { setDraft(e.target.value); setError(null) }}
+        onCompositionStart={() => { composingRef.current = true }}
+        onCompositionEnd={() => { composingRef.current = false }}
         onKeyDown={(e) => {
           if (e.key === 'Enter' && !composingRef.current) {
             e.preventDefault()
@@ -112,11 +89,7 @@ function RenameForm({
           }
         }}
       />
-      {error !== null && (
-        <div className={css.renameError} role="alert">
-          {error}
-        </div>
-      )}
+      {error !== null && <div className={css.renameError} role="alert">{error}</div>}
     </Modal>
   )
 }

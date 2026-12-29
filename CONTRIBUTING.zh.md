@@ -11,32 +11,30 @@
 
 ```text
 .
-├── src/                      # main bundle: plugin list panel, catalog and client entry
-│   └── tests/                # main bundle source tests
-├── tests/                    # repository-level script tests
+├── src/                      # main bundle: panel, catalog and host runtime
+│   └── tests/                # main bundle tests
+├── tests/                    # repository script tests
 ├── locale/                   # main bundle locale metadata
-├── packages/
-│   └── <name>/               # standalone replacement bundle: source, cordis.patch.yml and locale metadata
-│       ├── cordis.patch.yml  # row override: disable the official row, insert this bundle's row
-│       ├── locale/           # localized plugin metadata
-│       ├── src/tests/        # package source tests
-│       └── tests/            # package build-output tests
+├── patches.json              # upstream provenance, extra sources and localized meta
+├── patches/<name>/*.patch    # minimal git patches against upstream tarballs
+├── packages/<name>/          # child bundle: upstream files + minimal patch + DETAIL notes
+│   ├── cordis.patch.yml      # row override (disable official row, insert patch-pack-* row)
+│   ├── docs/DETAIL*.md       # patch notes referenced by locale meta.detail
+│   ├── locale/               # upstream locales; en/zh carry patch meta + meta.detail
+│   ├── src/                  # upstream source + applied patches (unformatted, byte-verified)
+│   └── tests/                # child feature and build-output tests
 ├── tools/
+│   ├── upstream.ts           # sync/capture/diff/check against official tarballs
+│   ├── upstream-manifest.ts  # package.json and locale meta generator
 │   ├── client-bundle.ts      # shared DSH client bundle build adapter
 │   ├── release.ts            # release checks and packing
-│   ├── bootstrap-oidc.ts     # first-time package + OIDC registration
-│   ├── release-meta.ts       # release metadata from the version tag
-│   ├── release-notes.ts      # release notes from the tag diff
-│   ├── doctor.ts             # local environment report
-│   └── i18n.ts               # document locale checks
+│   ├── i18n.ts               # document locale checks
+│   └── ...
 ├── docs/
-├── bump.config.ts            # bumpp version bump configuration
-├── CONTRIBUTING.md
-├── README.md
 └── ...
 ```
 
-主包和各包的源码测试放在 `src/tests`，检查包构建产物的测试放在 `packages/<name>/tests`，仓库脚本测试放在根目录的 `tests/`。
+主包测试放在根 `src/tests/`，子包测试（源码行为与构建产物）统一放在各子包的 `tests/`，仓库脚本测试放在根目录的 `tests/`。不要把测试放进子包 `src/`。
 
 ## 环境准备
 
@@ -56,6 +54,8 @@
 | `vp run i18n:verify`       | 校验多语言文档与翻译记录              |
 | `vp run i18n:sync`         | 刷新语言切换块                        |
 | `vp run i18n:confirm`      | 更新翻译记录                          |
+| `vp run upstream:sync`     | 从上游 tarball 和补丁重建子包         |
+| `vp run upstream:check`    | 校验子包与上游字节一致性和补丁状态    |
 | `vp run release`           | bumpp 升级根版本并同步子包版本        |
 | `vp run release:bootstrap` | 为未上架新包发占位包并绑定 npm OIDC   |
 | `vp run release:check`     | 检查可发布包元数据                    |
@@ -68,27 +68,39 @@
 
 ## 定位原因
 
-从 DSH 安装目录里的官方包源码入手。读取问题现象附近的模块与调用路径，找到产生错误结果的分支，并把原因写进 bundle README。根因定位是代码阅读任务：不需要启动完整 `dsh web`，也不需要安装 Electron 桌面端。写新的替换插件包前，先查看 GitHub 上最新的官方发布 tag 和本机安装的 `0.4.0-rc.1` 源码，确认问题没有被上游修复。
+从官方 npm 包或安装目录里的源码入手阅读调用路径。用 `vpx tools/upstream.ts diff <name>` 查看子包与上游源码的差异，确认问题是否已被上游修复、改动点落在哪个上游文件。根因说明写进该包的 `docs/DETAIL.md` 和 `docs/DETAIL.zh.md`，不要改写上游 `README*`。
 
 ## 新增或修改替换插件包
 
-1. 在 `$DSH_INSTALL_DIR/node_modules/@deepseek-ai/` 下找到官方包。把官方包的 `src/` 作为完整源码副本拷进对应的 `packages/<name>/src/`，并在 `upstream.json` 记录上游包版本和原始文件的 sha256。保留上游 `LICENSE` 与署名。
-2. 在 `src/` 中修改行为。UI 定制代码放在 `src/client/features/`。在 bundle 包目录运行 `vp pack`（或 `vp run -r build`），产物输出到 `packages/<name>/lib/`。`tools/client-bundle.ts` 会把 CSS Modules 类名哈希规范化并去掉与检出路径相关的模块注释，保证 `lib/*.js` 在任何检出目录构建出的字节一致；新增构建步骤时请保持这种确定性。
-3. 编辑 `packages/<name>/cordis.patch.yml` 添加行覆盖：用 `- id: <官方行 id>` 和 `disabled: true` 按 id 禁用目标官方 Loader 行，再添加 `- insert:` 条目，其 id 以 `patch-pack-` 开头，`name` 是本包包名（或子路径入口，如 `@dsh-patch-pack/dsh-exec-host/ssh-config`）。不要修改已有行的 `name`。声明了 `dsh.client` 的包只能被一个 active 行引用。
-4. 更新 `packages/<name>/package.json`：声明 `dsh.bundle.patch: "./cordis.patch.yml"`、`engines.dsh`，并在 `files` 中包含 `cordis.patch.yml`、`locale`、`lib` 和 `icon.svg`；客户端包还要添加 `dsh.client`（`platform: "web"` 与官方包相同的 `inject` 包名）和 `exports["./client"]`。把多语言标题和描述放在 `locale/<code>.json` 的 `meta.title` 与 `meta.description` 下。不要在 `files` 或 `exports` 中列出 `patch.json` 或 `upstream.json`。
-5. 把条目加入 `src/catalog.ts` 的 `CATALOG`（`packageName`、兜底 `title` 和 `description`）；它是内置插件列表条目的唯一来源。更新 `README.md` 和 `README.zh.md` 中的插件列表，并运行 `vpx tools/i18n.ts confirm`。
-6. 运行 `vp run verify`。
-7. 确认两个不同检出路径构建出的 sha256 一致，并在隔离 `DSH_HOME` 的 profile 中验证真实安装：用 `pluginManager` 安装、启停、更新和卸载该 bundle，确认安装后官方行被接管、停用或卸载后官方行恢复。
+### 新增一个子包
+
+1. 在根 `patches.json` 的 `upstream` 中登记上游 npm 包名、版本和 tarball 的 SHA-512 integrity（可用 `npm view <pkg>@<version> dist.integrity` 查询），在 `packages` 中新增 `<name>` 条目：指定 `upstream`、`extraSources`（默认 `[]`）以及 `title`、`description`（`en` 和 `zh`）。
+2. 创建子包基础文件：
+   - `packages/<name>/cordis.patch.yml`：用 `- id: <官方行 id>` 加 `disabled: true` 禁用官方行，再用 `- insert:` 插入 id 以 `patch-pack-` 开头、`name` 为本包名或子路径入口的行。不要改已有行的 `name`；声明了 `dsh.client` 的包只能被一个 active 行引用。
+   - `packages/<name>/vite.config.ts`：与现有子包一致，调用 `tools/client-bundle.ts` 的 `dshClientBundle({ id: '@dsh-patch-pack/<name>' })`。
+   - `packages/<name>/icon.svg`。
+   - `packages/<name>/docs/DETAIL.md` 与 `docs/DETAIL.zh.md`：按统一模板写明改动原因、改动点、安装使用、配置与兼容性、已知限制和来源许可。
+3. 先执行 `vp run upstream:sync` 生成上游原样 `src/`、`package.json` 和 `locale/`（只需 `cordis.patch.yml` 存在即可），然后在 `src/` 里直接做最小源码修改。运行 `vpx tools/upstream.ts capture <name>` 把差异导出为 `patches/<name>/0001-feature.patch`，再运行 `vp run upstream:sync` 同步一次 `package.json` 和 `tsconfig.json`。
+4. 把条目加入 `src/catalog.ts` 的 `CATALOG`（`packageName` 与 `title`/`description` 必须与 `patches.json` 完全一致），并同步根 `README.md` 和 `README.zh.md` 的列表。
+5. 运行 `vp install`（同步 `pnpm-lock.yaml`）、`vpx tools/i18n.ts confirm` 和 `vp run verify`。
+
+### 修改现有子包的源码或说明
+
+1. 直接在 `packages/<name>/src/` 修改必要位置（不要格式化整个 `src/`；它已被 `.prettierignore` 忽略）。
+2. 运行 `vpx tools/upstream.ts capture <name>` 更新 `patches/<name>/0001-feature.patch`（已有 `0002+` 补丁会保留并作为比较基线），再运行 `vp run upstream:sync` 确认干净重建通过。
+3. 如果改动了标题或描述，修改根 `patches.json` 后运行 `vp run upstream:sync` 并同步 `src/catalog.ts`。如果改动了说明，同时修改 `docs/DETAIL.md` 与 `docs/DETAIL.zh.md`。
+4. 运行 `vpx tools/i18n.ts confirm` 和 `vp run verify`。
+
+升级上游版本时，修改 `patches.json` 中的 `version` 和 `integrity` 后运行 `vp run upstream:sync`。如果补丁无法干净应用，脚本会报错并指出文件，此时基于新上游重新修改后运行 `capture` 更新补丁。
 
 删除一个替换插件包时（例如官方发版已包含对应修复）：
 
-1. 删除 `packages/` 下的该包目录，并删除 `src/catalog.ts` 中 `CATALOG` 的对应条目。
-2. 运行 `vp install`（或 `pnpm install`）更新 `pnpm-lock.yaml`。
-3. 更新 `README.md` 和 `README.zh.md` 中的插件列表，运行 `vpx tools/i18n.ts confirm`，再运行 `vp run verify`。
+1. 删除 `packages/<name>/`、`patches/<name>/`，以及 `patches.json`、`src/catalog.ts` 中对应的条目。
+2. 同步根 `README.md` 和 `README.zh.md` 的插件列表，运行 `vp install`、`vpx tools/i18n.ts confirm` 和 `vp run verify`。
 
 ## 验证
 
-运行完整门禁使用 `vp run verify`。它按顺序执行 `vp check`、`vpx tools/i18n.ts verify`、`vp run -r build` 和 `vp run -r test`。CI 运行 `vpx tools/release.ts check` 和 `pnpm run verify`。
+运行完整门禁使用 `vp run verify`。它按顺序执行 `vp check`、`vpx tools/i18n.ts verify`、`vpx tools/upstream.ts check`、`vp run -r build` 和 `vp run -r test`。CI 运行 `vpx tools/release.ts check` 和 `pnpm run verify`。
 
 `src/tests/` 覆盖内置 catalog、插件列表视图模型和语言字典。`tests/` 覆盖发布元数据和确定性构建辅助函数。各包测试覆盖本包源码行为与构建产物。真实安装路径在隔离 `DSH_HOME` 的 profile 中验证：用 `pluginManager` 安装、启停、更新和卸载 bundle，确认安装后官方行被接管、停用或卸载后官方行恢复。
 

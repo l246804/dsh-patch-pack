@@ -39,7 +39,7 @@ export async function discoverHosts(file: string, options: DiscoveryOptions): Pr
     async function walk(lines: SSHConfig, includeAllHosts: boolean): Promise<void> {
       for (const line of lines) {
         if (line.type !== LineType.DIRECTIVE) continue
-        const words = typeof line.value === 'string' ? [line.value] : line.value.map((value) => value.val)
+        const words = typeof line.value === 'string' ? [line.value] : line.value.map(value => value.val)
         const directive = line.param.toLowerCase()
         if (directive === 'host') {
           for (const host of words) {
@@ -64,7 +64,7 @@ export async function discoverHosts(file: string, options: DiscoveryOptions): Pr
     active.delete(canonical)
     visited.add(canonical)
   }
-  if (options.optional && !(await present(file))) {
+  if (options.optional && !await present(file)) {
     directories.add(await existingDirectory(dirname(file)))
     return []
   }

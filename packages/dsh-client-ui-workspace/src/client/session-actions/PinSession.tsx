@@ -1,20 +1,19 @@
 /** Session pin hover button over the workspace owner’s shared callbacks. */
-import { IconPinFillRegular, IconPinOutlineRegular, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import {
+  IconPinFillRegular, IconPinOutlineRegular, Tooltip,
+} from '@deepseek-ai/dsh-client-ui-primitives/client'
 import clsx from 'clsx'
 import type { PinSessionInjected, SessionRowActionProps } from '../contract/slots.ts'
 import css from '../rows/Rows.module.css'
 
-type PinState = Pick<
-  SessionRowActionProps<PinSessionInjected>,
-  'sessionId' | 'usePinned' | 'useArchived' | 'useSessionAccess'
->
+type PinState = Pick<SessionRowActionProps<PinSessionInjected>, 'sessionId' | 'usePinned' | 'useArchived' | 'useSessionAccess'>
 
 /** The row's pin and archive membership, one Set lookup each, and whether its access allows the toggle. */
 function usePinState({ sessionId, usePinned, useArchived, useSessionAccess }: PinState) {
-  const pinned = usePinned((set) => set.has(sessionId))
+  const pinned = usePinned(set => set.has(sessionId))
   return {
     pinned,
-    archived: useArchived((archived) => archived.has(sessionId)),
+    archived: useArchived(archived => archived.has(sessionId)),
     allowed: useSessionAccess(sessionId, pinned ? 'workspace/unpinSession' : 'workspace/pinSession'),
   }
 }
@@ -37,9 +36,7 @@ export function PinSessionRowButton(props: SessionRowActionProps<PinSessionInjec
         type="button"
         className={clsx(css.iconButton, pinned && css.pinnedAction)}
         aria-label={t(pinned ? 'menu.unpinSession' : 'menu.pinSession')}
-        onClick={() => {
-          ;(pinned ? unpinSession : pinSession)(sessionId)
-        }}
+        onClick={() => { (pinned ? unpinSession : pinSession)(sessionId) }}
       >
         {pinned ? <IconPinFillRegular size={14} /> : <IconPinOutlineRegular size={14} />}
       </button>

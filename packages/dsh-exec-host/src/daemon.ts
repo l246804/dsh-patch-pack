@@ -15,28 +15,12 @@ import { fileURLToPath } from 'node:url'
 import { Worker } from 'node:worker_threads'
 import { z } from 'zod'
 import {
-  asError,
-  definitionHash,
-  HANDSHAKE_LIMITS,
-  EXEC_HOST_CAPABILITIES,
-  EXEC_HOST_PROTOCOL_UNSUPPORTED,
-  EXEC_HOST_PROTOCOL_VERSION,
-  MIN_LIMIT_BYTES,
-  RpcPeer,
-  missingCapabilities,
-  protocolUnsupportedMessage,
-  type ExecHostDaemonIdentity,
-  type RunDefinition,
-  type ThrownFields,
+  asError, definitionHash, HANDSHAKE_LIMITS, EXEC_HOST_CAPABILITIES, EXEC_HOST_PROTOCOL_UNSUPPORTED,
+  EXEC_HOST_PROTOCOL_VERSION, MIN_LIMIT_BYTES, RpcPeer, missingCapabilities, protocolUnsupportedMessage,
+  type ExecHostDaemonIdentity, type RunDefinition, type ThrownFields,
 } from './protocol.ts'
 import {
-  confinedExec,
-  daemonCapability,
-  execFacts,
-  runSandbox,
-  runnerFailure,
-  spawnFailure,
-  type RunSandbox,
+  confinedExec, daemonCapability, execFacts, runSandbox, runnerFailure, spawnFailure, type RunSandbox,
 } from './sandbox.ts'
 import type { SandboxExecutionPolicy } from '@deepseek-ai/dsh-sandbox'
 import type { ExecHostAuthMechanism, ExecHostExecResult, ExecHostSandboxCapability } from './types.ts'
@@ -56,18 +40,12 @@ const authRequestSchema = z.object({
   requires: z.array(z.string().min(1)),
   host: z.object({ version: z.string().min(1) }),
   mechanisms: z.array(z.string()),
-  limits: z
-    .object({
-      maxFrameBytes: positive.min(MIN_LIMIT_BYTES),
-      maxMessageBytes: positive.min(MIN_LIMIT_BYTES),
-      maxPending: positive,
-      cancelGraceMs: positive,
-      killGraceMs: positive,
-    })
-    .refine(({ maxFrameBytes, maxMessageBytes }) => maxFrameBytes <= maxMessageBytes, {
-      message: 'maxFrameBytes must not exceed maxMessageBytes',
-      path: ['maxFrameBytes'],
-    }),
+  limits: z.object({
+    maxFrameBytes: positive.min(MIN_LIMIT_BYTES), maxMessageBytes: positive.min(MIN_LIMIT_BYTES),
+    maxPending: positive, cancelGraceMs: positive, killGraceMs: positive,
+  }).refine(({ maxFrameBytes, maxMessageBytes }) => maxFrameBytes <= maxMessageBytes, {
+    message: 'maxFrameBytes must not exceed maxMessageBytes', path: ['maxFrameBytes'],
+  }),
 })
 /** The host's `auth` request as this daemon reads it. */
 type AuthRequest = z.infer<typeof authRequestSchema>
@@ -75,43 +53,21 @@ type AuthRequest = z.infer<typeof authRequestSchema>
  * The sandbox policy of one run: absolute paths on the daemon machine, and a mode from the sandbox vocabulary. A field
  * this schema does not know is a protocol error, so a host's state never travels where the daemon cannot honour it.
  */
-const policySchema = z
-  .object({
-    mode: z.enum(['read-only', 'workspace-write', 'danger-full-access']),
-    workspaceRoot: z
-      .string()
-      .min(1)
-      .refine((root) => path.isAbsolute(root), { message: 'workspaceRoot must be absolute' }),
-    additionalWritableRoots: z
-      .array(
-        z
-          .string()
-          .min(1)
-          .refine((root) => path.isAbsolute(root), {
-            message: 'additionalWritableRoots must be absolute',
-          }),
-      )
-      .optional(),
-  })
-  .strict()
-  .transform(({ mode, workspaceRoot, additionalWritableRoots }): SandboxExecutionPolicy => ({
-    mode,
-    workspaceRoot,
-    ...(additionalWritableRoots === undefined ? {} : { additionalWritableRoots }),
-  }))
+const policySchema = z.object({
+  mode: z.enum(['read-only', 'workspace-write', 'danger-full-access']),
+  workspaceRoot: z.string().min(1).refine(root => path.isAbsolute(root), { message: 'workspaceRoot must be absolute' }),
+  additionalWritableRoots: z.array(z.string().min(1).refine(root => path.isAbsolute(root), {
+    message: 'additionalWritableRoots must be absolute',
+  })).optional(),
+}).strict().transform(({ mode, workspaceRoot, additionalWritableRoots }): SandboxExecutionPolicy => ({
+  mode, workspaceRoot, ...additionalWritableRoots === undefined ? {} : { additionalWritableRoots },
+}))
 /** A `run` request names its definition by hash and carries the definition until the connection holds it. */
-const runSchema = z
-  .object({
-    run: z.number().int().positive(),
-    hash: z.string().regex(/^[0-9a-f]{64}$/),
-    definition: z
-      .object({ source: z.string(), methods: z.array(z.string()) })
-      .strict()
-      .optional(),
-    args: z.unknown(),
-    sandbox: policySchema.optional(),
-  })
-  .strict()
+const runSchema = z.object({
+  run: z.number().int().positive(), hash: z.string().regex(/^[0-9a-f]{64}$/),
+  definition: z.object({ source: z.string(), methods: z.array(z.string()) }).strict().optional(), args: z.unknown(),
+  sandbox: policySchema.optional(),
+}).strict()
 
 /* v8 ignore start -- source tests always run from .ts; built-daemon.e2e.ts exercises the artifact branch. */
 /**
@@ -133,15 +89,10 @@ function spawnWorker(): Worker {
     if (parent === directory) break
     directory = parent
   }
-  const loader =
-    tsconfig === undefined
-      ? ''
-      : `import { register } from ${JSON.stringify(import.meta.resolve('tsx/esm/api'))};\nregister({ tsconfig: ${JSON.stringify(tsconfig)} });\n`
-  return new Worker(`${loader}await import(${JSON.stringify(entry.href)});\n`, {
-    eval: true,
-    stdout: true,
-    execArgv: [],
-  })
+  const loader = tsconfig === undefined
+    ? ''
+    : `import { register } from ${JSON.stringify(import.meta.resolve('tsx/esm/api'))};\nregister({ tsconfig: ${JSON.stringify(tsconfig)} });\n`
+  return new Worker(`${loader}await import(${JSON.stringify(entry.href)});\n`, { eval: true, stdout: true, execArgv: [] })
 }
 /* v8 ignore stop */
 
@@ -168,7 +119,10 @@ export function daemonIdentity(artifact: string | undefined): ExecHostDaemonIden
  * @param fallback - fallback directory when the platform reports no home; defaults to `process.cwd`.
  * @returns the canonical home path, the raw home path if it cannot be canonicalized, or `fallback()`.
  */
-export function daemonHome(readHome: () => string = homedir, fallback: () => string = () => process.cwd()): string {
+export function daemonHome(
+  readHome: () => string = homedir,
+  fallback: () => string = () => process.cwd(),
+): string {
   let raw: string
   try {
     raw = readHome()
@@ -214,15 +168,10 @@ function bannerVersion(artifact: string): string {
 function handshakeRefusal(request: AuthRequest, identity: ExecHostDaemonIdentity): Error | undefined {
   const missing = missingCapabilities(request.requires, EXEC_HOST_CAPABILITIES)
   if (request.protocol.major === EXEC_HOST_PROTOCOL_VERSION.major && missing.length === 0) return undefined
-  return Object.assign(
-    new Error(
-      protocolUnsupportedMessage({
-        host: { version: request.host.version, protocol: request.protocol, requires: request.requires },
-        daemon: { ...identity, protocol: EXEC_HOST_PROTOCOL_VERSION, capabilities: EXEC_HOST_CAPABILITIES },
-      }),
-    ),
-    { code: EXEC_HOST_PROTOCOL_UNSUPPORTED },
-  )
+  return Object.assign(new Error(protocolUnsupportedMessage({
+    host: { version: request.host.version, protocol: request.protocol, requires: request.requires },
+    daemon: { ...identity, protocol: EXEC_HOST_PROTOCOL_VERSION, capabilities: EXEC_HOST_CAPABILITIES },
+  })), { code: EXEC_HOST_PROTOCOL_UNSUPPORTED })
 }
 
 /** Streams of one host connection and the authentication its execution endpoint accepts. */
@@ -296,8 +245,7 @@ export function serveConnection(options: ConnectionOptions): Promise<Error> {
       if (known === undefined) throw new Error(`Execution host connection holds no definition with hash ${hash}`)
       return known
     }
-    if (definitionHash(definition) !== hash)
-      throw new Error(`Execution host definition does not match its hash ${hash}`)
+    if (definitionHash(definition) !== hash) throw new Error(`Execution host definition does not match its hash ${hash}`)
     definitions.set(hash, definition)
     return definition
   }
@@ -322,9 +270,7 @@ export function serveConnection(options: ConnectionOptions): Promise<Error> {
     const exited = Promise.withResolvers<void>()
     const worker: PooledWorker = { thread, exited: exited.promise, retired: false }
     // A run in progress fails through its own listeners; an idle worker that fails is only dropped.
-    thread.on('error', () => {
-      retire(worker)
-    })
+    thread.on('error', () => { retire(worker) })
     thread.on('exit', () => {
       retire(worker)
       workers.delete(worker)
@@ -340,10 +286,8 @@ export function serveConnection(options: ConnectionOptions): Promise<Error> {
   }
 
   const execute = async (
-    { maxMessageBytes, killGraceMs, cancelGraceMs }: Session,
-    run: number,
-    request: Omit<Extract<ToWorker, { type: 'run' }>, 'type' | 'limits' | 'ripgrep'>,
-    signal: AbortSignal,
+    { maxMessageBytes, killGraceMs, cancelGraceMs }: Session, run: number,
+    request: Omit<Extract<ToWorker, { type: 'run' }>, 'type' | 'limits' | 'ripgrep'>, signal: AbortSignal,
   ): Promise<unknown> => {
     const { sandbox } = request
     // Ending the run also ends the processes and origin calls it left running.
@@ -354,41 +298,26 @@ export function serveConnection(options: ConnectionOptions): Promise<Error> {
     const worker = acquire()
     const { thread } = worker
     const outcome = Promise.withResolvers<unknown>()
-    const post = (message: ToWorker): void => {
-      thread.postMessage(message)
-    }
+    const post = (message: ToWorker): void => { thread.postMessage(message) }
     const answer = (id: number, pending: Promise<unknown>): void => {
-      void pending
-        .then(
-          (value) => ({ value }),
-          (error: unknown) => ({ error: describeError(error) }),
-        )
-        .then((settled) => {
-          post({ type: 'settle', id, outcome: settled })
-        })
+      void pending.then(value => ({ value }), (error: unknown) => ({ error: describeError(error) })).then((settled) => {
+        post({ type: 'settle', id, outcome: settled })
+      })
     }
     const onMessage = (message: FromWorker): void => {
       switch (message.type) {
         case 'exec': {
           const pending = exec(message.argv, {
             // Both streams of a result fit one message at two bytes per UTF-16 code unit, beside a margin for the rest.
-            ...message.options,
-            tailBytes: Math.max(0, Math.floor((maxMessageBytes - 4096) / 4)),
-            killGraceMs,
-            signal: runSignal,
+            ...message.options, tailBytes: Math.max(0, Math.floor((maxMessageBytes - 4096) / 4)), killGraceMs, signal: runSignal,
             sandbox,
           })
-          const settled = pending.then(
-            () => {},
-            () => {
-              // The worker receives the failure; the run's answer and shutdown only wait for process cleanup.
-            },
-          )
+          const settled = pending.then(() => {}, () => {
+            // The worker receives the failure; the run's answer and shutdown only wait for process cleanup.
+          })
           runProcesses.push(settled)
           processes.add(settled)
-          void settled.then(() => {
-            processes.delete(settled)
-          })
+          void settled.then(() => { processes.delete(settled) })
           answer(message.id, pending)
           return
         }
@@ -400,9 +329,7 @@ export function serveConnection(options: ConnectionOptions): Promise<Error> {
           else outcome.resolve(message.outcome.value)
       }
     }
-    const onError = (error: unknown): void => {
-      outcome.reject(reviveError(describeError(error)))
-    }
+    const onError = (error: unknown): void => { outcome.reject(reviveError(describeError(error))) }
     const onExit = (code: number): void => {
       outcome.reject(new Error(`Execution host worker exited with code ${code} during the run`))
     }
@@ -412,11 +339,7 @@ export function serveConnection(options: ConnectionOptions): Promise<Error> {
     const cancel = (): void => {
       post({ type: 'cancel', reason: describeError(signal.reason) })
       stopping = setTimeout(() => {
-        outcome.reject(
-          new Error(
-            `Execution host run did not stop within ${stopMs} ms of its cancellation; its worker was terminated`,
-          ),
-        )
+        outcome.reject(new Error(`Execution host run did not stop within ${stopMs} ms of its cancellation; its worker was terminated`))
         terminate(worker)
       }, stopMs)
     }
@@ -437,75 +360,54 @@ export function serveConnection(options: ConnectionOptions): Promise<Error> {
   }
 
   const copies = new Set<Promise<void>>()
-  const peer: RpcPeer = new RpcPeer(
-    options.input,
-    options.output,
-    HANDSHAKE_LIMITS,
-    async (method, params, signal) => {
-      if (method === 'auth') {
-        if (session !== undefined) throw new Error('Execution host connection is already authenticated')
-        const request = authRequestSchema.parse(params)
-        const refusal = handshakeRefusal(request, identity)
-        if (refusal !== undefined) throw refusal
-        const mechanism = options.mechanisms.find((accepted) => request.mechanisms.includes(accepted))
-        if (mechanism === undefined) {
-          throw new Error(
-            `Execution host daemon accepts ${options.mechanisms.join(', ')}; the host offered ${request.mechanisms.join(', ')}`,
-          )
-        }
-        const { killGraceMs, ...limits } = request.limits
-        // The probe runs once per connection, at the handshake that first needs its verdict.
-        const capability = options.sandbox ?? daemonCapability()
-        const reply = {
-          mechanism,
-          protocol: EXEC_HOST_PROTOCOL_VERSION,
-          capabilities: EXEC_HOST_CAPABILITIES,
-          platform: identity.platform,
-          cwd: process.cwd(),
-          home: daemonHome(),
-          sandbox: capability,
-          daemon: identity,
-        }
-        // Nothing below throws, so the handshake ends only when `auth` succeeds.
-        session = {
-          maxMessageBytes: limits.maxMessageBytes,
-          killGraceMs,
-          cancelGraceMs: limits.cancelGraceMs,
-          sandbox: capability,
-        }
-        peer.endHandshake(limits)
-        clearTimeout(deadline)
-        return reply
+  const peer: RpcPeer = new RpcPeer(options.input, options.output, HANDSHAKE_LIMITS, async (method, params, signal) => {
+    if (method === 'auth') {
+      if (session !== undefined) throw new Error('Execution host connection is already authenticated')
+      const request = authRequestSchema.parse(params)
+      const refusal = handshakeRefusal(request, identity)
+      if (refusal !== undefined) throw refusal
+      const mechanism = options.mechanisms.find(accepted => request.mechanisms.includes(accepted))
+      if (mechanism === undefined) {
+        throw new Error(`Execution host daemon accepts ${options.mechanisms.join(', ')}; the host offered ${request.mechanisms.join(', ')}`)
       }
-      /* v8 ignore next -- the peer closes on any other request until the handshake ends. */
-      if (session === undefined) throw new Error('Execution host connection is not authenticated')
-      switch (method) {
-        case 'run': {
-          const { run, hash, definition, args, sandbox } = runSchema.parse(params)
-          // The run's facts fix its file guard and whether its commands can run wrapped, before its worker exists.
-          const facts = runSandbox(sandbox, session.sandbox, process.cwd())
-          return await execute(session, run, { hash, ...admit(hash, definition), args, sandbox: facts }, signal)
-        }
-        default:
-          throw new Error(`Unknown execution host method: ${method}`)
+      const { killGraceMs, ...limits } = request.limits
+      // The probe runs once per connection, at the handshake that first needs its verdict.
+      const capability = options.sandbox ?? daemonCapability()
+      const reply = {
+        mechanism,
+        protocol: EXEC_HOST_PROTOCOL_VERSION,
+        capabilities: EXEC_HOST_CAPABILITIES,
+        platform: identity.platform,
+        cwd: process.cwd(),
+        home: daemonHome(),
+        sandbox: capability,
+        daemon: identity,
       }
-    },
-    {
-      handshake: 'auth',
-      copyHandler: async (path, copyOptions, stream, signal) => {
-        const copy = serveCopy(path, copyOptions, stream, signal)
-        copies.add(copy)
-        try {
-          await copy
-        } finally {
-          copies.delete(copy)
-        }
-      },
-    },
-  )
-  const stop = (): void => {
-    peer.close(asError(options.signal?.reason))
-  }
+      // Nothing below throws, so the handshake ends only when `auth` succeeds.
+      session = {
+        maxMessageBytes: limits.maxMessageBytes, killGraceMs, cancelGraceMs: limits.cancelGraceMs, sandbox: capability,
+      }
+      peer.endHandshake(limits)
+      clearTimeout(deadline)
+      return reply
+    }
+    /* v8 ignore next -- the peer closes on any other request until the handshake ends. */
+    if (session === undefined) throw new Error('Execution host connection is not authenticated')
+    switch (method) {
+      case 'run': {
+        const { run, hash, definition, args, sandbox } = runSchema.parse(params)
+        // The run's facts fix its file guard and whether its commands can run wrapped, before its worker exists.
+        const facts = runSandbox(sandbox, session.sandbox, process.cwd())
+        return await execute(session, run, { hash, ...admit(hash, definition), args, sandbox: facts }, signal)
+      }
+      default: throw new Error(`Unknown execution host method: ${method}`)
+    }
+  }, { handshake: 'auth', copyHandler: async (path, copyOptions, stream, signal) => {
+    const copy = serveCopy(path, copyOptions, stream, signal)
+    copies.add(copy)
+    try { await copy } finally { copies.delete(copy) }
+  } })
+  const stop = (): void => { peer.close(asError(options.signal?.reason)) }
   options.signal?.addEventListener('abort', stop, { once: true })
   return peer.closed.then(async (reason) => {
     await Promise.allSettled(copies)
@@ -514,7 +416,7 @@ export function serveConnection(options: ConnectionOptions): Promise<Error> {
     closed = true
     for (const worker of idle) terminate(worker)
     // A busy worker ends once its run settles, which cancellation bounds by half of the grace.
-    await Promise.all(Array.from(workers, (worker) => worker.exited))
+    await Promise.all(Array.from(workers, worker => worker.exited))
     await Promise.all(processes)
     return reason
   })
@@ -609,10 +511,9 @@ class OutputTail {
    */
   text(): string {
     const { ring, start, size } = this
-    const bytes =
-      start + size <= ring.length
-        ? ring.subarray(start, start + size)
-        : Buffer.concat([ring.subarray(start), ring.subarray(0, start + size - ring.length)])
+    const bytes = start + size <= ring.length
+      ? ring.subarray(start, start + size)
+      : Buffer.concat([ring.subarray(start), ring.subarray(0, start + size - ring.length)])
     let skip = 0
     // A discarded front can split a character, which leaves at most three of its continuation bytes.
     while (this.truncated && skip < 3 && skip < bytes.length && ((bytes[skip] as number) & 0xc0) === 0x80) skip++
@@ -621,8 +522,7 @@ class OutputTail {
 }
 
 async function exec(
-  argv: readonly string[],
-  { cwd, input, tailBytes, killGraceMs, signal, sandbox }: ExecOptions,
+  argv: readonly string[], { cwd, input, tailBytes, killGraceMs, signal, sandbox }: ExecOptions,
 ): Promise<ExecHostExecResult> {
   // A confined run spawns its runner, which spawns the command; the separator keeps a wrapped argv from reading as
   // runner flags, and the wrap carries the dialect that classifies this mechanism's denials.
@@ -637,34 +537,27 @@ async function exec(
       // Without input, standard input is the null device, as for a local child whose stdin is ignored: a program such
       // as ripgrep reads a pipe on standard input instead of its working directory.
       const options = { cwd, detached: process.platform !== 'win32' }
-      const child =
-        input === undefined
-          ? spawn(command, args, { ...options, stdio: ['ignore', 'pipe', 'pipe'] })
-          : spawn(command, args, { ...options, stdio: ['pipe', 'pipe', 'pipe'] })
+      const child = input === undefined
+        ? spawn(command, args, { ...options, stdio: ['ignore', 'pipe', 'pipe'] })
+        : spawn(command, args, { ...options, stdio: ['pipe', 'pipe', 'pipe'] })
       // Both streams are read until the command exits; each keeps its last `tailBytes` bytes.
       const output = { stdout: new OutputTail(tailBytes), stderr: new OutputTail(tailBytes) }
       let failure: Error | undefined
       for (const stream of ['stdout', 'stderr'] as const) {
-        child[stream].on('data', (chunk: Buffer) => {
-          output[stream].push(chunk)
-        })
+        child[stream].on('data', (chunk: Buffer) => { output[stream].push(chunk) })
       }
       const abort = (): void => {
         failure ??= asError(signal.reason)
         signalTree(child, 'SIGTERM')
         // The group may outlive its direct child; shutdown waits until escalation reaches it.
-        escalation = new Promise((resolve) =>
-          setTimeout(() => {
-            signalTree(child, 'SIGKILL')
-            resolve()
-          }, killGraceMs),
-        )
+        escalation = new Promise(resolve => setTimeout(() => {
+          signalTree(child, 'SIGKILL')
+          resolve()
+        }, killGraceMs))
       }
       signal.addEventListener('abort', abort, { once: true })
       // Under confinement the runner starts first, so a spawn rejection means the command never ran.
-      child.on('error', (error) => {
-        failure ??= spawnFailure(confinement, error)
-      })
+      child.on('error', (error) => { failure ??= spawnFailure(confinement, error) })
       child.on('close', (exitCode, exitSignal) => {
         signal.removeEventListener('abort', abort)
         const stderr = output.stderr.text()

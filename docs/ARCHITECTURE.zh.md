@@ -22,16 +22,21 @@
 | 组合包补丁清单 | DSH bundle 通过 `dsh.bundle.patch` 声明、用于调整 Loader 行的 `cordis.patch.yml` 文件。 |
 | 插件列表       | 主包详情页中通过 `pluginManager` 管理替换插件包的面板。                                 |
 
-## 3. Bundle 包契约
+## 3. Bundle 包契约与子包目录规范
 
-- 每个 bundle 包的 `package.json` 必须声明指向 `./cordis.patch.yml` 的 `dsh.bundle.patch`、面向受支持 DSH 版本的 `engines.dsh`，以及包含 `lib`、`cordis.patch.yml`、`locale` 和 `icon.svg` 的 `files` 列表。`files` 和 `exports` 不得包含 `patch.json` 或 `upstream.json`。
-- 客户端 bundle 还要声明 `dsh.client`（`platform: "web"` 以及与被替换官方包相同的 `inject` 包名列表），并添加 `exports["./client"]` 入口。客户端模块注册 id（`dshClientBundle({ id: ... })`）必须等于本包 `name`；不要沿用官方包名，否则会跟残留行冲突或重复注册。
-- 多语言标题和描述放在 `locale/<code>.json` 的 `meta.title` 与 `meta.description` 下，`icon.svg` 提供图标。插件列表的内置条目来自 `src/catalog.ts`，已安装包优先使用 `BundleInfo.meta`。
-- `src/` 是对应官方 `@deepseek-ai/*` 包的完整源码副本并应用了本包的修改。UI 定制代码放在 `src/client/features/`。保留上游 MIT `LICENSE` 与署名；绝不发布到 `@deepseek-ai` scope。`upstream.json` 只用于维护时记录上游源码版本与文件哈希：它不在 `files` 或 `exports` 中发布，也不参与运行时。
+- 每个子包只保留四类内容：
+  - **上游原样文件**：`src/` 下未修改的源码、`README.md`、`README.zh.md`、`README.i18n.yaml`、`LICENSE` 以及非 `en`/`zh` 的 `locale/*.json`，必须与官方 npm tarball 逐字节一致，不重排格式、不加本仓库的 i18n switcher。上游 README 不参与仓库文档 i18n 校验。
+  - **最小源码补丁**：对上游文件的必要改动，以及新增的功能模块（如 `src/client/features/`）。`src/` 放在 `.prettierignore` 中跳过格式化，lint 与类型检查仍然生效。
+  - **bundle 与构建文件**：`cordis.patch.yml`（标准 Loader patch，YAML 格式）、`package.json`、`tsconfig.json`、`vite.config.ts` 和 `icon.svg`。
+  - **本包说明与测试**：`docs/DETAIL.md`、`docs/DETAIL.zh.md` 和 `tests/`（测试不放在 `src/` 内）。
+- 子包禁止携带 `upstream.json`、`patch.json` 或 `package.json.dsh.patchPack`。溯源信息、标题描述文案和源码补丁统一放在仓库根目录的 `patches.json` 和 `patches/<name>/*.patch`（标准 git 补丁）。根 `patches/` 存的是 unified diff 而不是第二份源码副本，主包运行时不读取它们。
+- `package.json` 只声明官方 DSH 字段（`dsh.bundle.patch: "./cordis.patch.yml"`、客户端包的 `dsh.client`（`platform: "web"` 与官方相同的 `inject`）、`engines.dsh`、`icon`）以及必要的依赖和 `exports`。客户端模块注册 id（`dshClientBundle({ id })`）等于本包 `name`。`package.json`、`tsconfig.json` 和 `locale/en.json`/`zh.json` 由 `vpx tools/upstream.ts sync` 统一生成，不手工改版本号或 catalog 引用。
+- `locale/en.json` 和 `locale/zh.json` 写 `meta.title`、`meta.description` 以及官方支持的 `meta.detail`（分别指向 `docs/DETAIL.md` 和 `docs/DETAIL.zh.md`）。官方 `pluginManager` 的详情页正文优先读取 `meta.detail` 指定的文档，因此用户看到的是本包的说明，而上游 `README*` 保持原样不被改写。`src/catalog.ts` 的兜底文案必须与 `patches.json` 中的 `title`/`description` 一致（有单元测试保证）。
+- 多来源包（如 `dsh-exec-host` 需要内嵌 `dsh-exec-host-ssh` 和 `dsh-exec-host-ssh-config` 源码以部署本包的 `daemon.js`）在 `patches.json` 的 `extraSources` 里声明上游包、源目录、目标目录和 import 重写规则，由脚本自动拷贝并重写相对 import，不在子包里手工维护一份分叉源码。
 
 ## 4. 行覆盖
 
-子包 `cordis.patch.yml` 自带行覆盖声明，`package.json` 同时声明 `dsh.patchPack.overrides` 显式映射：
+子包 `cordis.patch.yml` 自带行覆盖声明（bundle 自带的覆盖在 profile 层之上生效；主包还会为当前启用的替换包在 profile `cordis.patch.yml` 末尾维护受管禁用块，保证顺序无关）：
 
 ```yaml
 - id: <official-row-id>
@@ -42,9 +47,9 @@
       name: '<package name or subpath entry>'
 ```
 
-主包 Host 入口（`src/index.ts` 与 `src/host-runtime.ts` 的 `OverrideRuntime`）在 profile 中有 `profileContext` 时启动，对所有 `CATALOG` 内处于启用状态的替换插件包统一生效，不硬编码行 id：
+主包 Host 入口（`src/index.ts` 与 `src/host/runtime.ts` 的 `OverrideRuntime`）在 profile 中有 `profileContext` 时启动，对所有 `CATALOG` 内处于启用状态的替换插件包统一生效，不硬编码行 id：
 
-- 映射解析：优先读取子包 `package.json` 的 `dsh.patchPack.overrides`（`[{ target, row }]`）；未声明时从子包 `cordis.patch.yml` 自动推导（非 `insert` 且 `disabled: true` 的非本包行与 `insert` 的本包行按声明顺序配对）。`src/overrides.ts` 是纯函数实现，有单元测试。
+- 映射解析：只读取子包官方声明 `dsh.bundle.patch` 指向的补丁文件，将非 `insert` 且 `disabled: true` 的非本包行与 `insert` 的本包行按声明顺序配对，不需要任何私有 manifest 字段。实现位于 `src/host/overrides.ts`。
 - 受管禁用块：主包在 profile `cordis.patch.yml` 末尾的标记注释之间（`# >>> dsh-patch-pack managed replacements ...`）写入每个被覆盖官方行的 `disabled: true`，停用时移除。profile `cordis.patch.yml` 在组合顺序上位于所有 bundle patch 之后，因此无论 `dsh.profile.bundles` 顺序如何（例如官方 `client-ui-exec-host` 被追加在替换包后面），官方行都不会被重新启用；受管块编辑不触碰块外的用户配置和注释。
 - 双向配置同步：对每一对 `(target, row)`，主包读取官方 `configEditor.configuration()` 得到的磁盘层配置（不依赖禁用中间态的运行时对象），监听 `app-boot/config-reload`、`loader/config-update` 和 `internal/commit`（只在根 `AsyncResource` 上下文中调度以避开 HMR 嵌套事务限制），检测哪一侧发生了持久化变更并把配置写入另一侧（修改 `profile cordis.patch.yml` 的最后一条该 id 配置项或追加新项）。首次配对以官方行配置合并替换行默认配置；禁止用空配置覆盖非空配置。停用或卸载替换包后，官方行恢复启用并保留同步后的最新配置。
 - 会话系统提示词：主包通过 `ctx.inject(['systemPrompt'], ...)` 注册名为 `dsh-patch-pack:replacements` 的 prompt section（`order: 3050`），动态输出当前生效的 `官方行 -> 替换行` 映射和双向配置同步规则，提示 agent 优先改替换行配置、不要手动重新启用被禁用的官方行，也不需要手动调整 `bundles` 顺序。
@@ -80,8 +85,9 @@
 
 - 所有手写代码、配置和脚本都是 TypeScript。脚本放在 `tools/*.ts`，用 `vpx tools/<name>.ts` 运行。
 - `vp run -r build` 构建每个包的 `lib` 输出；`lib/` 不提交。`tools/client-bundle.ts` 会规范化子包 CSS Modules 的类名哈希并去掉与检出路径相关的模块注释，因此子包 `lib/client.js` 在任何检出目录下字节一致；主包客户端不使用 CSS Modules，而是像 `dsh-pstack` 一样通过 `src/client/styles.css?inline` 导出普通前缀类名（`dpp-`）的 `stylesheets` 元数据由模块加载器注入（`?inline` 的类型由 `tsconfig.json` 引入的 `vite-plus/client` 官方类型提供，不手写 CSS 模块声明）。`dsh-exec-host` 的守护进程入口也会去掉相对路径模块头注释。
-- `vp run verify` 按顺序运行 `vp check`、`vpx tools/i18n.ts verify`、`vp run -r build` 和 `vp run -r test`。`vp run doctor` 打印仓库、DSH 环境、每个包的 `dsh.bundle.patch` 路径和 `CATALOG` 插件清单；它是只读的，不检查安装状态。
-- `src/tests/` 覆盖内置 catalog、插件列表视图模型和语言字典；`tests/` 覆盖发布元数据和确定性构建辅助函数。各包测试只覆盖本包源码行为与构建产物。
+- `tools/upstream.ts` 提供 `sync`（从上游 tarball + `patches/*.patch` 重建子包）、`capture`（把子包 `src/` 改动导出为 `patches/<name>/*.patch`）、`diff`（查看子包相对上游的差异）和 `check`（校验上游未改文件字节一致、补丁可干净应用、无自定义元文件）。
+- `vp run verify` 按顺序运行 `vp check`、`vpx tools/i18n.ts verify`、`vpx tools/upstream.ts check`、`vp run -r build` 和 `vp run -r test`。`vp run doctor` 打印仓库、DSH 环境、每个包的 `dsh.bundle.patch` 路径和 `CATALOG` 插件清单；它是只读的，不检查安装状态。
+- `src/tests/` 覆盖内置 catalog、插件列表视图模型、行覆盖推导和语言字典；根 `tests/` 覆盖发布元数据、确定性构建辅助函数、exports 完整性和上游同步脚本；子包测试放在各自 `tests/` 目录，覆盖功能源码行为与构建产物。
 - 真实安装路径在隔离 `DSH_HOME` 的 profile 中验证：用 `pluginManager` 安装、启停、更新和卸载 bundle，确认安装后官方行被接管、停用或卸载后官方行恢复。同一包在两个不同检出目录构建出的 sha256 必须一致。
 
 ## 7. 发布模型

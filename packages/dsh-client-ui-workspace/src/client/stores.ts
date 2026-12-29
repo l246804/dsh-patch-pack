@@ -49,7 +49,10 @@ type WorkspaceViewActions = {
   ) => void
   setGroupExpanded: (draft: WorkspaceViewState, key: string, expanded: boolean) => void
   retainAccountKeys: (draft: WorkspaceViewState, workspaceKeys: readonly string[]) => void
-  syncSessionOrders: (draft: WorkspaceViewState, orders: Readonly<Record<string, readonly string[]>>) => void
+  syncSessionOrders: (
+    draft: WorkspaceViewState,
+    orders: Readonly<Record<string, readonly string[]>>,
+  ) => void
   setSessionOrder: (
     draft: WorkspaceViewState,
     accountKey: string,
@@ -73,7 +76,9 @@ type WorkspaceViewActions = {
 }
 
 /** Copy read-only projections into the persisted mutable store representation. */
-function copySessionOrders(orders: Readonly<Record<string, readonly string[]>>): Record<string, string[]> {
+function copySessionOrders(
+  orders: Readonly<Record<string, readonly string[]>>,
+): Record<string, string[]> {
   return Object.fromEntries(Object.entries(orders).map(([key, order]) => [key, [...order]]))
 }
 
@@ -92,20 +97,18 @@ export function createWorkspaceViewStore(): EngineStoreHandle<WorkspaceViewState
     }),
     persist: 'dsh.workspace.view.v5',
     actions: {
-      setGroupBy: (d, mode: SessionGroupBy) => {
-        d.groupBy = mode
-      },
+      setGroupBy: (d, mode: SessionGroupBy) => { d.groupBy = mode },
       setOrderBy: (d, mode: SessionOrderBy, initialOrders) => {
         if (mode === d.orderBy) return
         d.sessionOrderByAccount = mode === 'manual' ? copySessionOrders(initialOrders) : {}
         d.orderBy = mode
       },
-      setGroupExpanded: (d, key: string, expanded: boolean) => {
-        d.groupExpansion[key] = expanded
-      },
+      setGroupExpanded: (d, key: string, expanded: boolean) => { d.groupExpansion[key] = expanded },
       retainAccountKeys: (d, workspaceKeys: readonly string[]) => {
         const retained = new Set(workspaceKeys)
-        d.groupExpansion = Object.fromEntries(Object.entries(d.groupExpansion).filter(([key]) => retained.has(key)))
+        d.groupExpansion = Object.fromEntries(
+          Object.entries(d.groupExpansion).filter(([key]) => retained.has(key)),
+        )
         d.sessionOrderByAccount = Object.fromEntries(
           Object.entries(d.sessionOrderByAccount).filter(([key]) => retained.has(key)),
         )
@@ -123,32 +126,24 @@ export function createWorkspaceViewStore(): EngineStoreHandle<WorkspaceViewState
       },
       pinSessionOrder: (d, sessionId, accountKeys, source) => {
         const selected = new Set(accountKeys)
-        d.sessionOrderByAccount = Object.fromEntries(
-          Object.entries(source.members).map(([key, members]) => {
-            const order = reconcileManualOrder(members, d.sessionOrderByAccount[key], source.summaries, source.rowState)
-            return [key, selected.has(key) ? [sessionId, ...order.filter((id) => id !== sessionId)] : order]
-          }),
-        )
+        d.sessionOrderByAccount = Object.fromEntries(Object.entries(source.members).map(([key, members]) => {
+          const order = reconcileManualOrder(members, d.sessionOrderByAccount[key], source.summaries, source.rowState)
+          return [key, selected.has(key) ? [sessionId, ...order.filter(id => id !== sessionId)] : order]
+        }))
       },
       placeForkOrder: (d, childId, sourceId, accountKeys, source) => {
         if (d.orderBy !== 'manual') return
         const selected = new Set(accountKeys)
         for (const [key, members] of Object.entries(source.members)) {
           if (!selected.has(key) || d.sessionOrderByAccount[key]?.includes(childId)) continue
-          const order: string[] = reconcileManualOrder(
-            members,
-            d.sessionOrderByAccount[key],
-            source.summaries,
-            source.rowState,
-          ).filter((id) => id !== childId)
+          const order: string[] = reconcileManualOrder(members, d.sessionOrderByAccount[key], source.summaries, source.rowState)
+            .filter(id => id !== childId)
           const at = order.indexOf(sourceId)
           if (at === -1) continue
           d.sessionOrderByAccount[key] = [...order.slice(0, at), childId, ...order.slice(at)]
         }
       },
-      setArchivedFilter: (d, filter: ArchivedFilter) => {
-        d.archivedFilter = filter
-      },
+      setArchivedFilter: (d, filter: ArchivedFilter) => { d.archivedFilter = filter },
     },
   })
 }

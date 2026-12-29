@@ -17,73 +17,29 @@ import { ExecHostError, SANDBOX_UNAVAILABLE } from './errors.ts'
 import { ExecHostHandle } from './handle.ts'
 import { copyOnPeer } from './copy.ts'
 import {
-  asError,
-  definitionHash,
-  EXEC_HOST_PROTOCOL_UNSUPPORTED,
-  EXEC_HOST_PROTOCOL_VERSION,
-  EXEC_HOST_REQUIRED_CAPABILITIES,
-  MIN_LIMIT_BYTES,
-  RemoteRequestError,
-  RpcNotSentError,
-  RpcPeer,
-  missingCapabilities,
-  protocolUnsupportedMessage,
+  asError, definitionHash, EXEC_HOST_PROTOCOL_UNSUPPORTED,
+  EXEC_HOST_PROTOCOL_VERSION, EXEC_HOST_REQUIRED_CAPABILITIES, MIN_LIMIT_BYTES, RemoteRequestError, RpcNotSentError,
+  RpcPeer, missingCapabilities, protocolUnsupportedMessage,
   type RunDefinition,
 } from './protocol.ts'
 import { packageVersion } from './version.ts'
 import type {
-  ExecHostAuthMechanism,
-  ExecHostCapabilities,
-  ExecHostChannel,
-  ExecHostChannelSecurity,
-  ExecHostConfirmation,
-  ExecHostCopyOptions,
-  ExecHostCopyRequest,
-  ExecHostCopyResult,
-  ExecHostFunction,
-  ExecHostHandler,
-  ExecHostHandlers,
-  ExecHostInfo,
-  ExecHostLimits,
-  ExecHostOpenProgressReporter,
-  ExecHostOpenStage,
-  ExecHostTransport,
-  ExecHostValue,
+  ExecHostAuthMechanism, ExecHostCapabilities, ExecHostChannel, ExecHostChannelSecurity, ExecHostConfirmation,
+  ExecHostCopyOptions, ExecHostCopyRequest, ExecHostCopyResult, ExecHostFunction, ExecHostHandler, ExecHostHandlers,
+  ExecHostInfo, ExecHostLimits, ExecHostOpenProgressReporter, ExecHostOpenStage, ExecHostTransport, ExecHostValue,
 } from './types.ts'
 
 export { ExecHostError, SANDBOX_DENIED, SANDBOX_UNAVAILABLE, type ExecHostErrorCode } from './errors.ts'
 export { EXEC_HOST_DAEMON_UPGRADE_REQUIRED } from './protocol.ts'
 export type { ExecHostHandle } from './handle.ts'
 export type {
-  ExecHostAuthMechanism,
-  ExecHostCapabilities,
-  ExecHostChannel,
-  ExecHostChannelSecurity,
-  ExecHostConfirmation,
-  ExecHostContext,
-  ExecHostContextFiles,
-  ExecHostCopyOptions,
-  ExecHostCopyRequest,
-  ExecHostCopyResult,
-  ExecHostExecResult,
-  ExecHostExecSandbox,
-  ExecHostFunction,
-  ExecHostHandler,
-  ExecHostHandlers,
-  ExecHostInfo,
-  ExecHostKey,
-  ExecHostLimits,
-  ExecHostOpenContext,
-  ExecHostOpenLogLevel,
-  ExecHostOpenProgressReporter,
-  ExecHostOpenStage,
-  ExecHostRemoteFailure,
-  ExecHostSandbox,
-  ExecHostSandboxCapability,
-  ExecHostSandboxEnforcement,
-  ExecHostSandboxRunner,
-  ExecHostTransport,
-  ExecHostValue,
+  ExecHostAuthMechanism, ExecHostCapabilities, ExecHostChannel, ExecHostChannelSecurity,
+  ExecHostConfirmation, ExecHostContext, ExecHostContextFiles, ExecHostCopyOptions, ExecHostCopyRequest, ExecHostCopyResult,
+  ExecHostExecResult, ExecHostExecSandbox, ExecHostFunction,
+  ExecHostHandler, ExecHostHandlers, ExecHostInfo, ExecHostKey, ExecHostLimits, ExecHostOpenContext,
+  ExecHostOpenLogLevel, ExecHostOpenProgressReporter, ExecHostOpenStage,
+  ExecHostRemoteFailure, ExecHostSandbox, ExecHostSandboxCapability, ExecHostSandboxEnforcement,
+  ExecHostSandboxRunner, ExecHostTransport, ExecHostValue,
 } from './types.ts'
 
 /** Connection and execution bounds shared by registered execution hosts. */
@@ -111,31 +67,19 @@ export interface Config {
 }
 
 const positive = z.number().int().positive().max(2_147_483_647)
-const configSchema = z
-  .object({
-    maxFrameBytes: positive.min(MIN_LIMIT_BYTES),
-    maxMessageBytes: positive.min(MIN_LIMIT_BYTES),
-    maxPending: positive,
-    cancelGraceMs: positive,
-    killGraceMs: positive,
-    connectTimeoutMs: positive,
-  })
-  .strict()
-  .refine(({ maxFrameBytes, maxMessageBytes }) => maxFrameBytes <= maxMessageBytes, {
-    message: 'maxFrameBytes must not exceed maxMessageBytes',
-    path: ['maxFrameBytes'],
-  })
+const configSchema = z.object({
+  maxFrameBytes: positive.min(MIN_LIMIT_BYTES), maxMessageBytes: positive.min(MIN_LIMIT_BYTES),
+  maxPending: positive, cancelGraceMs: positive, killGraceMs: positive, connectTimeoutMs: positive,
+}).strict().refine(({ maxFrameBytes, maxMessageBytes }) => maxFrameBytes <= maxMessageBytes, {
+  message: 'maxFrameBytes must not exceed maxMessageBytes', path: ['maxFrameBytes'],
+})
 
 const versionSchema = z.object({ major: z.number().int().nonnegative(), minor: z.number().int().nonnegative() })
 const capabilitySchema = z.object({
-  runners: z.array(z.enum(['bwrap', 'landlock'])),
-  enforcement: z.enum(['full', 'none']),
+  runners: z.array(z.enum(['bwrap', 'landlock'])), enforcement: z.enum(['full', 'none']),
 })
 const daemonSchema = z.object({
-  version: z.string().min(1),
-  node: z.string().min(1),
-  platform: z.string().min(1),
-  path: z.string().min(1),
+  version: z.string().min(1), node: z.string().min(1), platform: z.string().min(1), path: z.string().min(1),
 })
 /**
  * The `auth` reply: the protocol and capabilities the daemon fixed for this connection, what it can enforce, and the
@@ -143,19 +87,11 @@ const daemonSchema = z.object({
  * still authenticates against this host.
  */
 const authResponseSchema = z.object({
-  mechanism: z.literal('transport'),
-  protocol: versionSchema,
-  capabilities: z.array(z.string().min(1)),
-  platform: z.string(),
-  cwd: z.string(),
-  home: z.string().min(1),
-  sandbox: capabilitySchema,
-  daemon: daemonSchema,
+  mechanism: z.literal('transport'), protocol: versionSchema, capabilities: z.array(z.string().min(1)),
+  platform: z.string(), cwd: z.string(), home: z.string().min(1), sandbox: capabilitySchema, daemon: daemonSchema,
 })
 type AuthResponse = z.infer<typeof authResponseSchema>
-const callSchema = z
-  .object({ run: z.number().int().positive(), method: z.string(), params: z.unknown().optional() })
-  .strict()
+const callSchema = z.object({ run: z.number().int().positive(), method: z.string(), params: z.unknown().optional() }).strict()
 
 /** Result validation and origin handlers of one {@link ExecHostRegistry.define}. */
 export type ExecHostDefineOptions<T, H extends ExecHostHandlers = Record<never, never>> = {
@@ -178,37 +114,33 @@ export type ExecHostDefineOptions<T, H extends ExecHostHandlers = Record<never, 
  * @returns the validated result. Rejects with a {@link ExecHostError} whose code names the failure class,
  * a transport's own `HarnessError`, or, without `awaitStop`, the caller's abort reason.
  */
-export type ExecHostRunner<A extends ExecHostValue, T> = (
-  handle: ExecHostHandle,
-  args: A,
-  options: {
-    /** Cancellation; aborts `env.signal` in the daemon and the run's host handler calls, and never rolls back completed remote effects. */
-    readonly signal: AbortSignal
-    /**
-     * After `signal` aborts, wait for the daemon to report the run stopped instead of rejecting at once. The call then
-     * rejects with `EXEC_HOST_RUN_STOPPED` once every process the run started has ended, resolves with the result when
-     * the run finished before the cancellation reached it, and rejects with `EXEC_HOST_OUTCOME_UNKNOWN` when the
-     * connection ends before the daemon answers; the registry ends it when the daemon has not answered within
-     * `cancelGraceMs`. A cancellation before the run was sent, while connecting or before its request left, also rejects
-     * with `EXEC_HOST_RUN_STOPPED`, because nothing ran.
-     */
-    readonly awaitStop?: boolean
-    /**
-     * Ask a person to agree to a trust decision the transport needs, such as an unknown SSH host key, while the run
-     * waits for the connection. Any waiting run that supplies it may be asked; without one such decisions fail with instructions.
-     * @param question - the decision and the facts to verify.
-     * @returns whether the person agreed.
-     */
-    readonly confirm?: (question: ExecHostConfirmation) => Promise<boolean>
-    /**
-     * The file-effect policy this run executes under, with absolute paths on the target machine. Absent means
-     * `danger-full-access`. The daemon fences the run's file writes itself; where it has no usable runner, a command the
-     * run starts rejects with `SANDBOX_UNAVAILABLE` before it spawns. `sessionId` is host-side backend state and is not
-     * sent.
-     */
-    readonly sandbox?: SandboxExecutionPolicy
-  },
-) => Promise<T>
+export type ExecHostRunner<A extends ExecHostValue, T> = (handle: ExecHostHandle, args: A, options: {
+  /** Cancellation; aborts `env.signal` in the daemon and the run's host handler calls, and never rolls back completed remote effects. */
+  readonly signal: AbortSignal
+  /**
+   * After `signal` aborts, wait for the daemon to report the run stopped instead of rejecting at once. The call then
+   * rejects with `EXEC_HOST_RUN_STOPPED` once every process the run started has ended, resolves with the result when
+   * the run finished before the cancellation reached it, and rejects with `EXEC_HOST_OUTCOME_UNKNOWN` when the
+   * connection ends before the daemon answers; the registry ends it when the daemon has not answered within
+   * `cancelGraceMs`. A cancellation before the run was sent, while connecting or before its request left, also rejects
+   * with `EXEC_HOST_RUN_STOPPED`, because nothing ran.
+   */
+  readonly awaitStop?: boolean
+  /**
+   * Ask a person to agree to a trust decision the transport needs, such as an unknown SSH host key, while the run
+   * waits for the connection. Any waiting run that supplies it may be asked; without one such decisions fail with instructions.
+   * @param question - the decision and the facts to verify.
+   * @returns whether the person agreed.
+   */
+  readonly confirm?: (question: ExecHostConfirmation) => Promise<boolean>
+  /**
+   * The file-effect policy this run executes under, with absolute paths on the target machine. Absent means
+   * `danger-full-access`. The daemon fences the run's file writes itself; where it has no usable runner, a command the
+   * run starts rejects with `SANDBOX_UNAVAILABLE` before it spawns. `sessionId` is host-side backend state and is not
+   * sent.
+   */
+  readonly sandbox?: SandboxExecutionPolicy
+}) => Promise<T>
 
 /** Options of one run. */
 type CallOptions = Parameters<ExecHostRunner<ExecHostValue, unknown>>[2]
@@ -268,9 +200,7 @@ interface ActiveRun {
 }
 
 declare module '@deepseek-ai/cordis' {
-  interface Context {
-    execHosts: ExecHostRegistry
-  }
+  interface Context { execHosts: ExecHostRegistry }
 
   interface Events {
     /**
@@ -292,14 +222,8 @@ declare module '@deepseek-ai/cordis' {
  */
 export class ExecHostRegistry extends Service {
   static Config: schema<Config> = schema.object({
-    maxFrameBytes: schema
-      .natural()
-      .min(MIN_LIMIT_BYTES)
-      .default(1024 * 1024),
-    maxMessageBytes: schema
-      .natural()
-      .min(MIN_LIMIT_BYTES)
-      .default(64 * 1024 * 1024),
+    maxFrameBytes: schema.natural().min(MIN_LIMIT_BYTES).default(1024 * 1024),
+    maxMessageBytes: schema.natural().min(MIN_LIMIT_BYTES).default(64 * 1024 * 1024),
     maxPending: schema.natural().min(1).default(64),
     cancelGraceMs: schema.natural().min(1).default(10_000),
     killGraceMs: schema.natural().min(1).default(2000),
@@ -360,14 +284,9 @@ export class ExecHostRegistry extends Service {
         if (entry === undefined) continue
         connections.delete(handle)
         entry.controller.abort(reason)
-        void entry.connection.then(
-          ({ peer }) => {
-            peer.close(reason)
-          },
-          () => {
-            // The aborted open is reported to the runs that waited for it.
-          },
-        )
+        void entry.connection.then(({ peer }) => { peer.close(reason) }, () => {
+          // The aborted open is reported to the runs that waited for it.
+        })
       }
       this.changed()
     }
@@ -378,9 +297,7 @@ export class ExecHostRegistry extends Service {
     for (const listener of this.ctx.events.dispatch('emit', ['exec-hosts/change'])) {
       try {
         const returned: unknown = listener()
-        void Promise.resolve(returned).catch((error: unknown) => {
-          this.listenerFailed(error)
-        })
+        void Promise.resolve(returned).catch((error: unknown) => { this.listenerFailed(error) })
       } catch (error) {
         this.listenerFailed(error)
       }
@@ -418,11 +335,7 @@ export class ExecHostRegistry extends Service {
    * @param options - cancellation, optional transport trust confirmation, bandwidth limit, compression and progress.
    * @returns the file's absolute path on the execution host, once the copy succeeds.
    */
-  async copy(
-    handle: ExecHostHandle,
-    request: ExecHostCopyRequest,
-    options: ExecHostCopyOptions,
-  ): Promise<ExecHostCopyResult> {
+  async copy(handle: ExecHostHandle, request: ExecHostCopyRequest, options: ExecHostCopyOptions): Promise<ExecHostCopyResult> {
     options.signal.throwIfAborted()
     if (this.disposal !== undefined) throw this.disposal
     if (!isAbsolute(request.localPath) || request.localPath.includes('\0') || request.remotePath.includes('\0')) {
@@ -439,16 +352,10 @@ export class ExecHostRegistry extends Service {
     const signal = AbortSignal.any([options.signal, lifetime.signal, this.lifetime.signal])
     const { confirm } = options
     const copying = this.copyFile(handle, transport, request, {
-      ...options,
-      signal,
-      ...(confirm === undefined
-        ? {}
-        : {
-            confirm: (question) => {
-              signal.throwIfAborted()
-              return abortable(confirm(question), signal)
-            },
-          }),
+      ...options, signal, ...confirm === undefined ? {} : { confirm: (question) => {
+        signal.throwIfAborted()
+        return abortable(confirm(question), signal)
+      } },
     })
     this.copies.add(copying)
     try {
@@ -457,23 +364,16 @@ export class ExecHostRegistry extends Service {
     } catch (cause) {
       signal.throwIfAborted()
       if (cause instanceof HarnessError) throw cause
-      throw new ExecHostError(
-        `File copy for execution host "${handle}" failed: ${asError(cause).message}`,
-        'EXEC_HOST_COPY_FAILED',
-        { cause },
-      )
+      throw new ExecHostError(`File copy for execution host "${handle}" failed: ${asError(cause).message}`, 'EXEC_HOST_COPY_FAILED', { cause })
     } finally {
       this.copies.delete(copying)
     }
   }
 
   private async copyFile(
-    handle: ExecHostHandle,
-    transport: ExecHostTransport,
-    request: ExecHostCopyRequest,
-    options: ExecHostCopyOptions,
+    handle: ExecHostHandle, transport: ExecHostTransport, request: ExecHostCopyRequest, options: ExecHostCopyOptions,
   ): Promise<void> {
-    if (transport.copy !== undefined && (await transport.copy(request, options)) === 'copied') return
+    if (transport.copy !== undefined && await transport.copy(request, options) === 'copied') return
     options.signal.throwIfAborted()
     // One reconnect covers a connection that closed during its handshake; a copy that was sent is never sent again.
     for (let attempt = 0; ; attempt++) {
@@ -498,21 +398,14 @@ export class ExecHostRegistry extends Service {
    * after disposal, and a transport's own `HarnessError`.
    */
   async capabilities(
-    handle: ExecHostHandle,
-    options: { readonly signal: AbortSignal; readonly progress?: ExecHostOpenProgressReporter },
+    handle: ExecHostHandle, options: { readonly signal: AbortSignal; readonly progress?: ExecHostOpenProgressReporter },
   ): Promise<ExecHostCapabilities> {
     options.signal.throwIfAborted()
     if (this.disposal !== undefined) throw this.disposal
     // Opening the connection resolves the registration, which refuses a handle nobody registered; one reconnect covers a
     // daemon that hung up before it answered the handshake.
     for (let attempt = 0; ; attempt++) {
-      const connection = await this.connected(
-        handle,
-        { signal: options.signal },
-        attempt === 0,
-        this.connections,
-        options.progress,
-      )
+      const connection = await this.connected(handle, { signal: options.signal }, attempt === 0, this.connections, options.progress)
       if (connection !== undefined) return connection.capabilities
     }
   }
@@ -539,36 +432,25 @@ export class ExecHostRegistry extends Service {
    * @returns a function that runs `fn` at most once per call.
    */
   define<A extends ExecHostValue, T, H extends ExecHostHandlers = Record<never, never>>(
-    fn: ExecHostFunction<A, NoInfer<H>>,
-    options: ExecHostDefineOptions<T, H>,
+    fn: ExecHostFunction<A, NoInfer<H>>, options: ExecHostDefineOptions<T, H>,
   ): ExecHostRunner<A, T> {
     const source = fn.toString()
     const handlers: ExecHostHandlers = options.handlers ?? {}
     const methods = Object.freeze(Object.getOwnPropertyNames(handlers))
     const definition: Definition<T> = {
-      source,
-      methods,
-      hash: definitionHash({ source, methods }),
-      result: options.result,
-      handlers,
+      source, methods, hash: definitionHash({ source, methods }), result: options.result, handlers,
     }
     return (handle, args, call) => this.call(definition, handle, args, call)
   }
 
-  private async call<T>(
-    definition: Definition<T>,
-    handle: ExecHostHandle,
-    args: ExecHostValue,
-    options: CallOptions,
-  ): Promise<T> {
+  private async call<T>(definition: Definition<T>, handle: ExecHostHandle, args: ExecHostValue, options: CallOptions): Promise<T> {
     if (options.awaitStop === true && options.signal.aborted) throw runStopped(handle, false, options.signal.reason)
     options.signal.throwIfAborted()
     if (this.disposal !== undefined) throw this.disposal
     const registration = this.registration(handle)
     // One reconnect covers a connection that closed before this run was sent, such as a daemon that just went idle.
     for (let attempt = 0; ; attempt++) {
-      if (this.registrations.get(handle) !== registration)
-        throw unreachable(new Error(`Execution host "${handle}" was unregistered`))
+      if (this.registrations.get(handle) !== registration) throw unreachable(new Error(`Execution host "${handle}" was unregistered`))
       const connection = await this.connected(handle, options, attempt === 0)
       if (connection === undefined) continue
       try {
@@ -589,10 +471,7 @@ export class ExecHostRegistry extends Service {
    * @returns the connection, or undefined when it closed before use and one retry remains.
    */
   private async connected(
-    id: ExecHostHandle,
-    options: CallOptions,
-    retry: boolean,
-    connections = this.connections,
+    id: ExecHostHandle, options: CallOptions, retry: boolean, connections = this.connections,
     progress?: ExecHostOpenProgressReporter,
   ): Promise<Connection | undefined> {
     const waiter: Waiter = { confirm: options.confirm, signal: options.signal, progress }
@@ -612,11 +491,7 @@ export class ExecHostRegistry extends Service {
   }
 
   private async send<T>(
-    connection: Connection,
-    handle: ExecHostHandle,
-    definition: Definition<T>,
-    args: ExecHostValue,
-    options: CallOptions,
+    connection: Connection, handle: ExecHostHandle, definition: Definition<T>, args: ExecHostValue, options: CallOptions,
   ): Promise<T> {
     const run = this.nextRun++
     const { source, methods, hash, handlers } = definition
@@ -625,27 +500,17 @@ export class ExecHostRegistry extends Service {
     const awaitStop = options.awaitStop === true
     // Host handlers stop with the host-side run, whether or not the daemon observes the cancellation.
     const finished = new AbortController()
-    this.runs.set(run, {
-      peer: connection.peer,
-      handlers,
-      methods,
-      signal: AbortSignal.any([options.signal, finished.signal]),
-    })
+    this.runs.set(run, { peer: connection.peer, handlers, methods, signal: AbortSignal.any([options.signal, finished.signal]) })
     let value: unknown
     try {
       // Runs carry the definition until the daemon has answered one that carried it; concurrent first runs all carry it.
-      value = await connection.peer.request(
-        'run',
-        {
-          run,
-          hash,
-          ...(definitions.has(hash) ? {} : { definition: { source, methods } }),
-          args,
-          ...(policy === undefined ? {} : { sandbox: policy }),
-        },
-        options.signal,
-        { awaitStop },
-      )
+      value = await connection.peer.request('run', {
+        run,
+        hash,
+        ...definitions.has(hash) ? {} : { definition: { source, methods } },
+        args,
+        ...policy === undefined ? {} : { sandbox: policy },
+      }, options.signal, { awaitStop })
     } catch (error) {
       /* v8 ignore next -- needs the channel to end between the handshake reply and the run request. */
       if (error instanceof RpcNotSentError) throw new ConnectionLostError(error.message, { cause: error })
@@ -657,12 +522,10 @@ export class ExecHostRegistry extends Service {
         const remote = code === undefined ? { name, message } : { name, message, code }
         // A command the daemon could not confine did not run; the refusal keeps its code rather than reading as a run
         // failure.
-        if (code === SANDBOX_UNAVAILABLE)
-          throw new ExecHostError(message, SANDBOX_UNAVAILABLE, { cause: error, remote })
+        if (code === SANDBOX_UNAVAILABLE) throw new ExecHostError(message, SANDBOX_UNAVAILABLE, { cause: error, remote })
         throw new ExecHostError(message, 'EXEC_HOST_RUN_FAILED', { cause: error, remote })
       }
-      if (!connection.peer.failed)
-        throw new ExecHostError(asError(error).message, 'EXEC_HOST_REQUEST_REFUSED', { cause: error })
+      if (!connection.peer.failed) throw new ExecHostError(asError(error).message, 'EXEC_HOST_REQUEST_REFUSED', { cause: error })
       const reason = await withEnd(connection.channel, error, options.signal)
       throw new ExecHostError(reason.message, 'EXEC_HOST_OUTCOME_UNKNOWN', { cause: error })
     } finally {
@@ -672,11 +535,7 @@ export class ExecHostRegistry extends Service {
     definitions.add(hash)
     const parsed = definition.result.safeParse(value)
     if (!parsed.success) {
-      throw new ExecHostError(
-        `Execution host result failed validation: ${parsed.error.message}`,
-        'EXEC_HOST_INVALID_RESULT',
-        { cause: parsed.error },
-      )
+      throw new ExecHostError(`Execution host result failed validation: ${parsed.error.message}`, 'EXEC_HOST_INVALID_RESULT', { cause: parsed.error })
     }
     return parsed.data
   }
@@ -702,23 +561,16 @@ export class ExecHostRegistry extends Service {
     if (existing !== undefined) {
       existing.waiters.add(waiter)
       const { stage } = existing
-      if (!existing.settled && stage !== undefined)
-        this.report(waiter, (progress) => {
-          progress.stage(stage)
-        })
+      if (!existing.settled && stage !== undefined) this.report(waiter, (progress) => { progress.stage(stage) })
       return existing
     }
     const controller = new AbortController()
     const waiters = new Set([waiter])
     const pending = Promise.withResolvers<Connection>()
     const connection = pending.promise
-    const release = (): void => {
-      if (connections.get(id) === entry) connections.delete(id)
-    }
+    const release = (): void => { if (connections.get(id) === entry) connections.delete(id) }
     const entry: Entry = { connection, controller, waiters, settled: false, stage: undefined, release }
-    const settle = (): void => {
-      entry.settled = true
-    }
+    const settle = (): void => { entry.settled = true }
     void connection.then(settle, settle)
     connection.then(({ peer }) => peer.closed).then(release, release)
     connections.set(id, entry)
@@ -744,11 +596,7 @@ export class ExecHostRegistry extends Service {
     }
   }
 
-  private async open(
-    id: ExecHostHandle,
-    signal: AbortSignal,
-    entry: Pick<Entry, 'waiters' | 'stage'>,
-  ): Promise<Connection> {
+  private async open(id: ExecHostHandle, signal: AbortSignal, entry: Pick<Entry, 'waiters' | 'stage'>): Promise<Connection> {
     const { transport } = this.registration(id)
     const { maxFrameBytes, maxMessageBytes, maxPending, cancelGraceMs, killGraceMs, connectTimeoutMs } = this.config
     const { waiters } = entry
@@ -756,27 +604,18 @@ export class ExecHostRegistry extends Service {
     const progress: ExecHostOpenProgressReporter = {
       stage: (stage) => {
         entry.stage = stage
-        for (const waiter of waiters)
-          this.report(waiter, (to) => {
-            to.stage(stage)
-          })
+        for (const waiter of waiters) this.report(waiter, (to) => { to.stage(stage) })
       },
       log: (level, message) => {
         const line = progressText(message)
-        for (const waiter of waiters)
-          this.report(waiter, (to) => {
-            to.log(level, line)
-          })
+        for (const waiter of waiters) this.report(waiter, (to) => { to.log(level, line) })
       },
     }
     // The deadline pauses while a person is asked to confirm trust.
-    const deadline = new Deadline(
-      connectTimeoutMs,
-      () => new Error(`Execution host "${id}" did not connect within ${connectTimeoutMs} ms`),
-    )
+    const deadline = new Deadline(connectTimeoutMs, () => new Error(`Execution host "${id}" did not connect within ${connectTimeoutMs} ms`))
     const aborted = AbortSignal.any([this.lifetime.signal, signal, deadline.signal])
     const confirm = async (question: ExecHostConfirmation): Promise<boolean> => {
-      const asked = [...waiters].find((waiter) => waiter.confirm !== undefined && !waiter.signal.aborted)?.confirm
+      const asked = [...waiters].find(waiter => waiter.confirm !== undefined && !waiter.signal.aborted)?.confirm
       if (asked === undefined) return false
       deadline.pause()
       try {
@@ -789,50 +628,27 @@ export class ExecHostRegistry extends Service {
       const opening = transport.open({ signal: aborted, killGraceMs, confirm, progress })
       const channel = await abortable(opening, aborted).catch((error: unknown) => {
         // A transport that finishes opening after the abort still hands over a channel, which is closed here.
-        void opening.then(
-          (late) => {
-            late.close()
-          },
-          () => {
-            // The transport's own failure is superseded by the abort already reported.
-          },
-        )
+        void opening.then((late) => { late.close() }, () => {
+          // The transport's own failure is superseded by the abort already reported.
+        })
         throw error
       })
       this.channels.add(channel)
-      void channel.ended.finally(() => {
-        this.channels.delete(channel)
-      })
-      const serve = (method: string, params: unknown, served: AbortSignal): Promise<unknown> =>
-        this.serve(peer, method, params, served)
-      const peer = new RpcPeer(
-        channel.input,
-        channel.output,
-        { maxFrameBytes, maxMessageBytes, maxPending, cancelGraceMs },
-        serve,
-      )
-      void channel.ended.then((error) => {
-        peer.close(error)
-      })
-      void peer.closed.then(() => {
-        channel.close()
-      })
+      void channel.ended.finally(() => { this.channels.delete(channel) })
+      const serve = (method: string, params: unknown, served: AbortSignal): Promise<unknown> => this.serve(peer, method, params, served)
+      const peer = new RpcPeer(channel.input, channel.output, { maxFrameBytes, maxMessageBytes, maxPending, cancelGraceMs }, serve)
+      void channel.ended.then((error) => { peer.close(error) })
+      void peer.closed.then(() => { channel.close() })
       progress.stage('start')
       let connection: Connection
       try {
-        const reply = authResponseSchema.parse(
-          await peer.request(
-            'auth',
-            {
-              protocol: EXEC_HOST_PROTOCOL_VERSION,
-              requires: EXEC_HOST_REQUIRED_CAPABILITIES,
-              host: { version: packageVersion() },
-              mechanisms: MECHANISMS[channel.security.kind],
-              limits: { maxFrameBytes, maxMessageBytes, maxPending, cancelGraceMs, killGraceMs },
-            },
-            aborted,
-          ),
-        )
+        const reply = authResponseSchema.parse(await peer.request('auth', {
+          protocol: EXEC_HOST_PROTOCOL_VERSION,
+          requires: EXEC_HOST_REQUIRED_CAPABILITIES,
+          host: { version: packageVersion() },
+          mechanisms: MECHANISMS[channel.security.kind],
+          limits: { maxFrameBytes, maxMessageBytes, maxPending, cancelGraceMs, killGraceMs },
+        }, aborted))
         // The daemon refuses an incompatible handshake itself; a reply is checked here too, so a daemon that does not
         // enforce the verdict cannot serve this host.
         const refusal = handshakeRefusal(reply)
@@ -869,10 +685,7 @@ export class ExecHostRegistry extends Service {
     const call = callSchema.parse(params)
     const run = this.runs.get(call.run)
     if (run === undefined || run.peer !== peer) throw new Error('Execution host run is no longer active')
-    const handler =
-      run.methods.includes(call.method) && Object.hasOwn(run.handlers, call.method)
-        ? run.handlers[call.method]
-        : undefined
+    const handler = run.methods.includes(call.method) && Object.hasOwn(run.handlers, call.method) ? run.handlers[call.method] : undefined
     if (handler === undefined) throw new Error(`Unknown host handler: ${call.method}`)
     // Handler parameter types are erased on the wire; handlers validate untrusted daemon input.
     return await (handler as ExecHostHandler)(call.params, AbortSignal.any([signal, run.signal]))
@@ -886,16 +699,10 @@ export class ExecHostRegistry extends Service {
     this.connections.clear()
     this.copyConnections.clear()
     for (const entry of entries) entry.controller.abort(disposal)
-    await Promise.allSettled(
-      entries.map((entry) =>
-        entry.connection.then(({ peer }) => {
-          peer.close(disposal)
-        }),
-      ),
-    )
+    await Promise.allSettled(entries.map(entry => entry.connection.then(({ peer }) => { peer.close(disposal) })))
     const channels = [...this.channels]
     for (const channel of channels) channel.close()
-    await Promise.allSettled([...channels.map((channel) => channel.ended), ...this.copies])
+    await Promise.allSettled([...channels.map(channel => channel.ended), ...this.copies])
   }
 }
 
@@ -915,7 +722,7 @@ const MECHANISMS: { readonly [K in ExecHostChannelSecurity['kind']]: readonly Ex
 function runPolicy(policy: SandboxExecutionPolicy | undefined): SandboxExecutionPolicy | undefined {
   if (policy === undefined) return undefined
   const { mode, workspaceRoot, additionalWritableRoots } = policy
-  return { mode, workspaceRoot, ...(additionalWritableRoots === undefined ? {} : { additionalWritableRoots }) }
+  return { mode, workspaceRoot, ...additionalWritableRoots === undefined ? {} : { additionalWritableRoots } }
 }
 
 /**
@@ -926,17 +733,10 @@ function runPolicy(policy: SandboxExecutionPolicy | undefined): SandboxExecution
 function handshakeRefusal({ protocol, capabilities, daemon }: AuthResponse): ExecHostError | undefined {
   const missing = missingCapabilities(EXEC_HOST_REQUIRED_CAPABILITIES, capabilities)
   if (protocol.major === EXEC_HOST_PROTOCOL_VERSION.major && missing.length === 0) return undefined
-  return new ExecHostError(
-    protocolUnsupportedMessage({
-      host: {
-        version: packageVersion(),
-        protocol: EXEC_HOST_PROTOCOL_VERSION,
-        requires: EXEC_HOST_REQUIRED_CAPABILITIES,
-      },
-      daemon: { ...daemon, protocol, capabilities },
-    }),
-    EXEC_HOST_PROTOCOL_UNSUPPORTED,
-  )
+  return new ExecHostError(protocolUnsupportedMessage({
+    host: { version: packageVersion(), protocol: EXEC_HOST_PROTOCOL_VERSION, requires: EXEC_HOST_REQUIRED_CAPABILITIES },
+    daemon: { ...daemon, protocol, capabilities },
+  }), EXEC_HOST_PROTOCOL_UNSUPPORTED)
 }
 
 /** A daemon's own protocol refusal during the handshake, as this host reports it. */
@@ -992,10 +792,7 @@ class Deadline {
    * @param ms - total running time before the deadline fires.
    * @param reason - creates the abort reason.
    */
-  constructor(
-    ms: number,
-    private readonly reason: () => Error,
-  ) {
+  constructor(ms: number, private readonly reason: () => Error) {
     this.remaining = ms
     this.resume()
   }
@@ -1015,12 +812,7 @@ class Deadline {
   resume(): void {
     if (this.closed) return
     this.startedAt = Date.now()
-    this.timer = setTimeout(
-      () => {
-        this.controller.abort(this.reason())
-      },
-      Math.max(0, this.remaining),
-    )
+    this.timer = setTimeout(() => { this.controller.abort(this.reason()) }, Math.max(0, this.remaining))
   }
 
   /** Stop the deadline for good. */
@@ -1048,12 +840,8 @@ function abortable<T>(promise: Promise<T>, signal: AbortSignal): Promise<T> {
   // oxlint-disable-next-line typescript/prefer-promise-reject-errors -- preserve the caller's arbitrary AbortSignal reason.
   if (signal.aborted) return Promise.reject(signal.reason)
   return new Promise<T>((resolve, reject) => {
-    const abort = (): void => {
-      reject(asError(signal.reason))
-    }
+    const abort = (): void => { reject(asError(signal.reason)) }
     signal.addEventListener('abort', abort, { once: true })
-    promise.then(resolve, reject).finally(() => {
-      signal.removeEventListener('abort', abort)
-    })
+    promise.then(resolve, reject).finally(() => { signal.removeEventListener('abort', abort) })
   })
 }

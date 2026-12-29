@@ -11,32 +11,30 @@ This guide covers the development workflow for `dsh-patch-pack`. Read the [archi
 
 ```text
 .
-├── src/                      # main bundle: plugin list panel, catalog and client entry
-│   └── tests/                # main bundle source tests
-├── tests/                    # repository-level script tests
+├── src/                      # main bundle: panel, catalog and host runtime
+│   └── tests/                # main bundle tests
+├── tests/                    # repository script tests
 ├── locale/                   # main bundle locale metadata
-├── packages/
-│   └── <name>/               # standalone replacement bundle: source, cordis.patch.yml and locale metadata
-│       ├── cordis.patch.yml  # row override: disable the official row, insert this bundle's row
-│       ├── locale/           # localized plugin metadata
-│       ├── src/tests/        # package source tests
-│       └── tests/            # package build-output tests
+├── patches.json              # upstream provenance, extra sources and localized meta
+├── patches/<name>/*.patch    # minimal git patches against upstream tarballs
+├── packages/<name>/          # child bundle: upstream files + minimal patch + DETAIL notes
+│   ├── cordis.patch.yml      # row override (disable official row, insert patch-pack-* row)
+│   ├── docs/DETAIL*.md       # patch notes referenced by locale meta.detail
+│   ├── locale/               # upstream locales; en/zh carry patch meta + meta.detail
+│   ├── src/                  # upstream source + applied patches (unformatted, byte-verified)
+│   └── tests/                # child feature and build-output tests
 ├── tools/
+│   ├── upstream.ts           # sync/capture/diff/check against official tarballs
+│   ├── upstream-manifest.ts  # package.json and locale meta generator
 │   ├── client-bundle.ts      # shared DSH client bundle build adapter
 │   ├── release.ts            # release checks and packing
-│   ├── bootstrap-oidc.ts     # first-time package + OIDC registration
-│   ├── release-meta.ts       # release metadata from the version tag
-│   ├── release-notes.ts      # release notes from the tag diff
-│   ├── doctor.ts             # local environment report
-│   └── i18n.ts               # document locale checks
+│   ├── i18n.ts               # document locale checks
+│   └── ...
 ├── docs/
-├── bump.config.ts            # bumpp version bump configuration
-├── CONTRIBUTING.md
-├── README.md
 └── ...
 ```
 
-Source tests of the main package and each package live under `src/tests`. Tests that check package build output stay under `packages/<name>/tests`. Repository script tests live under the root `tests/`.
+Main bundle tests live in root `src/tests/`, child package tests (feature behavior and build outputs) live in each child package's `tests/` directory, and repository script tests live in root `tests/`. Never put tests inside a child package's `src/`.
 
 ## Setup
 
@@ -56,6 +54,8 @@ Dependency versions come from the named catalogs in `pnpm-workspace.yaml`. Add o
 | `vp run i18n:verify`       | Verify localized documents and records                     |
 | `vp run i18n:sync`         | Refresh language switchers                                 |
 | `vp run i18n:confirm`      | Update translation records                                 |
+| `vp run upstream:sync`     | Rebuild child packages from upstream tarballs and patches  |
+| `vp run upstream:check`    | Verify child packages match upstream and recorded patches  |
 | `vp run release`           | Bump the root version and sync package versions            |
 | `vp run release:bootstrap` | Publish missing packages' placeholders and attach npm OIDC |
 | `vp run release:check`     | Check publishable package metadata                         |
@@ -68,27 +68,39 @@ Dependency versions come from the named catalogs in `pnpm-workspace.yaml`. Add o
 
 ## Locate the cause
 
-Start from the official package source in the DSH installation directory. Read the module and the call path around the symptom, find the branch that produces the wrong result, and write the reason in the bundle README. Root-cause analysis is a code-reading task: a full `dsh web` start or an Electron desktop install is not required to find where the behavior goes wrong. Before writing a new replacement bundle, check the newest official release tag on GitHub and the installed `0.4.0-rc.1` sources to confirm the defect is not already fixed upstream.
+Start from the official npm package or the sources in the DSH installation directory. Run `vpx tools/upstream.ts diff <name>` to see what a child package currently changes relative to upstream, and check whether upstream already fixed the issue. Write the root-cause notes in that package's `docs/DETAIL.md` and `docs/DETAIL.zh.md`, never in upstream `README*` files.
 
 ## Add or change a replacement bundle
 
-1. Find the official package under `$DSH_INSTALL_DIR/node_modules/@deepseek-ai/`. Copy the official package `src/` into the matching `packages/<name>/src/` as a full source branch, and record `upstream.json` with the upstream package version and original file sha256 hashes. Keep the upstream `LICENSE` and attribution.
-2. Change the behavior in `src/`. UI customizations belong in `src/client/features/`. Run `vp pack` (or `vp run -r build`) in the bundle package; outputs land in `packages/<name>/lib/`. `tools/client-bundle.ts` normalizes CSS Modules class hashes and strips checkout-relative module comments so `lib/*.js` builds to the same bytes from any checkout directory; keep deterministic output when adding new build steps.
-3. Edit `packages/<name>/cordis.patch.yml` to add the row override: disable the target official Loader row by id with `- id: <official row id>` and `disabled: true`, then add a `- insert:` entry whose id starts with `patch-pack-` and whose `name` is this package's name (or a subpath entry such as `@dsh-patch-pack/dsh-exec-host/ssh-config`). Never change the `name` of an existing row. A package that declares `dsh.client` may only be referenced by one active row.
-4. Update `packages/<name>/package.json`: declare `dsh.bundle.patch: "./cordis.patch.yml"`, `engines.dsh`, and `files` entries for `cordis.patch.yml`, `locale`, `lib` and `icon.svg`; add `dsh.client` (`platform: "web"` and the same `inject` names as the official package) and `exports["./client"]` for a client package. Put the localized title and description in `locale/<code>.json` under `meta.title` and `meta.description`. Do not list `patch.json` or `upstream.json` in `files` or `exports`.
-5. Add the entry to `CATALOG` in `src/catalog.ts` (`packageName`, fallback `title` and `description`); it is the single source of built-in plugin list entries. Update the plugin list in `README.md` and `README.zh.md` and run `vpx tools/i18n.ts confirm`.
-6. Run `vp run verify`.
-7. Verify that building from two different checkout paths produces the same sha256, and verify a real install in a profile with an isolated `DSH_HOME`: install, enable, disable, update and uninstall the bundle with `pluginManager`, confirm the official row is taken over after install and restored after disable or uninstall.
+### Add a child package
+
+1. Register the upstream npm package name, version, and tarball SHA-512 integrity (query with `npm view <pkg>@<version> dist.integrity`) under `upstream` in root `patches.json`. Add a `<name>` entry under `packages` with `upstream`, `extraSources` (default `[]`), and `title`/`description` (`en` and `zh`).
+2. Create the child package's base files:
+   - `packages/<name>/cordis.patch.yml`: disable the official row with `- id: <official row id>` and `disabled: true`, then insert a row under `- insert:` with a `patch-pack-` id and a `name` of this package's name (or a subpath entry). Never rename existing rows. A package declaring `dsh.client` may be referenced by only one active row.
+   - `packages/<name>/vite.config.ts`: follow existing child packages and use `dshClientBundle({ id: '@dsh-patch-pack/<name>' })` from `tools/client-bundle.ts`.
+   - `packages/<name>/icon.svg`.
+   - `packages/<name>/docs/DETAIL.md` and `docs/DETAIL.zh.md`: follow the shared template covering reason, changes, install and usage, configuration and compatibility, limitations, and license.
+3. Run `vp run upstream:sync` once to generate the pristine `src/`, `package.json`, and `locale/` (only `cordis.patch.yml` needs to exist first). Edit `src/` directly with minimal source changes, run `vpx tools/upstream.ts capture <name>` to save `patches/<name>/0001-feature.patch`, and run `vp run upstream:sync` again to refresh `package.json` and `tsconfig.json`.
+4. Add the entry to `CATALOG` in `src/catalog.ts` (`packageName` and `title`/`description` must match `patches.json` exactly), and update the lists in root `README.md` and `README.zh.md`.
+5. Run `vp install` (to sync `pnpm-lock.yaml`), `vpx tools/i18n.ts confirm`, and `vp run verify`.
+
+### Change an existing child package
+
+1. Edit only the required spots in `packages/<name>/src/`. Do not format all of `src/` (it is ignored in `.prettierignore`).
+2. Run `vpx tools/upstream.ts capture <name>` to update `patches/<name>/0001-feature.patch` (any `0002+` patches stay in place and serve as its base), then `vp run upstream:sync` to confirm clean regeneration.
+3. For title or description changes, edit `patches.json`, run `vp run upstream:sync`, and update `src/catalog.ts`. For documentation changes, update both `docs/DETAIL.md` and `docs/DETAIL.zh.md`.
+4. Run `vpx tools/i18n.ts confirm` and `vp run verify`.
+
+To move to a newer upstream version, update `version` and `integrity` in `patches.json` and run `vp run upstream:sync`. If a patch no longer applies cleanly, the command reports the failing patch file; reapply the change on the new upstream source and run `capture`.
 
 To remove a replacement bundle (for example when an official release fixes the issue):
 
-1. Delete its directory under `packages/` and its entry in `CATALOG` in `src/catalog.ts`.
-2. Run `vp install` (or `pnpm install`) to update `pnpm-lock.yaml`.
-3. Update the plugin list in `README.md` and `README.zh.md`, run `vpx tools/i18n.ts confirm`, then run `vp run verify`.
+1. Delete `packages/<name>/` and `patches/<name>/`, plus its entries in `patches.json` and `src/catalog.ts`.
+2. Update the lists in root `README.md` and `README.zh.md`, then run `vp install`, `vpx tools/i18n.ts confirm`, and `vp run verify`.
 
 ## Verification
 
-Run the full gate with `vp run verify`. It runs, in order, `vp check`, `vpx tools/i18n.ts verify`, `vp run -r build` and `vp run -r test`. CI runs `vpx tools/release.ts check` and `pnpm run verify`.
+Run the full gate with `vp run verify`. It runs, in order, `vp check`, `vpx tools/i18n.ts verify`, `vpx tools/upstream.ts check`, `vp run -r build`, and `vp run -r test`. CI runs `vpx tools/release.ts check` and `pnpm run verify`.
 
 `src/tests/` covers the built-in catalog, the plugin list view model and the locale dictionaries. `tests/` covers release metadata and deterministic bundle helpers. Package tests cover their own source behavior and build artifacts. The real install path is checked in a profile with an isolated `DSH_HOME`: use `pluginManager` to install, enable, disable, update and uninstall a bundle, and confirm the official row is taken over after install and restored after disable or uninstall.
 

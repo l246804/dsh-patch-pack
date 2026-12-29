@@ -39,28 +39,14 @@ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
  * @param props - the tab, the pane records, the face's registration, and copy.
  * @returns the toggle, or nothing without a workspace.
  */
-export function NavigatorToggle({
-  useTabInfo,
-  useSession,
-  useProjection,
-  useStore,
-  actions,
-  toggleDrawn,
-  t,
-}: FactoryComponentPropsOf<'sidebar.files.navigator.toggle'>): ReactNode {
+export function NavigatorToggle(
+  { useTabInfo, useSession, useProjection, useStore, actions, toggleDrawn, t }: FactoryComponentPropsOf<'sidebar.files.navigator.toggle'>,
+): ReactNode {
   const { panel } = useTabInfo()
-  const cwd = resolveWorkingDirectory(
-    useProjection('workingDirectory'),
-    useSession((s) => s.cwd),
-  )
-  const open = useStore((store) => store.byPane[panel.id]?.open) === true
+  const cwd = resolveWorkingDirectory(useProjection('workingDirectory'), useSession(s => s.cwd))
+  const open = useStore(store => store.byPane[panel.id]?.open) === true
   // Stable, so the control registers once per drawing rather than on every render.
-  const toggleRef = useCallback(
-    (button: HTMLElement | null) => {
-      toggleDrawn(panel.id, button)
-    },
-    [toggleDrawn, panel.id],
-  )
+  const toggleRef = useCallback((button: HTMLElement | null) => { toggleDrawn(panel.id, button) }, [toggleDrawn, panel.id])
   if (cwd === undefined) return null
   const label = t(open ? 'navigator.hide' : 'navigator.show')
   return (
@@ -72,9 +58,7 @@ export function NavigatorToggle({
         aria-label={label}
         aria-expanded={open}
         data-files-navigator-toggle
-        onClick={() => {
-          actions.shown(panel.id, !open)
-        }}
+        onClick={() => { actions.shown(panel.id, !open) }}
       >
         {open ? <IconFolderOpenRegular /> : <IconFolderCloseRegular />}
       </button>

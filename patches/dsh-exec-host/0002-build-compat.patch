@@ -1,0 +1,28 @@
+diff --git a/src/ssh-config/discover.ts b/src/ssh-config/discover.ts
+index 31b7b0a..2e5a64b 100644
+--- a/src/ssh-config/discover.ts
++++ b/src/ssh-config/discover.ts
+@@ -43,7 +43,7 @@ export async function discoverHosts(file: string, options: DiscoveryOptions): Pr
+         const directive = line.param.toLowerCase()
+         if (directive === 'host') {
+           for (const host of words) {
+-            if (host !== '' && !/[!*?\[\]]/.test(host)) aliases.add(host)
++            if (host !== '' && !/[!*?[\]]/.test(host)) aliases.add(host)
+           }
+         }
+         if (directive === 'include' && includeAllHosts) {
+diff --git a/src/ssh/bootstrap/runtime-platform.ts b/src/ssh/bootstrap/runtime-platform.ts
+index d144537..d9317a3 100644
+--- a/src/ssh/bootstrap/runtime-platform.ts
++++ b/src/ssh/bootstrap/runtime-platform.ts
+@@ -3,7 +3,9 @@
+  * Each shell has one static installer body; an operation reaches it only as argument strings, so standard input stays
+  * free for executable bytes.
+  */
+-import { posix as posixPath, win32 as windowsPath, type PlatformPath } from 'node:path'
++import { posix as posixPath, win32 as windowsPath } from 'node:path'
++
++type PlatformPath = typeof posixPath
+ import { deflateRawSync } from 'node:zlib'
+ import { SshExecHostError } from '../errors.ts'
+ import { powershellCommand, powershellLiteral, shellQuote, type SshCommandResult } from '../openssh.ts'

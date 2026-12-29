@@ -34,15 +34,11 @@ export async function downloadRipgrep(download: RipgrepDownload, signal?: AbortS
   const { gunzipSync } = process.getBuiltinModule('node:zlib')
   const controller = new AbortController()
   const stopped = signal === undefined ? controller.signal : AbortSignal.any([controller.signal, signal])
-  const total = setTimeout(() => {
-    controller.abort(new Error(`it did not finish within ${timeoutMs} ms`))
-  }, timeoutMs)
+  const total = setTimeout(() => { controller.abort(new Error(`it did not finish within ${timeoutMs} ms`)) }, timeoutMs)
   let stall: NodeJS.Timeout | undefined
   const waiting = (): void => {
     clearTimeout(stall)
-    stall = setTimeout(() => {
-      controller.abort(new Error(`no data arrived for ${stallTimeoutMs} ms`))
-    }, stallTimeoutMs)
+    stall = setTimeout(() => { controller.abort(new Error(`no data arrived for ${stallTimeoutMs} ms`)) }, stallTimeoutMs)
   }
   const chunks: Uint8Array[] = []
   try {
@@ -76,14 +72,12 @@ export async function downloadRipgrep(download: RipgrepDownload, signal?: AbortS
   }
   const tarball = Buffer.concat(chunks)
   const actual = `sha512-${createHash('sha512').update(tarball).digest('base64')}`
-  if (actual !== integrity)
-    throw new Error(`${url} failed verification: expected integrity ${integrity}, found ${actual}`)
+  if (actual !== integrity) throw new Error(`${url} failed verification: expected integrity ${integrity}, found ${actual}`)
   const archive = gunzipSync(tarball)
-  const text = (header: Buffer, start: number, end: number): string =>
-    header.subarray(start, end).toString('utf8').replace(/\0.*$/s, '')
+  const text = (header: Buffer, start: number, end: number): string => header.subarray(start, end).toString('utf8').replace(/\0.*$/s, '')
   for (let offset = 0; offset + 512 <= archive.length;) {
     const header = archive.subarray(offset, offset + 512)
-    const name = [text(header, 345, 500), text(header, 0, 100)].filter((part) => part !== '').join('/')
+    const name = [text(header, 345, 500), text(header, 0, 100)].filter(part => part !== '').join('/')
     if (name === '') break
     const size = Number.parseInt(text(header, 124, 136).trim(), 8)
     offset += 512

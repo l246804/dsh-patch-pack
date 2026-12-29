@@ -8,21 +8,11 @@ import type { ReactNode, RefObject } from 'react'
 import clsx from 'clsx'
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
 import {
-  IconCloseOutlineRegular,
-  IconPlusOutlineRegular,
-  IconRefreshOutlineRegular,
-  IconTrashOutlineRegular,
-  Tooltip,
+  IconCloseOutlineRegular, IconPlusOutlineRegular, IconRefreshOutlineRegular, IconTrashOutlineRegular, Tooltip,
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type {} from './locales.ts'
 import {
-  addRule,
-  defaultRules,
-  isDefaultRules,
-  removeRule,
-  setRuleEnabled,
-  type ExclusionRule,
-  type RuleInvalidReason,
+  addRule, defaultRules, isDefaultRules, removeRule, setRuleEnabled, type ExclusionRule, type RuleInvalidReason,
 } from './search-rules.ts'
 import css from './FilesBody.module.css'
 
@@ -37,15 +27,7 @@ import css from './FilesBody.module.css'
  * @param props.t - namespace-bound translate.
  * @returns the panel.
  */
-export function SearchSettings({
-  rules,
-  respectGitignore,
-  onRespectGitignore,
-  trigger,
-  onChange,
-  onClose,
-  t,
-}: {
+export function SearchSettings({ rules, respectGitignore, onRespectGitignore, trigger, onChange, onClose, t }: {
   readonly rules: readonly ExclusionRule[]
   readonly respectGitignore: boolean
   readonly onRespectGitignore: (respectGitignore: boolean) => void
@@ -60,9 +42,7 @@ export function SearchSettings({
   const title = useId()
   const error = useId()
   // A control that is about to disappear hands the keyboard to the add field first, so the panel keeps it.
-  const keepFocus = (): void => {
-    add.current?.focus()
-  }
+  const keepFocus = (): void => { add.current?.focus() }
   return (
     <section
       className={css.settings}
@@ -84,34 +64,20 @@ export function SearchSettings({
       }}
     >
       <div className={css.settingsHeader}>
-        <span id={title} className={css.settingsTitle}>
-          {t('settings.title')}
-        </span>
+        <span id={title} className={css.settingsTitle}>{t('settings.title')}</span>
         {!isDefaultRules(rules) && (
           <Tooltip label={t('settings.restore')} side="bottom" portal>
-            <button
-              type="button"
-              className={css.tool}
-              aria-label={t('settings.restore')}
-              data-files-settings-restore
+            <button type="button" className={css.tool} aria-label={t('settings.restore')} data-files-settings-restore
               onClick={() => {
                 keepFocus()
                 onChange(defaultRules())
-              }}
-            >
+              }}>
               <IconRefreshOutlineRegular />
             </button>
           </Tooltip>
         )}
         <Tooltip label={t('settings.close')} side="bottom" portal>
-          <button
-            type="button"
-            className={css.tool}
-            aria-label={t('settings.close')}
-            onClick={() => {
-              onClose(true)
-            }}
-          >
+          <button type="button" className={css.tool} aria-label={t('settings.close')} onClick={() => { onClose(true) }}>
             <IconCloseOutlineRegular />
           </button>
         </Tooltip>
@@ -119,15 +85,8 @@ export function SearchSettings({
       <p className={css.settingsDescription}>{t('settings.description')}</p>
       <div className={clsx(css.rule, css.settingsOption)}>
         <label className={css.ruleLabel}>
-          <input
-            type="checkbox"
-            className={css.ruleCheck}
-            checked={respectGitignore}
-            data-files-respect-gitignore
-            onChange={(event) => {
-              onRespectGitignore(event.target.checked)
-            }}
-          />
+          <input type="checkbox" className={css.ruleCheck} checked={respectGitignore} data-files-respect-gitignore
+            onChange={(event) => { onRespectGitignore(event.target.checked) }} />
           <span className={css.ruleName}>{t('settings.respectGitignore')}</span>
         </label>
       </div>
@@ -162,36 +121,22 @@ export function SearchSettings({
           }}
         />
       </div>
-      {invalid !== undefined && (
-        <p id={error} className={css.settingsError} role="alert">
-          {t(`settings.invalid.${invalid}`)}
-        </p>
-      )}
+      {invalid !== undefined && <p id={error} className={css.settingsError} role="alert">{t(`settings.invalid.${invalid}`)}</p>}
       <ul className={css.rules}>
-        {rules.map((rule) => (
+        {rules.map(rule => (
           <li key={rule.path} className={clsx(css.rule, !rule.enabled && css.ruleOff)} data-files-rule={rule.path}>
             <label className={css.ruleLabel}>
-              <input
-                type="checkbox"
-                className={css.ruleCheck}
-                checked={rule.enabled}
+              <input type="checkbox" className={css.ruleCheck} checked={rule.enabled}
                 aria-label={t('settings.toggle', { path: rule.path })}
-                onChange={(event) => {
-                  onChange(setRuleEnabled(rules, rule.path, event.target.checked))
-                }}
-              />
+                onChange={(event) => { onChange(setRuleEnabled(rules, rule.path, event.target.checked)) }} />
               <span className={css.ruleName}>{rule.path}</span>
             </label>
             <Tooltip label={t('settings.remove', { path: rule.path })} side="bottom" portal>
-              <button
-                type="button"
-                className={css.tool}
-                aria-label={t('settings.remove', { path: rule.path })}
+              <button type="button" className={css.tool} aria-label={t('settings.remove', { path: rule.path })}
                 onClick={() => {
                   keepFocus()
                   onChange(removeRule(rules, rule.path))
-                }}
-              >
+                }}>
                 <IconTrashOutlineRegular />
               </button>
             </Tooltip>

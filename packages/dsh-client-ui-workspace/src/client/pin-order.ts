@@ -28,11 +28,11 @@ export function pinOrderSource(
   list: SessionListState,
   rowState: PinOrderSource['rowState'],
 ): PinOrderSource {
-  const accounted = new Set(workspaces.flatMap((workspace) => workspace.sessionIds))
+  const accounted = new Set(workspaces.flatMap(workspace => workspace.sessionIds))
   return {
     members: Object.fromEntries([
-      ...workspaces.map((workspace) => [workspace.workspaceId, workspace.sessionIds] as const),
-      [UNGROUPED_KEY, list.ids.filter((id) => list.byId[id] !== undefined && !accounted.has(id))],
+      ...workspaces.map(workspace => [workspace.workspaceId, workspace.sessionIds] as const),
+      [UNGROUPED_KEY, list.ids.filter(id => list.byId[id] !== undefined && !accounted.has(id))],
       [FLAT_SESSION_ORDER_KEY, sessionMemberIds(list)],
     ]),
     summaries: list.byId,

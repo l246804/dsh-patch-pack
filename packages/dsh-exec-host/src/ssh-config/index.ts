@@ -34,9 +34,7 @@ if (SshExecHost.Config.dict === undefined) {
   throw new Error('SSH provider does not expose an object configuration schema')
 }
 const sharedSshFields = Object.fromEntries(
-  Object.entries(SshExecHost.Config.dict).filter(
-    ([field]) => !['host', 'handle', 'displayName', 'configFile'].includes(field),
-  ),
+  Object.entries(SshExecHost.Config.dict).filter(([field]) => !['host', 'handle', 'displayName', 'configFile'].includes(field)),
 )
 // The dictionary projection preserves the SSH schema's validation and defaults.
 const sharedSshConfig = schema.object(sharedSshFields) as schema<Config['ssh']>
@@ -50,22 +48,17 @@ export const Config: schema<Config> = schema.object({
   ssh: sharedSshConfig.default({}),
 })
 const objectFields = z.looseObject({})
-const configSchema = z
-  .object({
-    file: z.string().min(1),
-    handlePrefix: z.string().min(1).default('ssh-'),
-    hosts: z.array(z.string().min(1)),
-    debounceMs: z.number().int().nonnegative().max(2_147_483_647),
-    ssh: objectFields.default({}),
-  })
-  .strict()
+const configSchema = z.object({
+  file: z.string().min(1), handlePrefix: z.string().min(1).default('ssh-'), hosts: z.array(z.string().min(1)),
+  debounceMs: z.number().int().nonnegative().max(2_147_483_647),
+  ssh: objectFields.default({}),
+}).strict()
 
 function assertKnownSshFields(input: Record<string, unknown>, fields: Record<string, schema>, prefix = ''): void {
   for (const [field, value] of Object.entries(input)) {
     const path = `${prefix}${field}`
     const fieldSchema = fields[field]
-    if (fieldSchema === undefined || !Object.hasOwn(fields, field))
-      throw new schema.ValidationError(`Unknown SSH configuration field: ${path}`, {})
+    if (fieldSchema === undefined || !Object.hasOwn(fields, field)) throw new schema.ValidationError(`Unknown SSH configuration field: ${path}`, {})
     const nested = fieldSchema.dict
     if (nested !== undefined) assertKnownSshFields(objectFields.parse(value), nested, `${path}.`)
   }
@@ -93,7 +86,7 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
   // OpenSSH reads no user configuration when ~/.ssh/config is absent; any other configured file must exist.
   const optional = file === join(homedir(), '.ssh', 'config')
   const select = (aliases: readonly string[]): readonly string[] =>
-    parsed.hosts.length === 0 ? aliases : parsed.hosts.filter((host) => aliases.includes(host))
+    parsed.hosts.length === 0 ? aliases : parsed.hosts.filter(host => aliases.includes(host))
   const children = new Map<string, Fiber & PromiseLike<Fiber>>()
   let disposed = false
 
@@ -102,27 +95,18 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
     for (const [host, child] of children) {
       if (selected.includes(host)) continue
       children.delete(host)
-      if (parsed.hosts.includes(host))
-        ctx.logger.warn('SSH Host alias "%s" is no longer declared in %s; its execution host is removed', host, file)
+      if (parsed.hosts.includes(host)) ctx.logger.warn('SSH Host alias "%s" is no longer declared in %s; its execution host is removed', host, file)
       await child.dispose()
     }
     for (const host of selected) {
       if (disposed) return
       const handle = ctx.execHosts.handle(`${parsed.handlePrefix}${host}`)
       // A handle registered by another provider stays with that provider.
-      if (children.has(host) || ctx.execHosts.list().some((execHost) => execHost.handle === handle)) continue
+      if (children.has(host) || ctx.execHosts.list().some(execHost => execHost.handle === handle)) continue
       try {
-        const child = ctx.plugin(
-          SshExecHost,
-          SshExecHost.Config(
-            Object.assign({}, common, {
-              host,
-              handle,
-              displayName: host,
-              configFile: file,
-            }),
-          ),
-        )
+        const child = ctx.plugin(SshExecHost, SshExecHost.Config(Object.assign({}, common, {
+          host, handle, displayName: host, configFile: file,
+        })))
         children.set(host, child)
         await child
       } catch (error) {
@@ -152,8 +136,7 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
       failure = error
     }
     if (disposed) return
-    if (current === undefined)
-      ctx.logger.warn('Keeping the SSH Host aliases discovered before the last change: %s', failure)
+    if (current === undefined) ctx.logger.warn('Keeping the SSH Host aliases discovered before the last change: %s', failure)
     watched = current === undefined ? new Set([...watched, ...found]) : found
     const rewatched = await watches.update(watched)
     try {
@@ -179,18 +162,15 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
   const watches = new DirectoryWatch(schedule, (directory, error) => {
     ctx.logger.warn('Cannot watch %s for SSH configuration changes: %s', directory, error)
   })
-  ctx.effect(
-    () => async () => {
-      disposed = true
-      clearTimeout(timer)
-      try {
-        await work
-      } finally {
-        watches.close()
-      }
-    },
-    'exec-host-ssh-config.watch',
-  )
+  ctx.effect(() => async () => {
+    disposed = true
+    clearTimeout(timer)
+    try {
+      await work
+    } finally {
+      watches.close()
+    }
+  }, 'exec-host-ssh-config.watch')
   work = watches.update(watched)
   await work
   // A change made before a new watcher started reporting, which on macOS is shortly after it is created, is read by one

@@ -9,31 +9,16 @@ import { appendFile, mkdir } from 'node:fs/promises'
 import { randomUUID } from 'node:crypto'
 import { dirname, isAbsolute, posix } from 'node:path'
 import type { Context } from '@deepseek-ai/cordis'
-import type {
-  ExecHostChannel,
-  ExecHostConfirmation,
-  ExecHostCopyRequest,
-  ExecHostOpenContext,
-  ExecHostTransport,
-} from '../types.ts'
+import type { ExecHostChannel, ExecHostConfirmation, ExecHostCopyRequest, ExecHostOpenContext, ExecHostTransport } from '../types.ts'
 import { SubprocessExecutableNotFoundError } from '@deepseek-ai/dsh-subprocess'
 import { dshPath, expandHomePath } from '@deepseek-ai/dsh-home-paths'
 import { HarnessError } from '@deepseek-ai/dsh-llm'
 import schema from '@deepseek-ai/schemastery'
 import { z } from 'zod'
 import {
-  commandRunner,
-  connectTimeoutOption,
-  describeEnd,
-  fetchHostKeys,
-  isKnownHost,
-  remoteCommand,
-  resolveDestination,
+  commandRunner, connectTimeoutOption, describeEnd, fetchHostKeys, isKnownHost, remoteCommand, resolveDestination,
   sshOptionQuote,
-  type CommandRunner,
-  type RemoteDaemon,
-  type ScannedKey,
-  type SshDestination,
+  type CommandRunner, type RemoteDaemon, type ScannedKey, type SshDestination,
 } from './openssh.ts'
 import { bootstrapDaemon, loadDaemon, type Installation } from './bootstrap/daemon.ts'
 import { SshExecHostError } from './errors.ts'
@@ -140,11 +125,7 @@ const bootstrapDefaults = {
     sources: ['https://nodejs.org/dist', 'https://npmmirror.com/mirrors/node'] as [string, ...string[]],
     downloadTimeoutMs: 12_000,
   },
-  ripgrep: {
-    sources: ['https://registry.npmjs.org'] as [string, ...string[]],
-    downloadTimeoutMs: 10_000,
-    setupTimeoutMs: 20_000,
-  },
+  ripgrep: { sources: ['https://registry.npmjs.org'] as [string, ...string[]], downloadTimeoutMs: 10_000, setupTimeoutMs: 20_000 },
   downloadStallTimeoutMs: 5000,
 }
 const nodeVersionPattern = /^\d+\.\d+\.\d+$/
@@ -177,19 +158,13 @@ export const Config: schema<Partial<Config>, Config> = schema.object({
     node: schema.object({
       file: bootstrapFile,
       downloadTimeoutMs: bootstrapTimeout.default(bootstrapDefaults.node.downloadTimeoutMs),
-      sources: schema
-        .array(sourceUrl(nodeSourcePattern, nodeSourceError))
-        .min(1)
-        .default(bootstrapDefaults.node.sources),
+      sources: schema.array(sourceUrl(nodeSourcePattern, nodeSourceError)).min(1).default(bootstrapDefaults.node.sources),
       version: schema.string().pattern(nodeVersionPattern).default(bootstrapDefaults.node.version),
     }),
     ripgrep: schema.object({
       file: bootstrapFile,
       downloadTimeoutMs: bootstrapTimeout.default(bootstrapDefaults.ripgrep.downloadTimeoutMs),
-      sources: schema
-        .array(sourceUrl(registrySourcePattern, registrySourceError))
-        .min(1)
-        .default(bootstrapDefaults.ripgrep.sources),
+      sources: schema.array(sourceUrl(registrySourcePattern, registrySourceError)).min(1).default(bootstrapDefaults.ripgrep.sources),
       setupTimeoutMs: bootstrapTimeout.default(bootstrapDefaults.ripgrep.setupTimeoutMs),
     }),
     downloadStallTimeoutMs: bootstrapTimeout.default(bootstrapDefaults.downloadStallTimeoutMs),
@@ -202,82 +177,44 @@ export const Config: schema<Partial<Config>, Config> = schema.object({
   connectTimeoutMs: schema.natural().min(1).max(2_147_483_647).default(10_000),
   scp: schema.array(schema.string().min(1).pattern(/^[^-]/)).default([]),
   killGraceMs: schema.natural().min(1).max(2_147_483_647).default(2000),
-  maxOutputBytes: schema
-    .natural()
-    .min(1)
-    .max(Number.MAX_SAFE_INTEGER)
-    .default(64 * 1024),
+  maxOutputBytes: schema.natural().min(1).max(Number.MAX_SAFE_INTEGER).default(64 * 1024),
 })
 
 // OpenSSH keeps the first value of each option, so a prefix option could override the enforced ones.
-const argv = z.tuple(
-  [z.string().min(1)],
-  z.string().refine((word) => !word.startsWith('-'), 'tool prefixes must not contain options'),
-)
-const nodeSource = z.string().refine((value) => nodeSourcePattern.test(value) && URL.canParse(value), nodeSourceError)
-const registrySource = z
-  .string()
-  .refine((value) => registrySourcePattern.test(value) && URL.canParse(value), registrySourceError)
+const argv = z.tuple([z.string().min(1)], z.string().refine(word => !word.startsWith('-'), 'tool prefixes must not contain options'))
+const nodeSource = z.string().refine(value => nodeSourcePattern.test(value) && URL.canParse(value), nodeSourceError)
+const registrySource = z.string().refine(value => registrySourcePattern.test(value) && URL.canParse(value), registrySourceError)
 const timeoutMs = z.number().int().positive().max(2_147_483_647)
-const bootstrapFileShape = z
-  .string()
-  .refine((value) => localFilePattern.test(value) && !value.includes('\0'), 'File must be absolute or start with ~/')
-  .transform(expandHomePath)
-  .optional()
-const configSchema = z
-  .object({
-    handle: z.string().min(1).optional(),
-    displayName: z.string().min(1).optional(),
-    configFile: z.string().min(1).optional(),
-    host: z
-      .string()
-      .min(1)
-      .refine((host) => !host.startsWith('-'), 'host must not start with a dash'),
-    daemonPath: z
-      .string()
-      .regex(/^(?:\/|[a-zA-Z]:[\\/]|\\\\)/, 'daemonPath must be an absolute path on the destination')
-      .optional(),
-    node: z.string().min(1).optional(),
-    bootstrap: z
-      .strictObject({
-        node: z
-          .strictObject({
-            file: bootstrapFileShape,
-            downloadTimeoutMs: timeoutMs.default(bootstrapDefaults.node.downloadTimeoutMs),
-            sources: z.tuple([nodeSource], nodeSource).default(bootstrapDefaults.node.sources),
-            version: z.string().regex(nodeVersionPattern).default(bootstrapDefaults.node.version),
-          })
-          .prefault({}),
-        ripgrep: z
-          .strictObject({
-            file: bootstrapFileShape,
-            downloadTimeoutMs: timeoutMs.default(bootstrapDefaults.ripgrep.downloadTimeoutMs),
-            sources: z.tuple([registrySource], registrySource).default(bootstrapDefaults.ripgrep.sources),
-            setupTimeoutMs: timeoutMs.default(bootstrapDefaults.ripgrep.setupTimeoutMs),
-          })
-          .prefault({}),
-        downloadStallTimeoutMs: timeoutMs.default(bootstrapDefaults.downloadStallTimeoutMs),
-      })
-      .prefault({}),
-    hostKeys: z.array(z.string().startsWith('SHA256:')),
-    knownHostsFile: z.string().refine(isAbsolute, 'knownHostsFile must be an absolute path').optional(),
-    ssh: argv,
-    sshKeygen: argv,
-    connectTimeoutMs: timeoutMs.default(10_000),
-    scp: z.union([z.tuple([]), argv]).default([]),
-    killGraceMs: z.number().int().positive().max(2_147_483_647),
-    maxOutputBytes: z.number().int().positive(),
-  })
-  .strict()
-  .superRefine((value, context) => {
-    if (value.node !== undefined && value.bootstrap.node.file !== undefined) {
-      context.addIssue({
-        code: 'custom',
-        path: ['bootstrap', 'node', 'file'],
-        message: 'Configure either node or bootstrap.node.file, not both.',
-      })
-    }
-  })
+const bootstrapFileShape = z.string().refine(value => localFilePattern.test(value) && !value.includes('\0'), 'File must be absolute or start with ~/')
+  .transform(expandHomePath).optional()
+const configSchema = z.object({
+  handle: z.string().min(1).optional(), displayName: z.string().min(1).optional(), configFile: z.string().min(1).optional(), host: z.string().min(1).refine(host => !host.startsWith('-'), 'host must not start with a dash'),
+  daemonPath: z.string().regex(/^(?:\/|[a-zA-Z]:[\\/]|\\\\)/, 'daemonPath must be an absolute path on the destination').optional(),
+  node: z.string().min(1).optional(),
+  bootstrap: z.strictObject({
+    node: z.strictObject({
+      file: bootstrapFileShape,
+      downloadTimeoutMs: timeoutMs.default(bootstrapDefaults.node.downloadTimeoutMs),
+      sources: z.tuple([nodeSource], nodeSource).default(bootstrapDefaults.node.sources),
+      version: z.string().regex(nodeVersionPattern).default(bootstrapDefaults.node.version),
+    }).prefault({}),
+    ripgrep: z.strictObject({
+      file: bootstrapFileShape,
+      downloadTimeoutMs: timeoutMs.default(bootstrapDefaults.ripgrep.downloadTimeoutMs),
+      sources: z.tuple([registrySource], registrySource).default(bootstrapDefaults.ripgrep.sources),
+      setupTimeoutMs: timeoutMs.default(bootstrapDefaults.ripgrep.setupTimeoutMs),
+    }).prefault({}),
+    downloadStallTimeoutMs: timeoutMs.default(bootstrapDefaults.downloadStallTimeoutMs),
+  }).prefault({}),
+  hostKeys: z.array(z.string().startsWith('SHA256:')),
+  knownHostsFile: z.string().refine(isAbsolute, 'knownHostsFile must be an absolute path').optional(),
+  ssh: argv, sshKeygen: argv, connectTimeoutMs: timeoutMs.default(10_000), scp: z.union([z.tuple([]), argv]).default([]),
+  killGraceMs: z.number().int().positive().max(2_147_483_647), maxOutputBytes: z.number().int().positive(),
+}).strict().superRefine((value, context) => {
+  if (value.node !== undefined && value.bootstrap.node.file !== undefined) {
+    context.addIssue({ code: 'custom', path: ['bootstrap', 'node', 'file'], message: 'Configure either node or bootstrap.node.file, not both.' })
+  }
+})
 
 function resolveBootstrap(config: z.infer<typeof configSchema>) {
   const { node, ripgrep, downloadStallTimeoutMs } = config.bootstrap
@@ -311,17 +248,13 @@ export function apply(ctx: Context, config: Config): void {
   const bootstrap = resolveBootstrap(parsed)
   const configArgs = parsed.configFile === undefined ? [] : ['-F', expandHomePath(parsed.configFile)]
   const ssh: [string, ...string[]] = [parsed.ssh[0], ...parsed.ssh.slice(1), ...configArgs]
-  const info = {
-    handle: ctx.execHosts.handle(parsed.handle ?? `ssh-${parsed.host}`),
-    displayName: parsed.displayName ?? parsed.host,
-  }
+  const info = { handle: ctx.execHosts.handle(parsed.handle ?? `ssh-${parsed.host}`), displayName: parsed.displayName ?? parsed.host }
   const resolved = { ...parsed, ssh }
   const knownHostsFile = resolved.knownHostsFile ?? dshPath('state', 'exec-host-ssh', 'known_hosts')
   const cwd = dirname(knownHostsFile)
   const run = commandRunner(ctx.subprocess, cwd, resolved.killGraceMs, resolved.maxOutputBytes)
   const prepareConnection = async (
-    context: Pick<ExecHostOpenContext, 'signal' | 'confirm'>,
-    progress = SILENT_PROGRESS,
+    context: Pick<ExecHostOpenContext, 'signal' | 'confirm'>, progress = SILENT_PROGRESS,
   ): Promise<readonly string[]> => {
     await mkdir(cwd, { recursive: true, mode: 0o700 })
     const destination = await resolveDestination(run, ssh, resolved.host, context.signal)
@@ -342,56 +275,28 @@ export function apply(ctx: Context, config: Config): void {
       const { progress } = context
       progress.stage('connect')
       const connection = await prepareConnection(context, progress)
-      const remoteRun: RuntimeCommandRunner = (command, input, signal) =>
-        run(ssh, ['-T', ...connection, '--', resolved.host, command], {
-          signal,
-          ...(input === undefined ? {} : { input }),
-        })
+      const remoteRun: RuntimeCommandRunner = (command, input, signal) => run(ssh, [
+        '-T', ...connection, '--', resolved.host, command,
+      ], { signal, ...input === undefined ? {} : { input } })
       const bundle = await loadDaemon()
       progress.stage('platform')
       const target = await probeRuntimeTarget(remoteRun, context.signal, resolved.node !== undefined)
-      progress.log(
-        'info',
-        `Detected ${[[target.platform, target.arch].filter(Boolean).join('/'), target.distribution].filter(Boolean).join(' ')}`,
-      )
+      progress.log('info', `Detected ${[[target.platform, target.arch].filter(Boolean).join('/'), target.distribution].filter(Boolean).join(' ')}`)
       const shell = target.platform === 'win32' ? 'windows' : 'posix'
-      if (
-        resolved.daemonPath !== undefined &&
-        !(shell === 'windows'
-          ? /^(?:[a-zA-Z]:[\\/]|\\\\)/.test(resolved.daemonPath)
-          : posix.isAbsolute(resolved.daemonPath))
-      ) {
-        throw new SshExecHostError(
-          'EXEC_HOST_SSH_BOOTSTRAP_FAILED',
-          `daemonPath must be an absolute path on ${resolved.host}.`,
-        )
+      if (resolved.daemonPath !== undefined && !(shell === 'windows'
+        ? /^(?:[a-zA-Z]:[\\/]|\\\\)/.test(resolved.daemonPath) : posix.isAbsolute(resolved.daemonPath))) {
+        throw new SshExecHostError('EXEC_HOST_SSH_BOOTSTRAP_FAILED', `daemonPath must be an absolute path on ${resolved.host}.`)
       }
       progress.stage('node')
       if (resolved.node !== undefined) progress.log('info', `Use the configured Node.js executable ${resolved.node}`)
-      const node =
-        resolved.node ?? (await provisionNode(remoteRun, target, bootstrap.node, bundle.node, context.signal, progress))
+      const node = resolved.node ?? await provisionNode(remoteRun, target, bootstrap.node, bundle.node, context.signal, progress)
       let installed: Installation
       try {
         const release = ripgrepFailure === undefined ? ripgrepRelease : undefined
-        if (ripgrepFailure !== undefined)
-          progress.log(
-            'info',
-            `Skip the ripgrep lookup and installation on ${resolved.host}, which failed earlier; reload the provider to retry`,
-          )
-        installed = await bootstrapDaemon(
-          remoteRun,
-          {
-            host: resolved.host,
-            daemonPath: resolved.daemonPath,
-            node,
-            shell,
-            ...bootstrap.ripgrep,
-          },
-          bundle,
-          release,
-          context.signal,
-          progress,
-        )
+        if (ripgrepFailure !== undefined) progress.log('info', `Skip the ripgrep lookup and installation on ${resolved.host}, which failed earlier; reload the provider to retry`)
+        installed = await bootstrapDaemon(remoteRun, {
+          host: resolved.host, daemonPath: resolved.daemonPath, node, shell, ...bootstrap.ripgrep,
+        }, bundle, release, context.signal, progress)
       } catch (error) {
         if (error instanceof SshExecHostError && error.code === EXEC_HOST_DAEMON_UPGRADE_REQUIRED) refused = error
         throw error
@@ -399,20 +304,9 @@ export function apply(ctx: Context, config: Config): void {
       const { daemonPath, digest, ripgrep } = installed
       if (ripgrep !== undefined && 'failure' in ripgrep) {
         ripgrepFailure = ripgrep.failure
-        ctx.logger.warn(
-          'exec-host-ssh: %s, so glob and grep fail in execution host "%s" until this provider reloads',
-          ripgrep.failure,
-          info.handle,
-        )
+        ctx.logger.warn('exec-host-ssh: %s, so glob and grep fail in execution host "%s" until this provider reloads', ripgrep.failure, info.handle)
       }
-      const remote = {
-        ...resolved,
-        node,
-        shell,
-        daemonPath,
-        digest,
-        ripgrep: ripgrep !== undefined && 'path' in ripgrep ? ripgrep.path : undefined,
-      } satisfies RemoteDaemon
+      const remote = { ...resolved, node, shell, daemonPath, digest, ripgrep: ripgrep !== undefined && 'path' in ripgrep ? ripgrep.path : undefined } satisfies RemoteDaemon
       return connect(ctx, remote, cwd, connection, context.signal)
     },
     async copy(request, options) {
@@ -422,8 +316,7 @@ export function apply(ctx: Context, config: Config): void {
       const operands = scpOperands(resolved.host, request)
       const kibibits = maxBytesPerSecond === undefined ? undefined : Math.floor(maxBytesPerSecond / 128)
       // scp's -S accepts one executable, not an argv prefix. Do not silently select another SSH client.
-      if (program === undefined || operands === undefined || parsed.ssh.length !== 1 || kibibits === 0)
-        return 'unsupported'
+      if (program === undefined || operands === undefined || parsed.ssh.length !== 1 || kibibits === 0) return 'unsupported'
       let executable: string
       try {
         executable = await ctx.subprocess.resolveExecutable(program, undefined, signal)
@@ -434,78 +327,58 @@ export function apply(ctx: Context, config: Config): void {
       }
       const connection = await prepareConnection(options)
       const sshExecutable = await ctx.subprocess.resolveExecutable(parsed.ssh[0], undefined, signal)
-      const args = [
-        '-s',
-        '-S',
-        sshExecutable,
-        ...configArgs,
-        ...connection,
-        '-o',
-        'ControlPath=none',
-        '-o',
-        compression === true ? 'Compression=yes' : 'Compression=no',
-      ]
+      const args = ['-s', '-S', sshExecutable, ...configArgs, ...connection, '-o', 'ControlPath=none',
+        '-o', compression === true ? 'Compression=yes' : 'Compression=no']
       if (kibibits !== undefined) args.push('-l', String(Math.min(kibibits, 2_147_483_647)))
       // scp prints each acknowledged SFTP write and each received range only as debug output, whose wording can change
       // between OpenSSH versions; an unrecognized line reports nothing, and the exit status alone decides the copy.
       // -vvv also prints these status lines without a debug prefix; they are not part of a failure.
       const verbose = /^(debug\d: |Executing: program |Authenticated to |Transferred: |Bytes per second: )/
-      const record =
-        request.direction === 'upload' ? /ack for \d+ (\d+) bytes at \d+$/ : /Received data (\d+) -> (\d+)$/
+      const record = request.direction === 'upload' ? /ack for \d+ (\d+) bytes at \d+$/ : /Received data (\d+) -> (\d+)$/
       let bytes = 0
-      const progress =
-        onProgress === undefined
-          ? {}
-          : {
-              stderrLine: (line: string): boolean => {
-                const [, first, last] = record.exec(line) ?? []
-                if (first !== undefined) {
-                  bytes += last === undefined ? Number(first) : Number(last) - Number(first) + 1
-                  onProgress(bytes)
-                }
-                return !verbose.test(line)
-              },
-            }
+      const progress = onProgress === undefined ? {} : { stderrLine: (line: string): boolean => {
+        const [, first, last] = record.exec(line) ?? []
+        if (first !== undefined) {
+          bytes += last === undefined ? Number(first) : Number(last) - Number(first) + 1
+          onProgress(bytes)
+        }
+        return !verbose.test(line)
+      } }
       if (onProgress !== undefined) args.push('-vvv')
       const result = await run([executable, ...prefix], [...args, '--', ...operands], { signal, ...progress })
       signal.throwIfAborted()
       if (result.exitCode === 0) return 'copied'
       const status = result.exitCode === null ? 'terminated' : `exit code ${result.exitCode}`
-      throw new SshExecHostError(
-        'EXEC_HOST_SSH_COPY_FAILED',
-        `Secure copy ${request.direction} for ${resolved.host} did not complete (${status}). ` +
-          `The destination may be incomplete.${result.stderr === '' ? '' : ` ${result.stderr}`}`,
-      )
+      throw new SshExecHostError('EXEC_HOST_SSH_COPY_FAILED',
+        `Secure copy ${request.direction} for ${resolved.host} did not complete (${status}). `
+        + `The destination may be incomplete.${result.stderr === '' ? '' : ` ${result.stderr}`}`)
     },
   }
   ctx.effect(() => ctx.execHosts.register(info, transport), 'exec-host-ssh.exec-host')
 }
 
 async function trust(
-  run: CommandRunner,
-  config: z.infer<typeof configSchema>,
-  knownHostsFile: string,
-  destination: SshDestination,
-  context: Pick<ExecHostOpenContext, 'signal' | 'confirm'>,
+  run: CommandRunner, config: z.infer<typeof configSchema>,
+  knownHostsFile: string, destination: SshDestination, context: Pick<ExecHostOpenContext, 'signal' | 'confirm'>,
 ): Promise<void> {
   const files = [knownHostsFile, ...destination.userKnownHostsFiles, ...destination.globalKnownHostsFiles]
   // A recorded key, matching or not, is left to ssh's strict check: a changed key must fail, never be re-trusted here.
   if (await isKnownHost(run, config.sshKeygen, destination.knownHostsName, files, context.signal)) return
   const scratch = `${knownHostsFile}.fetch-${randomUUID()}`
   const keys = await fetchHostKeys(run, config, config.host, destination, scratch, context.signal)
-  const pinned = keys.filter((key) => config.hostKeys.includes(key.fingerprint))
+  const pinned = keys.filter(key => config.hostKeys.includes(key.fingerprint))
   if (pinned.length > 0) {
     await record(knownHostsFile, pinned)
     return
   }
-  const listing = keys.map((key) => `${key.type} ${key.fingerprint}`).join('\n')
+  const listing = keys.map(key => `${key.type} ${key.fingerprint}`).join('\n')
   const question: ExecHostConfirmation = {
     hostname: destination.hostname,
     port: Number(destination.port),
     keys: keys.map(({ type, fingerprint }) => ({ type, fingerprint })),
     detail: `Trust the SSH host key of ${destination.knownHostsName}? Compare with \`ssh-keygen -lf\` of the host's /etc/ssh/ssh_host_*_key.pub:\n${listing}`,
   }
-  const accepted = context.confirm !== undefined && (await context.confirm(question))
+  const accepted = context.confirm !== undefined && await context.confirm(question)
   context.signal.throwIfAborted()
   if (accepted) {
     await record(knownHostsFile, keys)
@@ -517,26 +390,16 @@ async function trust(
 }
 
 async function record(file: string, keys: readonly ScannedKey[]): Promise<void> {
-  await appendFile(file, keys.map((key) => `${key.line}\n`).join(''), { mode: 0o600 })
+  await appendFile(file, keys.map(key => `${key.line}\n`).join(''), { mode: 0o600 })
 }
 
 function sshConnectionOptions(knownHostsFiles: readonly string[], connectTimeoutMs: number): string[] {
-  return [
-    '-o',
-    'BatchMode=yes',
-    '-o',
-    'StrictHostKeyChecking=yes',
-    '-o',
-    `UserKnownHostsFile=${knownHostsFiles.map(sshOptionQuote).join(' ')}`,
-    '-o',
-    connectTimeoutOption(connectTimeoutMs),
-  ]
+  return ['-o', 'BatchMode=yes', '-o', 'StrictHostKeyChecking=yes',
+    '-o', `UserKnownHostsFile=${knownHostsFiles.map(sshOptionQuote).join(' ')}`,
+    '-o', connectTimeoutOption(connectTimeoutMs)]
 }
 
-function scpOperands(
-  host: string,
-  { localPath, remotePath, direction }: ExecHostCopyRequest,
-): readonly [string, string] | undefined {
+function scpOperands(host: string, { localPath, remotePath, direction }: ExecHostCopyRequest): readonly [string, string] | undefined {
   // Only use destinations that both ssh and scp interpret as the same user and host.
   if (!/^(?:[\w.][\w.-]*@)?[\w][\w.-]*$/.test(host) || !localPath.startsWith('/') || !remotePath.startsWith('/')) return
   // SFTP-mode scp globs remote sources but takes a file upload's destination literally.
@@ -545,11 +408,8 @@ function scpOperands(
 }
 
 async function connect(
-  ctx: Context,
-  config: z.infer<typeof configSchema> & RemoteDaemon,
-  cwd: string,
-  connection: readonly string[],
-  signal: AbortSignal,
+  ctx: Context, config: z.infer<typeof configSchema> & RemoteDaemon,
+  cwd: string, connection: readonly string[], signal: AbortSignal,
 ): Promise<ExecHostChannel> {
   const [program, ...prefix] = config.ssh
   const executable = await ctx.subprocess.resolveExecutable(program, undefined, signal)
@@ -557,8 +417,7 @@ async function connect(
   signal.throwIfAborted()
   const handle = ctx.subprocess.spawn({
     argv: [executable, ...prefix, '-T', ...connection, '--', config.host, remote],
-    cwd,
-    graceMs: config.killGraceMs,
+    cwd, graceMs: config.killGraceMs,
     stdio: { stdin: 'pipe', stdout: 'pipe', stderr: { maxBytes: config.maxOutputBytes } },
   })
   /* v8 ignore next 3 -- 'pipe' dispositions expose both streams by the subprocess contract. */
@@ -567,13 +426,5 @@ async function connect(
   }
   /* v8 ignore next -- the collect disposition always exposes a stderr reader. */
   const ended = describeEnd(config.host, handle.done, () => handle.collected.stderr?.readFrom(0).text ?? '')
-  return {
-    input: handle.stdout,
-    output: handle.stdin,
-    security: { kind: 'authenticated-transport' },
-    ended,
-    close: () => {
-      handle.terminate()
-    },
-  }
+  return { input: handle.stdout, output: handle.stdin, security: { kind: 'authenticated-transport' }, ended, close: () => { handle.terminate() } }
 }

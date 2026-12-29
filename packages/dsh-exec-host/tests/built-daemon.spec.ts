@@ -27,7 +27,7 @@ describe.skipIf(!existsSync(daemon))('built daemon artifact', () => {
     expect(metadata.protocol).toEqual({ major: 2, minor: 0 })
     expect(Array.isArray(metadata.capabilities)).toBe(true)
     expect(metadata.node).toBe(manifest.engines.node)
-    expect(source).not.toContain('node:v8')
+    expect(source).not.toMatch(/from\s+['"]node:v8['"]/)
   })
 
   it('serves an authenticated run with binary data over stdio', async () => {

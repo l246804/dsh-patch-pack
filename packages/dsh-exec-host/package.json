@@ -1,7 +1,7 @@
 {
   "name": "@dsh-patch-pack/dsh-exec-host",
   "version": "0.2.0-beta.2",
-  "description": "Replaces the V8 wire serialization on execution hosts with a portable binary codec.",
+  "description": "Replaces V8 wire serialization on execution hosts with a portable binary codec to fix deserialization errors between Desktop Electron and remote daemons.",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -11,8 +11,9 @@
   "files": [
     "lib",
     "src",
-    "!src/tests",
     "cordis.patch.yml",
+    "docs/DETAIL.md",
+    "docs/DETAIL.zh.md",
     "README*.md",
     "LICENSE",
     "icon.svg",
@@ -27,20 +28,20 @@
       "types": "./lib/index.d.ts",
       "default": "./lib/index.js"
     },
+    "./daemon.js": "./lib/daemon.js",
+    "./host-entry": {
+      "types": "./lib/host-entry.d.ts",
+      "default": "./lib/host-entry.js"
+    },
     "./ssh-config": {
       "types": "./lib/ssh-config.d.ts",
       "default": "./lib/ssh-config.js"
     },
-    "./daemon.js": "./lib/daemon.js",
     "./src/*": "./src/*",
     "./package.json": "./package.json",
     "./locale/*.json": "./locale/*.json",
     "./icon": "./icon.svg",
-    "./cordis.patch.yml": "./cordis.patch.yml",
-    "./host-entry": {
-      "types": "./lib/host-entry.d.ts",
-      "default": "./lib/host-entry.js"
-    }
+    "./cordis.patch.yml": "./cordis.patch.yml"
   },
   "publishConfig": {
     "access": "public"
@@ -53,7 +54,9 @@
     "@deepseek-ai/dsh-brand": "catalog:deepseek-ai",
     "@deepseek-ai/dsh-fs": "catalog:deepseek-ai",
     "@deepseek-ai/dsh-home-paths": "catalog:deepseek-ai",
+    "@deepseek-ai/dsh-llm": "catalog:deepseek-ai",
     "@deepseek-ai/dsh-sandbox": "catalog:deepseek-ai",
+    "@deepseek-ai/dsh-subprocess": "catalog:deepseek-ai",
     "@deepseek-ai/dsh-util-bwrap": "catalog:deepseek-ai",
     "@deepseek-ai/dsh-util-file-operations": "catalog:deepseek-ai",
     "@deepseek-ai/schemastery": "catalog:deepseek-ai",
@@ -65,11 +68,8 @@
     "@deepseek-ai/cordis": "catalog:deepseek-ai",
     "@deepseek-ai/cordis-plugin-include": "catalog:deepseek-ai",
     "@deepseek-ai/cordis-plugin-loader": "catalog:deepseek-ai",
-    "@deepseek-ai/dsh-exec-host": "catalog:deepseek-ai",
     "@deepseek-ai/dsh-exec-host-local": "catalog:deepseek-ai",
-    "@deepseek-ai/dsh-exec-host-ssh": "catalog:deepseek-ai",
     "@deepseek-ai/dsh-llm": "catalog:deepseek-ai",
-    "@deepseek-ai/dsh-sandbox": "catalog:deepseek-ai",
     "@deepseek-ai/dsh-sandbox-local": "catalog:deepseek-ai",
     "@deepseek-ai/dsh-sandbox-policy": "catalog:deepseek-ai",
     "@deepseek-ai/dsh-session-data-persisted": "catalog:deepseek-ai",
@@ -80,6 +80,7 @@
     "@deepseek-ai/dsh-tool-registry-native": "catalog:deepseek-ai",
     "@deepseek-ai/dsh-tool-testkit": "catalog:deepseek-ai",
     "@deepseek-ai/dsh-tools": "catalog:deepseek-ai",
+    "@types/node": "catalog:tooling",
     "@types/semver": "catalog:tooling"
   },
   "peerDependencies": {
@@ -89,24 +90,11 @@
   },
   "icon": "./icon.svg",
   "engines": {
-    "dsh": "0.4.0-rc.1",
-    "node": "^24.22.3 || >=26.13.1"
+    "dsh": "0.4.0-rc.1"
   },
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"
-    },
-    "patchPack": {
-      "overrides": [
-        {
-          "target": "exec-host",
-          "row": "patch-pack-exec-host"
-        },
-        {
-          "target": "exec-host-ssh-config",
-          "row": "patch-pack-exec-host-ssh-config"
-        }
-      ]
     }
   }
 }

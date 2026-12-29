@@ -13,6 +13,7 @@ import { shellQuote, windowsNodeCommand, type SshCommandResult } from '../openss
 import { downloadRipgrep, RIPGREP_TARBALL_MAX_BYTES, type RipgrepDownload } from './ripgrep.ts'
 import { SILENT_PROGRESS } from '../progress.ts'
 
+
 const metadataPrefix = '// dsh-exec-host-daemon '
 
 /** Wire protocol a daemon artifact speaks: both ends of a connection require an equal major. */
@@ -39,20 +40,11 @@ export interface DaemonBundle {
   readonly digest: string
 }
 
-const protocolSchema = z
-  .object({ major: z.number().int().nonnegative(), minor: z.number().int().nonnegative() })
-  .strict()
-const capabilitiesSchema = z
-  .array(z.string().min(1))
-  .refine((names) => new Set(names).size === names.length, 'capability names repeat')
-const metadataSchema = z
-  .object({
-    version: z.string().min(1),
-    protocol: protocolSchema,
-    capabilities: capabilitiesSchema,
-    node: z.string().min(1),
-  })
-  .strict()
+const protocolSchema = z.object({ major: z.number().int().nonnegative(), minor: z.number().int().nonnegative() }).strict()
+const capabilitiesSchema = z.array(z.string().min(1)).refine(names => new Set(names).size === names.length, 'capability names repeat')
+const metadataSchema = z.object({
+  version: z.string().min(1), protocol: protocolSchema, capabilities: capabilitiesSchema, node: z.string().min(1),
+}).strict()
 
 /**
  * Read the installed execution host package's daemon artifact without executing it.
@@ -64,16 +56,11 @@ export async function loadDaemon(): Promise<DaemonBundle> {
     const source = await readFile(new URL(import.meta.resolve('@dsh-patch-pack/dsh-exec-host/daemon.js')), 'utf8')
     const newline = source.indexOf('\n')
     const line = source.slice(0, newline)
-    if (newline < 0 || !line.startsWith(metadataPrefix) || Buffer.byteLength(line) > 4096)
-      throw new Error('missing or oversized daemon metadata banner')
+    if (newline < 0 || !line.startsWith(metadataPrefix) || Buffer.byteLength(line) > 4096) throw new Error('missing or oversized daemon metadata banner')
     const metadata = metadataSchema.parse(JSON.parse(line.slice(metadataPrefix.length)))
     return { source, ...metadata, digest: createHash('sha256').update(source).digest('hex') }
   } catch (cause) {
-    throw new SshExecHostError(
-      'EXEC_HOST_SSH_BOOTSTRAP_FAILED',
-      'Cannot read the installed execution host daemon artifact. Reinstall the matching Harness package.',
-      { cause },
-    )
+    throw new SshExecHostError('EXEC_HOST_SSH_BOOTSTRAP_FAILED', 'Cannot read the installed execution host daemon artifact. Reinstall the matching Harness package.', { cause })
   }
 }
 
@@ -88,12 +75,8 @@ interface DaemonFile {
 }
 
 const errorCodes = [
-  'EXEC_HOST_SSH_NODE_NOT_FOUND',
-  'EXEC_HOST_SSH_DEPENDENCY_MISSING',
-  'EXEC_HOST_SSH_NODE_UNSUPPORTED',
-  'EXEC_HOST_SSH_DAEMON_INCOMPATIBLE',
-  'EXEC_HOST_SSH_BOOTSTRAP_FAILED',
-  EXEC_HOST_DAEMON_UPGRADE_REQUIRED,
+  'EXEC_HOST_SSH_NODE_NOT_FOUND', 'EXEC_HOST_SSH_DEPENDENCY_MISSING', 'EXEC_HOST_SSH_NODE_UNSUPPORTED',
+  'EXEC_HOST_SSH_DAEMON_INCOMPATIBLE', 'EXEC_HOST_SSH_BOOTSTRAP_FAILED', EXEC_HOST_DAEMON_UPGRADE_REQUIRED,
 ] as const
 
 /** Facts every response states about the destination process. */
@@ -103,17 +86,10 @@ const machine = { nodeVersion: z.string(), platform: z.string(), arch: z.string(
  * whether its directory admits a new file, and the `rg` on the destination's `PATH` with the ripgrep version it
  * reports, null when none answers there.
  */
-const ripgrepFile = z
-  .object({
-    path: z.string().min(1),
-    digest: z.string().nullable(),
-    writable: z.boolean(),
-    onPath: z
-      .object({ path: z.string().min(1), version: z.string() })
-      .strict()
-      .nullable(),
-  })
-  .strict()
+const ripgrepFile = z.object({
+  path: z.string().min(1), digest: z.string().nullable(), writable: z.boolean(),
+  onPath: z.object({ path: z.string().min(1), version: z.string() }).strict().nullable(),
+}).strict()
 /**
  * ripgrep releases whose `rg` on a destination's `PATH` is used. Earlier releases accept `--sort` but print `--files`
  * results unsorted, and `glob` returns paths in the order ripgrep prints them.
@@ -122,27 +98,11 @@ const ripgrepOnPathRange = '>=14.0.0'
 const responseSchema = z.discriminatedUnion('status', [
   z.object({ status: z.literal('ready'), daemonPath: z.string().min(1), ...machine }).strict(),
   z.object({ status: z.literal('missing'), daemonPath: z.string().min(1), ...machine, ripgrep: ripgrepFile }).strict(),
-  z
-    .object({
-      status: z.literal('existing'),
-      daemonPath: z.string().min(1),
-      ...machine,
-      ripgrep: ripgrepFile,
-      version: z.string().min(1),
-      protocol: protocolSchema,
-      capabilities: capabilitiesSchema,
-      digest: z.string(),
-    })
-    .strict(),
-  z
-    .object({
-      status: z.literal('error'),
-      code: z.enum(errorCodes),
-      message: z.string(),
-      daemonPath: z.string().optional(),
-      ...machine,
-    })
-    .strict(),
+  z.object({
+    status: z.literal('existing'), daemonPath: z.string().min(1), ...machine, ripgrep: ripgrepFile,
+    version: z.string().min(1), protocol: protocolSchema, capabilities: capabilitiesSchema, digest: z.string(),
+  }).strict(),
+  z.object({ status: z.literal('error'), code: z.enum(errorCodes), message: z.string(), daemonPath: z.string().optional(), ...machine }).strict(),
 ])
 
 // This script runs in a separate Node process; the daemon source is only read as bytes. Its one report ends the process,
@@ -356,13 +316,7 @@ function isNewer(file: DaemonFile, bundle: DaemonBundle): boolean {
 }
 
 /** The daemon found at the destination cannot be upgraded automatically; no retry can change that. */
-function upgradeRequired(
-  host: string,
-  file: DaemonFile,
-  bundle: DaemonBundle,
-  detail: string,
-  action: string,
-): SshExecHostError {
+function upgradeRequired(host: string, file: DaemonFile, bundle: DaemonBundle, detail: string, action: string): SshExecHostError {
   return new SshExecHostError(
     EXEC_HOST_DAEMON_UPGRADE_REQUIRED,
     `The execution daemon on ${host} at ${file.daemonPath} speaks ${describe(file.version, file.protocol)} and provides ${describeCapabilities(file.capabilities)}; this Harness speaks ${describe(bundle.version, bundle.protocol)} and requires ${describeCapabilities(bundle.capabilities)}. ${detail} ${action}`,
@@ -386,36 +340,20 @@ function upgradeRequired(
  */
 function decide(host: string, file: DaemonFile, bundle: DaemonBundle): 'reuse' | 'replace' {
   if (file.protocol.major !== bundle.protocol.major) {
-    const action =
-      file.protocol.major < bundle.protocol.major
-        ? `Upgrade the Harness that installed this daemon to protocol ${bundle.protocol.major} and reload it, or configure a distinct daemonPath for each Harness; remove ${file.daemonPath} after inspection only when no Harness uses it.`
-        : `Upgrade this Harness to one that speaks protocol ${file.protocol.major}, or configure a distinct daemonPath for each Harness; remove ${file.daemonPath} after inspection only when no Harness uses it.`
-    throw upgradeRequired(
-      host,
-      file,
-      bundle,
-      'A protocol major difference is never upgraded, replaced or downgraded automatically, and one connection never mixes majors.',
-      action,
-    )
+    const action = file.protocol.major < bundle.protocol.major
+      ? `Upgrade the Harness that installed this daemon to protocol ${bundle.protocol.major} and reload it, or configure a distinct daemonPath for each Harness; remove ${file.daemonPath} after inspection only when no Harness uses it.`
+      : `Upgrade this Harness to one that speaks protocol ${file.protocol.major}, or configure a distinct daemonPath for each Harness; remove ${file.daemonPath} after inspection only when no Harness uses it.`
+    throw upgradeRequired(host, file, bundle, 'A protocol major difference is never upgraded, replaced or downgraded automatically, and one connection never mixes majors.', action)
   }
-  const missing = bundle.capabilities.filter((name) => !file.capabilities.includes(name))
+  const missing = bundle.capabilities.filter(name => !file.capabilities.includes(name))
   if (missing.length === 0) {
     return file.version === bundle.version && file.digest !== bundle.digest ? 'replace' : 'reuse'
   }
   if (valid(file.version) === null) {
-    throw new SshExecHostError(
-      'EXEC_HOST_SSH_DAEMON_INCOMPATIBLE',
-      `Daemon on ${host} at ${file.daemonPath} speaks protocol ${file.protocol.major}.${file.protocol.minor} of version ${file.version}, which is not a semantic version, and lacks ${missing.join(', ')}. Its release cannot be ordered against ${bundle.version}; remove the file after inspection or configure an absent daemon path.`,
-    )
+    throw new SshExecHostError('EXEC_HOST_SSH_DAEMON_INCOMPATIBLE', `Daemon on ${host} at ${file.daemonPath} speaks protocol ${file.protocol.major}.${file.protocol.minor} of version ${file.version}, which is not a semantic version, and lacks ${missing.join(', ')}. Its release cannot be ordered against ${bundle.version}; remove the file after inspection or configure an absent daemon path.`)
   }
   if (isNewer(file, bundle)) {
-    throw upgradeRequired(
-      host,
-      file,
-      bundle,
-      `It lacks ${missing.join(', ')}, so it would have to be replaced, and it comes from a newer release: this Harness never downgrades a daemon in place.`,
-      `Upgrade this Harness to ${file.version} or later, configure a distinct daemonPath for each Harness, or remove ${file.daemonPath} after inspection and let this Harness install its own.`,
-    )
+    throw upgradeRequired(host, file, bundle, `It lacks ${missing.join(', ')}, so it would have to be replaced, and it comes from a newer release: this Harness never downgrades a daemon in place.`, `Upgrade this Harness to ${file.version} or later, configure a distinct daemonPath for each Harness, or remove ${file.daemonPath} after inspection and let this Harness install its own.`)
   }
   return 'replace'
 }
@@ -496,20 +434,13 @@ export async function bootstrapDaemon(
 ): Promise<Installation> {
   let daemonPath = config.daemonPath
   const phase = async <S extends Response['status']>(
-    fields: { readonly mode: 'probe' | 'upload' | 'ripgrep' } & Record<string, unknown>,
-    statuses: readonly S[],
-    input?: string | Uint8Array,
-    stop = signal,
+    fields: { readonly mode: 'probe' | 'upload' | 'ripgrep' } & Record<string, unknown>, statuses: readonly S[],
+    input?: string | Uint8Array, stop = signal,
   ): Promise<Extract<Response, { status: S }>> => {
     stop.throwIfAborted()
     const request = {
-      daemonPath,
-      version: bundle.version,
-      protocol: bundle.protocol,
-      capabilities: bundle.capabilities,
-      digest: bundle.digest,
-      ripgrep: release?.version,
-      ...fields,
+      daemonPath, version: bundle.version, protocol: bundle.protocol, capabilities: bundle.capabilities, digest: bundle.digest,
+      ripgrep: release?.version, ...fields,
     }
     let command: string
     let stdin = input
@@ -530,53 +461,33 @@ export async function bootstrapDaemon(
     } catch (cause) {
       stop.throwIfAborted()
       const Failure = fields.mode === 'ripgrep' ? RipgrepSshUnavailable : SshExecHostError
-      throw new Failure(
-        'EXEC_HOST_SSH_BOOTSTRAP_FAILED',
-        `SSH daemon bootstrap on ${config.host} failed. Check the SSH connection and destination permissions.`,
-        { cause },
-      )
+      throw new Failure('EXEC_HOST_SSH_BOOTSTRAP_FAILED', `SSH daemon bootstrap on ${config.host} failed. Check the SSH connection and destination permissions.`, { cause })
     }
     stop.throwIfAborted()
     if (fields.mode === 'ripgrep' && (result.exitCode === 255 || result.exitCode === null)) {
-      throw new RipgrepSshUnavailable(
-        'EXEC_HOST_SSH_BOOTSTRAP_FAILED',
-        `SSH connection failed on ${config.host}: ${result.stderr}`,
-      )
+      throw new RipgrepSshUnavailable('EXEC_HOST_SSH_BOOTSTRAP_FAILED', `SSH connection failed on ${config.host}: ${result.stderr}`)
     }
     if (result.exitCode === 127 && result.stderr.trim() === 'DSH_NODE_NOT_FOUND') {
-      throw new SshExecHostError(
-        'EXEC_HOST_SSH_NODE_NOT_FOUND',
-        `Node executable ${config.node} was not found on ${config.host}. Install Node ${bundle.node} or configure its executable path.`,
-      )
+      throw new SshExecHostError('EXEC_HOST_SSH_NODE_NOT_FOUND', `Node executable ${config.node} was not found on ${config.host}. Install Node ${bundle.node} or configure its executable path.`)
     }
     try {
       if (result.exitCode !== 0) throw new Error(`SSH exited with code ${result.exitCode}: ${result.stderr}`)
       const response = responseSchema.parse(JSON.parse(result.stdout))
       if (!satisfies(response.nodeVersion, bundle.node)) {
-        throw new SshExecHostError(
-          'EXEC_HOST_SSH_NODE_UNSUPPORTED',
-          `Node ${response.nodeVersion} on ${config.host} is unsupported; expected ${bundle.node}. Configure a supported Node executable.`,
-        )
+        throw new SshExecHostError('EXEC_HOST_SSH_NODE_UNSUPPORTED', `Node ${response.nodeVersion} on ${config.host} is unsupported; expected ${bundle.node}. Configure a supported Node executable.`)
       }
-      if (response.status === 'error')
-        throw new SshExecHostError(response.code, `SSH daemon bootstrap on ${config.host}: ${response.message}`)
-      if (!(statuses as readonly string[]).includes(response.status))
-        throw new Error(`a ${fields.mode} phase answered ${response.status}`)
+      if (response.status === 'error') throw new SshExecHostError(response.code, `SSH daemon bootstrap on ${config.host}: ${response.message}`)
+      if (!(statuses as readonly string[]).includes(response.status)) throw new Error(`a ${fields.mode} phase answered ${response.status}`)
       daemonPath = response.daemonPath
       return response as Extract<Response, { status: S }>
     } catch (cause) {
       if (cause instanceof SshExecHostError) throw cause
-      throw new SshExecHostError(
-        'EXEC_HOST_SSH_BOOTSTRAP_FAILED',
-        `Invalid daemon bootstrap response from ${config.host}: ${String(cause)}. Check the SSH connection and remote Node executable.`,
-        { cause },
-      )
+      throw new SshExecHostError('EXEC_HOST_SSH_BOOTSTRAP_FAILED', `Invalid daemon bootstrap response from ${config.host}: ${String(cause)}. Check the SSH connection and remote Node executable.`, { cause })
     }
   }
 
   const installRipgrep = async (
-    pinned: BootstrapRelease<'ripgrep'>,
-    { platform, arch, ripgrep }: Extract<Response, { status: 'missing' | 'existing' }>,
+    pinned: BootstrapRelease<'ripgrep'>, { platform, arch, ripgrep }: Extract<Response, { status: 'missing' | 'existing' }>,
   ): Promise<NonNullable<Installation['ripgrep']>> => {
     if (ripgrep.onPath !== null) {
       const { path, version } = ripgrep.onPath
@@ -587,41 +498,28 @@ export async function bootstrapDaemon(
       progress.log('info', `ripgrep ${version} at ${path} on ${config.host} does not satisfy ${ripgrepOnPathRange}`)
     }
     const target = `${platform}-${arch}`
-    const build = pinned.builds.find((candidate) => candidate.target === target)?.artifact
-    if (build === undefined)
-      return { failure: `${config.host} runs ${target}, for which @vscode/ripgrep ${pinned.version} has no build` }
+    const build = pinned.builds.find(candidate => candidate.target === target)?.artifact
+    if (build === undefined) return { failure: `${config.host} runs ${target}, for which @vscode/ripgrep ${pinned.version} has no build` }
     if (ripgrep.digest === build.executableSha256) {
       progress.log('info', `Reuse installed ripgrep ${pinned.version} at ${ripgrep.path}`)
       return { path: ripgrep.path }
     }
     if (!ripgrep.writable) {
-      return {
-        failure: `ripgrep cannot be installed on ${config.host}, because ${posix.dirname(ripgrep.path)} admits no new file`,
-      }
+      return { failure: `ripgrep cannot be installed on ${config.host}, because ${posix.dirname(ripgrep.path)} admits no new file` }
     }
     const failed = 'EXEC_HOST_SSH_BOOTSTRAP_FAILED'
     const unscoped = build.package.slice(build.package.lastIndexOf('/') + 1)
     const download = (source: string): RipgrepDownload => ({
-      integrity: build.integrity,
-      member: build.member,
-      executableSha256: build.executableSha256,
+      integrity: build.integrity, member: build.member, executableSha256: build.executableSha256,
       url: `${source.replace(/\/+$/, '')}/${build.package}/-/${unscoped}-${pinned.version}.tgz`,
-      maxBytes: RIPGREP_TARBALL_MAX_BYTES,
-      timeoutMs: config.downloadTimeoutMs,
-      stallTimeoutMs: config.downloadStallTimeoutMs,
+      maxBytes: RIPGREP_TARBALL_MAX_BYTES, timeoutMs: config.downloadTimeoutMs, stallTimeoutMs: config.downloadStallTimeoutMs,
     })
     const budget = new AbortController()
     const timer = setTimeout(() => {
-      budget.abort(
-        new SshExecHostError(
-          failed,
-          `the ripgrep setup did not finish within bootstrap.ripgrep.setupTimeoutMs (${config.ripgrepSetupTimeoutMs} ms)`,
-        ),
-      )
+      budget.abort(new SshExecHostError(failed, `the ripgrep setup did not finish within bootstrap.ripgrep.setupTimeoutMs (${config.ripgrepSetupTimeoutMs} ms)`))
     }, config.ripgrepSetupTimeoutMs)
     const stop = AbortSignal.any([signal, budget.signal])
-    const upload = (input: Uint8Array) =>
-      phase({ mode: 'ripgrep', sha256: build.executableSha256 }, ['ready'], input, stop)
+    const upload = (input: Uint8Array) => phase({ mode: 'ripgrep', sha256: build.executableSha256 }, ['ready'], input, stop)
     const describeError = (error: unknown) => {
       if (error instanceof Error) return error.message
       return String(error)
@@ -630,63 +528,35 @@ export async function bootstrapDaemon(
       if (config.ripgrepFile !== undefined) {
         try {
           progress.log('info', `Read local ripgrep executable ${config.ripgrepFile}`)
-          const bytes = await readBootstrapFile(
-            config.ripgrepFile,
-            { label: 'ripgrep', maxBytes: RIPGREP_TARBALL_MAX_BYTES, code: failed },
-            stop,
-          )
+          const bytes = await readBootstrapFile(config.ripgrepFile, { label: 'ripgrep', maxBytes: RIPGREP_TARBALL_MAX_BYTES, code: failed }, stop)
           const actual = createHash('sha256').update(bytes).digest('hex')
-          if (actual !== build.executableSha256)
-            throw new SshExecHostError(
-              failed,
-              `ripgrep SHA-256 mismatch: expected ${build.executableSha256}, found ${actual}`,
-            )
+          if (actual !== build.executableSha256) throw new SshExecHostError(failed, `ripgrep SHA-256 mismatch: expected ${build.executableSha256}, found ${actual}`)
           await upload(bytes)
           progress.log('info', `ripgrep installed at ${ripgrep.path}`)
           return { path: ripgrep.path }
         } catch (error) {
           signal.throwIfAborted()
-          return {
-            failure: `ripgrep could not be installed on ${config.host} from bootstrap.ripgrep.file: ${describeError(error)}`,
-          }
+          return { failure: `ripgrep could not be installed on ${config.host} from bootstrap.ripgrep.file: ${describeError(error)}` }
         }
       }
       progress.log('info', `Download ripgrep ${pinned.version} on ${config.host}`)
-      const acquired = await installBinaryWithFallback(
-        {
-          remote: () =>
-            tryBinarySources(
-              config.ripgrepSources,
-              (source) =>
-                phase(
-                  { mode: 'ripgrep', sha256: build.executableSha256, download: download(source) },
-                  ['ready'],
-                  undefined,
-                  stop,
-                ),
-              stop,
-              failed,
-              sshUnavailable,
-            ),
-          download: () =>
-            tryBinarySources(config.ripgrepSources, (source) => downloadRipgrep(download(source), stop), stop, failed),
-          upload,
-          cannotFallback: sshUnavailable,
-        },
-        signal,
-        (remoteError) => {
-          progress.log('warn', `Downloading ripgrep on ${config.host} failed: ${describeError(remoteError)}`)
-          progress.log('info', `Download ripgrep on this host and upload it to ${config.host}`)
-        },
-      )
+      const acquired = await installBinaryWithFallback({
+        remote: () => tryBinarySources(config.ripgrepSources,
+          source => phase({ mode: 'ripgrep', sha256: build.executableSha256, download: download(source) }, ['ready'], undefined, stop), stop, failed, sshUnavailable),
+        download: () => tryBinarySources(config.ripgrepSources, source => downloadRipgrep(download(source), stop), stop, failed),
+        upload,
+        cannotFallback: sshUnavailable,
+      }, signal, (remoteError) => {
+        progress.log('warn', `Downloading ripgrep on ${config.host} failed: ${describeError(remoteError)}`)
+        progress.log('info', `Download ripgrep on this host and upload it to ${config.host}`)
+      })
       if (acquired.ok) {
         progress.log('info', `ripgrep installed at ${ripgrep.path}`)
         return { path: ripgrep.path }
       }
       return {
-        failure:
-          `ripgrep could not be installed on ${config.host}; downloading on the destination failed: ${describeError(acquired.remoteError)}; ` +
-          `downloading on this host and uploading failed: ${describeError(acquired.hostError)}`,
+        failure: `ripgrep could not be installed on ${config.host}; downloading on the destination failed: ${describeError(acquired.remoteError)}; `
+          + `downloading on this host and uploading failed: ${describeError(acquired.hostError)}`,
       }
     } catch (error) {
       signal.throwIfAborted()
@@ -697,10 +567,7 @@ export async function bootstrapDaemon(
   }
 
   progress.stage('daemon')
-  const current = await phase({ mode: 'probe', lookupTimeoutMs: config.downloadStallTimeoutMs }, [
-    'missing',
-    'existing',
-  ])
+  const current = await phase({ mode: 'probe', lookupTimeoutMs: config.downloadStallTimeoutMs }, ['missing', 'existing'])
   let digest = bundle.digest
   if (current.status === 'missing' || decide(config.host, current, bundle) === 'replace') {
     const previous = current.status === 'existing' ? { version: current.version, digest: current.digest } : undefined

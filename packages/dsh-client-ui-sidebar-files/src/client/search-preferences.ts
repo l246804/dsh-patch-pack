@@ -6,10 +6,7 @@
 import type { SnapshotStore } from '@deepseek-ai/dsh-client-store'
 import type { HostObservable } from '@deepseek-ai/dsh-client-ui-slots/client'
 import {
-  changedSearchPreferences,
-  defaultSearchPreferences,
-  readSearchPreferences,
-  type WorkspaceSearchPreferences,
+  changedSearchPreferences, defaultSearchPreferences, readSearchPreferences, type WorkspaceSearchPreferences,
 } from './search-rules.ts'
 
 /**
@@ -45,8 +42,7 @@ export function workspaceKey(cwd: string): string {
  * @returns the entry's value, or `undefined` when the value is not an object or has no such entry.
  */
 function storedEntry(stored: unknown, key: string): unknown {
-  if (typeof stored !== 'object' || stored === null || Array.isArray(stored) || !Object.hasOwn(stored, key))
-    return undefined
+  if (typeof stored !== 'object' || stored === null || Array.isArray(stored) || !Object.hasOwn(stored, key)) return undefined
   return Object.getOwnPropertyDescriptor(stored, key)?.value
 }
 
@@ -91,7 +87,7 @@ export function createSearchPreferenceBook(store: SnapshotStore<unknown>): Works
         }
         return seen.preferences
       },
-      subscribe: (listener) => store.subscribe(listener),
+      subscribe: listener => store.subscribe(listener),
     }
     sources.set(key, created)
     return created
@@ -102,10 +98,9 @@ export function createSearchPreferenceBook(store: SnapshotStore<unknown>): Works
       const preferences = { ...source(cwd).getSnapshot(), ...patch }
       const key = workspaceKey(cwd)
       const stored = store.getSnapshot()
-      const entries =
-        typeof stored === 'object' && stored !== null && !Array.isArray(stored)
-          ? Object.entries(stored).filter(([name]) => name !== key)
-          : []
+      const entries = typeof stored === 'object' && stored !== null && !Array.isArray(stored)
+        ? Object.entries(stored).filter(([name]) => name !== key)
+        : []
       const changed = changedSearchPreferences(preferences)
       if (changed !== undefined) entries.push([key, changed])
       store.set(Object.fromEntries(entries))

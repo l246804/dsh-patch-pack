@@ -38,10 +38,7 @@ const PUSH_MARGINS = 16
  * @param width - the pane's width preference.
  * @returns the resize bounds and the width drawn.
  */
-export function navigatorGeometry(
-  available: number | undefined,
-  width: number,
-): {
+export function navigatorGeometry(available: number | undefined, width: number): {
   readonly minimum: number
   readonly maximum: number
   readonly width: number
@@ -106,34 +103,34 @@ export interface FilesTreeState {
  */
 export type FilesSearchResult =
   | {
-      readonly kind: 'found'
-      /** The trimmed query the search answered, which the rows highlight. */
-      readonly query: string
-      /** The matches as a tree; its `expanded` is the search's own and starts with every level. */
-      readonly tree: FilesTreeState
-      /** How many entries the search returned. */
-      readonly count: number
-      /** More entries matched than the Host returns, so only its first `count` are drawn. */
-      readonly truncated: boolean
-      /**
-       * Part of the workspace was not searched: the Host's search passed its file
-       * limit, or a directory could not be read.
-       */
-      readonly incomplete: boolean
-      /** Whether the search was asked to leave out hidden entries; it does not say that any were. */
-      readonly hiddenLeftOut: boolean
-      /** Whether the search was given at least one enabled exclusion rule; it does not say that a rule matched. */
-      readonly excluded: boolean
-      /** Whether the search was asked to respect ignore files; it does not say that one ignored anything. */
-      readonly ignored: boolean
-    }
+    readonly kind: 'found'
+    /** The trimmed query the search answered, which the rows highlight. */
+    readonly query: string
+    /** The matches as a tree; its `expanded` is the search's own and starts with every level. */
+    readonly tree: FilesTreeState
+    /** How many entries the search returned. */
+    readonly count: number
+    /** More entries matched than the Host returns, so only its first `count` are drawn. */
+    readonly truncated: boolean
+    /**
+     * Part of the workspace was not searched: the Host's search passed its file
+     * limit, or a directory could not be read.
+     */
+    readonly incomplete: boolean
+    /** Whether the search was asked to leave out hidden entries; it does not say that any were. */
+    readonly hiddenLeftOut: boolean
+    /** Whether the search was given at least one enabled exclusion rule; it does not say that a rule matched. */
+    readonly excluded: boolean
+    /** Whether the search was asked to respect ignore files; it does not say that one ignored anything. */
+    readonly ignored: boolean
+  }
   | {
-      readonly kind: 'failed'
-      /** The trimmed query the failed search asked for. */
-      readonly query: string
-      /** Why the Host could not search. */
-      readonly failure: RemoteFailure
-    }
+    readonly kind: 'failed'
+    /** The trimmed query the failed search asked for. */
+    readonly query: string
+    /** Why the Host could not search. */
+    readonly failure: RemoteFailure
+  }
 
 /** One pane's search while its query is not blank. */
 export interface FilesSearchState {
@@ -210,26 +207,20 @@ function windowsRoot(root: string): boolean {
  *   reveal walks to as well, which joins the ancestors so it is expanded.
  * @returns the ancestors found so far, the path's tree key, and whether a level is pending.
  */
-export function locateFile(
-  tree: FilesTreeState,
-  relativePath: string,
-  last: 'file' | 'any' = 'file',
-): TreeFileLocation {
+export function locateFile(tree: FilesTreeState, relativePath: string, last: 'file' | 'any' = 'file'): TreeFileLocation {
   const caseless = windowsRoot(tree.root)
   const parts = relativePath.split('/')
   const ancestors: { parent: string; path: string }[] = []
   let parent = tree.root
   for (const [index, part] of parts.entries()) {
     const level = tree.levels[parent]
-    if (level?.kind !== 'ready')
-      return { ancestors, current: undefined, pending: level === undefined || level.kind === 'loading' }
+    if (level?.kind !== 'ready') return { ancestors, current: undefined, pending: level === undefined || level.kind === 'loading' }
     const final = index === parts.length - 1
-    const candidates = level.level.entries.filter((entry) =>
-      final ? last === 'any' || entry.type === 'file' : entry.type === 'directory',
-    )
-    const entry =
-      candidates.find((candidate) => candidate.name === part) ??
-      (caseless ? candidates.find((candidate) => candidate.name.toLowerCase() === part.toLowerCase()) : undefined)
+    const candidates = level.level.entries.filter(entry => (
+      final ? last === 'any' || entry.type === 'file' : entry.type === 'directory'
+    ))
+    const entry = candidates.find(candidate => candidate.name === part)
+      ?? (caseless ? candidates.find(candidate => candidate.name.toLowerCase() === part.toLowerCase()) : undefined)
     if (entry === undefined) return { ancestors, current: undefined, pending: level.refreshing === true }
     const path = childPath(parent, entry.name)
     if (entry.type === 'directory') ancestors.push({ parent, path })
@@ -260,7 +251,7 @@ export function relativeFileOf(
   const path = file.path.replace(/\\/g, '/')
   const normalized = isAbsoluteWorkspacePath(path) ? relativePathUnder(root, path) : path
   if (normalized === undefined || normalized === '' || isAbsoluteWorkspacePath(normalized)) return undefined
-  return normalized.split('/').some((part) => part === '' || part === '.' || part === '..') ? undefined : normalized
+  return normalized.split('/').some(part => part === '' || part === '.' || part === '..') ? undefined : normalized
 }
 
 /**
@@ -271,12 +262,7 @@ export function relativeFileOf(
  */
 function pane(state: FilesState, paneId: PaneId): FilesPaneState {
   state.byPane[paneId] ??= {
-    open: undefined,
-    width: DEFAULT_NAVIGATOR_WIDTH,
-    tree: undefined,
-    query: '',
-    searchBarOpen: FILES_SEARCH_BAR_OPEN,
-    search: undefined,
+    open: undefined, width: DEFAULT_NAVIGATOR_WIDTH, tree: undefined, query: '', searchBarOpen: FILES_SEARCH_BAR_OPEN, search: undefined,
   }
   return state.byPane[paneId]
 }
@@ -323,9 +309,7 @@ export function createFilesStore(): EngineStoreHandle<FilesState, FilesActions> 
   return defineStore({
     init: (): FilesState => ({ byPane: {} }),
     actions: {
-      autoRefresh: (d, paneId: PaneId, enabled: boolean) => {
-        tree(d, paneId).autoRefresh = enabled
-      },
+      autoRefresh: (d, paneId: PaneId, enabled: boolean) => { tree(d, paneId).autoRefresh = enabled },
       /**
        * Seed one pane's tree at its workspace root, with the root expanded.
        * @param d - draft state.
@@ -369,16 +353,13 @@ export function createFilesStore(): EngineStoreHandle<FilesState, FilesActions> 
         const state = tree(d, paneId)
         const previous = state.levels[path]
         if (previous?.kind === 'ready') {
-          const directories = new Set(
-            level.entries.filter((entry) => entry.type === 'directory').map((entry) => entry.name),
-          )
+          const directories = new Set(level.entries.filter(entry => entry.type === 'directory').map(entry => entry.name))
           for (const entry of previous.level.entries) {
             if (entry.type !== 'directory' || directories.has(entry.name)) continue
             const removed = childPath(path, entry.name)
-            state.expanded = state.expanded.filter((value) => value !== removed && !value.startsWith(`${removed}/`))
-            state.levels = Object.fromEntries(
-              Object.entries(state.levels).filter(([key]) => key !== removed && !key.startsWith(`${removed}/`)),
-            )
+            state.expanded = state.expanded.filter(value => value !== removed && !value.startsWith(`${removed}/`))
+            state.levels = Object.fromEntries(Object.entries(state.levels)
+              .filter(([key]) => key !== removed && !key.startsWith(`${removed}/`)))
           }
         }
         state.levels[path] = { kind: 'ready', level }
@@ -393,16 +374,16 @@ export function createFilesStore(): EngineStoreHandle<FilesState, FilesActions> 
       failed: (d, paneId: PaneId, path: string, failure: RemoteFailure) => {
         const state = tree(d, paneId)
         const level = state.levels[path]
-        state.levels[path] =
-          level?.kind === 'ready' ? { kind: 'ready', level: level.level, failure } : { kind: 'failed', failure }
+        state.levels[path] = level?.kind === 'ready'
+          ? { kind: 'ready', level: level.level, failure }
+          : { kind: 'failed', failure }
         // A directory that failed to list lists none below it, so their kept listings are the latest known.
         const below = `${path.replace(/[/\\]+$/, '')}/`
         for (const [key, kept] of Object.entries(state.levels)) {
           if (!key.startsWith(below) || kept.kind !== 'ready' || kept.refreshing !== true) continue
-          state.levels[key] =
-            kept.failure === undefined
-              ? { kind: 'ready', level: kept.level }
-              : { kind: 'ready', level: kept.level, failure: kept.failure }
+          state.levels[key] = kept.failure === undefined
+            ? { kind: 'ready', level: kept.level }
+            : { kind: 'ready', level: kept.level, failure: kept.failure }
         }
       },
       /**
@@ -425,27 +406,21 @@ export function createFilesStore(): EngineStoreHandle<FilesState, FilesActions> 
        * @param paneId - the pane being drawn.
        * @param open - whether the navigator is shown.
        */
-      shown: (d, paneId: PaneId, open: boolean) => {
-        pane(d, paneId).open = open
-      },
+      shown: (d, paneId: PaneId, open: boolean) => { pane(d, paneId).open = open },
       /**
        * Show or hide the files page's search bar without changing its search.
        * @param d - draft state.
        * @param paneId - the pane being drawn.
        * @param open - whether the search bar is shown.
        */
-      searchBarShown: (d, paneId: PaneId, open: boolean) => {
-        pane(d, paneId).searchBarOpen = open
-      },
+      searchBarShown: (d, paneId: PaneId, open: boolean) => { pane(d, paneId).searchBarOpen = open },
       /**
        * Record one pane's navigator width preference.
        * @param d - draft state.
        * @param paneId - the pane being drawn.
        * @param width - the preferred width, in CSS pixels.
        */
-      resized: (d, paneId: PaneId, width: number) => {
-        pane(d, paneId).width = width
-      },
+      resized: (d, paneId: PaneId, width: number) => { pane(d, paneId).width = width },
       /**
        * Forget one pane's navigator and tree.
        * @param d - draft state.

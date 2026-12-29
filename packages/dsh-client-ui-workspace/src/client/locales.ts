@@ -57,7 +57,7 @@ export const zh = {
   'picker.noResults': '未找到匹配的工作区',
   'folderError.title': '无法打开文件夹',
   'folderError.retry': '重新选择',
-  rename: '重命名',
+  'rename': '重命名',
   'rename.session.title': '重命名会话',
   'field.workspaceName': '工作区名称',
   'field.sessionName': '会话名称',
@@ -87,8 +87,7 @@ export const zh = {
   'toast.archived': '会话已归档，可',
   'toast.stoppedAndArchived': '已停止并归档，可',
   'archive.confirm.title': '停止并归档此会话？',
-  'archive.confirm.desc':
-    '“{title}”仍有正在进行的工作。归档会先停止这些工作；之后可在侧栏筛选“全部对话（显示已归档）”中恢复会话，被停止的工作不会自动继续。',
+  'archive.confirm.desc': '“{title}”仍有正在进行的工作。归档会先停止这些工作；之后可在侧栏筛选“全部对话（显示已归档）”中恢复会话，被停止的工作不会自动继续。',
   'archive.confirm.activity': '将被停止的工作',
   'archive.confirm.turn': '进行中的回合',
   'archive.confirm.subagents.one': '{n} 个运行中的子智能体：{names}',
@@ -217,13 +216,12 @@ export const en = {
   'picker.noResults': 'No matching workspaces',
   'folderError.title': 'Couldn’t open folder',
   'folderError.retry': 'Choose again',
-  rename: 'Rename',
+  'rename': 'Rename',
   'rename.session.title': 'Rename session',
   'field.workspaceName': 'Workspace name',
   'field.sessionName': 'Session name',
   'delete.workspace': 'Delete workspace',
-  'delete.desc':
-    'This removes “{name}” from the workspace list. The folder and session logs will be kept. Its sessions will appear under Ungrouped.',
+  'delete.desc': 'This removes “{name}” from the workspace list. The folder and session logs will be kept. Its sessions will appear under Ungrouped.',
   'delete.pending': 'Deleting workspace…',
   'menu.fork': 'Fork session',
   'menu.archiveSession': 'Archive session',
@@ -248,8 +246,7 @@ export const en = {
   'toast.archived': 'Session archived. You can ',
   'toast.stoppedAndArchived': 'Session stopped and archived. You can ',
   'archive.confirm.title': 'Stop and archive this session?',
-  'archive.confirm.desc':
-    '“{title}” still has work in progress. Archiving stops it first; you can restore the session later from the “All conversations (show archived)” filter in the sidebar, and the stopped work will not resume on its own.',
+  'archive.confirm.desc': '“{title}” still has work in progress. Archiving stops it first; you can restore the session later from the “All conversations (show archived)” filter in the sidebar, and the stopped work will not resume on its own.',
   'archive.confirm.activity': 'Work that will be stopped',
   'archive.confirm.turn': 'The turn in progress',
   'archive.confirm.subagents.one': '{n} running subagent: {names}',
@@ -309,16 +306,14 @@ export const en = {
   'project.edit': 'Edit workspace…',
   'project.edit.title': 'Edit workspace',
   'project.field.folders': 'Folders',
-  'project.field.foldersHint':
-    'Folder changes apply to every session in this workspace. Existing sessions use the new folders from their next turn.',
+  'project.field.foldersHint': 'Folder changes apply to every session in this workspace. Existing sessions use the new folders from their next turn.',
   'project.folder.main': 'Main folder',
   'project.folder.makeMain': 'Set as main folder',
   'project.folder.remove': 'Remove {name}',
   'project.folder.add': 'Add folder',
   'project.folder.unavailable': 'Unavailable',
   'project.folder.unavailableReason': 'This folder is missing or is not a folder',
-  'project.error.foldersUnavailable':
-    'A folder marked Unavailable is missing or is not a folder. Remove it and try again.',
+  'project.error.foldersUnavailable': 'A folder marked Unavailable is missing or is not a folder. Remove it and try again.',
   'project.error.foldersInvalid': 'A folder in the list is missing or is not a folder. Remove it and try again.',
   'project.error.gone': 'This workspace no longer exists.',
   'project.error.saveFailed': 'Could not save the workspace. Try again.',
@@ -326,8 +321,7 @@ export const en = {
 
 /** Japanese copy, checked against the English keys. */
 export const ja = {
-  'defaultWorkspace.failed':
-    'デフォルトのワークスペースを作成できません。ワークスペースを選択してフォルダーを選んでください。',
+  'defaultWorkspace.failed': 'デフォルトのワークスペースを作成できません。ワークスペースを選択してフォルダーを選んでください。',
   'draft.workspaceRequired': '先にワークスペースを選択してください。',
   'draft.initializationFailed': '下書きを埋め込めませんでした。しばらくしてからもう一度お試しください。',
   'group.ungrouped': 'グループなし',
@@ -378,13 +372,12 @@ export const ja = {
   'picker.noResults': '一致するワークスペースがありません',
   'folderError.title': 'フォルダーを開けませんでした',
   'folderError.retry': '選び直す',
-  rename: '名前を変更',
+  'rename': '名前を変更',
   'rename.session.title': 'セッション名を変更',
   'field.workspaceName': 'ワークスペース名',
   'field.sessionName': 'セッション名',
   'delete.workspace': 'ワークスペースを削除',
-  'delete.desc':
-    '「{name}」をワークスペース一覧から削除します。フォルダとセッションログは保持されます。このワークスペースのセッションは「未分類」に表示されます。',
+  'delete.desc': '「{name}」をワークスペース一覧から削除します。フォルダとセッションログは保持されます。このワークスペースのセッションは「未分類」に表示されます。',
   'delete.pending': 'ワークスペースを削除中…',
   'menu.fork': 'セッションをフォーク',
   'menu.archiveSession': 'セッションをアーカイブ',
@@ -409,8 +402,7 @@ export const ja = {
   'toast.archived': 'セッションをアーカイブしました。',
   'toast.stoppedAndArchived': 'セッションを停止してアーカイブしました。',
   'archive.confirm.title': 'このセッションを停止してアーカイブしますか？',
-  'archive.confirm.desc':
-    '「{title}」には進行中の作業があります。アーカイブするとまず停止されます。セッションは後からサイドバーの「すべての会話（アーカイブを表示）」フィルターで復元できますが、停止された作業は自動的に再開されません。',
+  'archive.confirm.desc': '「{title}」には進行中の作業があります。アーカイブするとまず停止されます。セッションは後からサイドバーの「すべての会話（アーカイブを表示）」フィルターで復元できますが、停止された作業は自動的に再開されません。',
   'archive.confirm.activity': '停止される作業',
   'archive.confirm.turn': '進行中のターン',
   'archive.confirm.subagents.one': '実行中のサブエージェント {n} 件: {names}',
@@ -470,26 +462,22 @@ export const ja = {
   'project.edit': 'ワークスペースを編集…',
   'project.edit.title': 'ワークスペースを編集',
   'project.field.folders': 'フォルダー',
-  'project.field.foldersHint':
-    'フォルダーの変更は、このワークスペースのすべてのセッションに適用されます。既存のセッションは次のターンから新しいフォルダーを使います。',
+  'project.field.foldersHint': 'フォルダーの変更は、このワークスペースのすべてのセッションに適用されます。既存のセッションは次のターンから新しいフォルダーを使います。',
   'project.folder.main': 'メインフォルダー',
   'project.folder.makeMain': 'メインフォルダーにする',
   'project.folder.remove': '{name} を削除',
   'project.folder.add': 'フォルダーを追加',
   'project.folder.unavailable': '利用不可',
   'project.folder.unavailableReason': 'このフォルダーは存在しないか、フォルダーではありません',
-  'project.error.foldersUnavailable':
-    '「利用不可」と表示されたフォルダーは、存在しないかフォルダーではありません。削除してからもう一度お試しください。',
-  'project.error.foldersInvalid':
-    '一覧に、存在しないかフォルダーではない項目があります。削除してからもう一度お試しください。',
+  'project.error.foldersUnavailable': '「利用不可」と表示されたフォルダーは、存在しないかフォルダーではありません。削除してからもう一度お試しください。',
+  'project.error.foldersInvalid': '一覧に、存在しないかフォルダーではない項目があります。削除してからもう一度お試しください。',
   'project.error.gone': 'このワークスペースは既に存在しません。',
   'project.error.saveFailed': 'ワークスペースを保存できませんでした。もう一度お試しください。',
 } satisfies Record<keyof typeof en, string>
 
 /** Spanish dictionary, checked against the English keys. */
 export const es = {
-  'defaultWorkspace.failed':
-    'No se puede crear el espacio de trabajo predeterminado. Utilice Elegir espacio de trabajo para seleccionar una carpeta.',
+  'defaultWorkspace.failed': 'No se puede crear el espacio de trabajo predeterminado. Utilice Elegir espacio de trabajo para seleccionar una carpeta.',
   'draft.workspaceRequired': 'Elija un espacio de trabajo primero.',
   'draft.initializationFailed': 'No se pudo completar el borrador. Inténtelo de nuevo en breve.',
   'group.ungrouped': 'Desagrupados',
@@ -540,13 +528,12 @@ export const es = {
   'picker.noResults': 'No se encontraron espacios de trabajo',
   'folderError.title': 'No se pudo abrir la carpeta',
   'folderError.retry': 'Elige de nuevo',
-  rename: 'Cambiar nombre',
+  'rename': 'Cambiar nombre',
   'rename.session.title': 'Cambiar nombre de sesión',
   'field.workspaceName': 'Nombre del espacio de trabajo',
   'field.sessionName': 'Nombre de la sesión',
   'delete.workspace': 'Eliminar espacio de trabajo',
-  'delete.desc':
-    'Esto elimina "{name}" de la lista de espacios de trabajo. Se conservarán los registros de carpetas y sesiones. Sus sesiones aparecerán en Desagrupadas.',
+  'delete.desc': 'Esto elimina "{name}" de la lista de espacios de trabajo. Se conservarán los registros de carpetas y sesiones. Sus sesiones aparecerán en Desagrupadas.',
   'delete.pending': 'Eliminando espacio de trabajo…',
   'menu.fork': 'Crear una bifurcación de la sesión',
   'menu.archiveSession': 'Sesión de archivo',
@@ -571,8 +558,7 @@ export const es = {
   'toast.archived': 'Sesión archivada. tu puedes ',
   'toast.stoppedAndArchived': 'Sesión detenida y archivada. tu puedes ',
   'archive.confirm.title': '¿Detener y archivar esta sesión?',
-  'archive.confirm.desc':
-    '“{title}” todavía tiene trabajo en progreso. Archivarlo lo detiene primero; puedes restaurar la sesión más tarde desde el filtro “Todas las conversaciones (mostrar archivadas)” en la barra lateral, y el trabajo detenido no se reanudará por sí solo.',
+  'archive.confirm.desc': '“{title}” todavía tiene trabajo en progreso. Archivarlo lo detiene primero; puedes restaurar la sesión más tarde desde el filtro “Todas las conversaciones (mostrar archivadas)” en la barra lateral, y el trabajo detenido no se reanudará por sí solo.',
   'archive.confirm.activity': 'Trabajo que será detenido',
   'archive.confirm.turn': 'El turno en curso',
   'archive.confirm.subagents.one': '{n} ejecutando subagente: {names}',
@@ -632,26 +618,22 @@ export const es = {
   'project.edit': 'Editar espacio de trabajo…',
   'project.edit.title': 'Editar espacio de trabajo',
   'project.field.folders': 'Carpetas',
-  'project.field.foldersHint':
-    'Los cambios en las carpetas se aplican a todas las sesiones de este espacio de trabajo. Las sesiones existentes usan las carpetas nuevas a partir de su siguiente turno.',
+  'project.field.foldersHint': 'Los cambios en las carpetas se aplican a todas las sesiones de este espacio de trabajo. Las sesiones existentes usan las carpetas nuevas a partir de su siguiente turno.',
   'project.folder.main': 'Carpeta principal',
   'project.folder.makeMain': 'Usar como carpeta principal',
   'project.folder.remove': 'Quitar {name}',
   'project.folder.add': 'Agregar carpeta',
   'project.folder.unavailable': 'No disponible',
   'project.folder.unavailableReason': 'Esta carpeta no existe o no es una carpeta',
-  'project.error.foldersUnavailable':
-    'Una carpeta marcada como «No disponible» no existe o no es una carpeta. Quítala e inténtalo de nuevo.',
-  'project.error.foldersInvalid':
-    'Una carpeta de la lista no existe o no es una carpeta. Quítala e inténtalo de nuevo.',
+  'project.error.foldersUnavailable': 'Una carpeta marcada como «No disponible» no existe o no es una carpeta. Quítala e inténtalo de nuevo.',
+  'project.error.foldersInvalid': 'Una carpeta de la lista no existe o no es una carpeta. Quítala e inténtalo de nuevo.',
   'project.error.gone': 'Este espacio de trabajo ya no existe.',
   'project.error.saveFailed': 'No se pudo guardar el espacio de trabajo. Inténtalo de nuevo.',
 } satisfies Record<keyof typeof en, string>
 
 /** French dictionary, checked against the English keys. */
 export const fr = {
-  'defaultWorkspace.failed':
-    'Impossible de créer un espace de travail par défaut. Utilisez Choisir un espace de travail pour sélectionner un dossier.',
+  'defaultWorkspace.failed': 'Impossible de créer un espace de travail par défaut. Utilisez Choisir un espace de travail pour sélectionner un dossier.',
   'draft.workspaceRequired': "Choisissez d'abord un espace de travail.",
   'draft.initializationFailed': 'Impossible de remplir le projet. Veuillez réessayer sous peu.',
   'group.ungrouped': 'Non groupé',
@@ -695,21 +677,19 @@ export const fr = {
   'search.pending': "Recherche dans l'historique des sessions…",
   'search.noMatches': 'Aucune session correspondante',
   'search.more': 'Plus',
-  'search.metadataOnly':
-    'La recherche porte uniquement sur les titres de session, les espaces de travail et les identifiants de session.',
+  'search.metadataOnly': 'La recherche porte uniquement sur les titres de session, les espaces de travail et les identifiants de session.',
   'menu.addWorkspace': 'Ajouter un espace de travail…',
   'picker.loading': 'Chargement des espaces de travail…',
   'picker.search': 'Rechercher des espaces de travail',
   'picker.noResults': 'Aucun espace de travail correspondant',
   'folderError.title': "Impossible d'ouvrir le dossier",
   'folderError.retry': 'Choisir à nouveau',
-  rename: 'Renommer',
+  'rename': 'Renommer',
   'rename.session.title': 'Renommer la session',
   'field.workspaceName': "Nom de l'espace de travail",
   'field.sessionName': 'Nom de la séance',
   'delete.workspace': "Supprimer l'espace de travail",
-  'delete.desc':
-    'Cela supprime « {name} » de la liste des espaces de travail. Les journaux de dossiers et de sessions seront conservés. Ses sessions apparaîtront sous Non groupées.',
+  'delete.desc': 'Cela supprime « {name} » de la liste des espaces de travail. Les journaux de dossiers et de sessions seront conservés. Ses sessions apparaîtront sous Non groupées.',
   'delete.pending': "Suppression de l'espace de travail…",
   'menu.fork': 'Créer une branche de la session',
   'menu.archiveSession': "Séance d'archivage",
@@ -730,13 +710,11 @@ export const fr = {
   'toast.sessionIdCopyFailed': 'La copie a échoué. Essayer à nouveau.',
   'row.archived': 'Archivé',
   'row.pinned': 'Épinglé',
-  'toast.archivedNotOpenable':
-    'Les sessions archivées ne peuvent pas être ouvertes. Désarchivez-le pour le visualiser.',
+  'toast.archivedNotOpenable': 'Les sessions archivées ne peuvent pas être ouvertes. Désarchivez-le pour le visualiser.',
   'toast.archived': 'Séance archivée. Vous pouvez ',
   'toast.stoppedAndArchived': 'Session arrêtée et archivée. Vous pouvez ',
   'archive.confirm.title': 'Arrêter et archiver cette session ?',
-  'archive.confirm.desc':
-    "« {title} » a encore des travaux en cours. L'archivage l'arrête en premier ; vous pouvez restaurer la session plus tard à partir du filtre « Toutes les conversations (afficher les archives) » dans la barre latérale, et le travail arrêté ne reprendra pas de lui-même.",
+  'archive.confirm.desc': "« {title} » a encore des travaux en cours. L'archivage l'arrête en premier ; vous pouvez restaurer la session plus tard à partir du filtre « Toutes les conversations (afficher les archives) » dans la barre latérale, et le travail arrêté ne reprendra pas de lui-même.",
   'archive.confirm.activity': 'Travaux qui seront arrêtés',
   'archive.confirm.turn': 'Le tour en cours',
   'archive.confirm.subagents.one': "Sous-agent en cours d'exécution {n} : {names}",
@@ -796,29 +774,24 @@ export const fr = {
   'project.edit': 'Modifier l’espace de travail…',
   'project.edit.title': 'Modifier l’espace de travail',
   'project.field.folders': 'Dossiers',
-  'project.field.foldersHint':
-    'Les modifications des dossiers s’appliquent à toutes les séances de cet espace de travail. Les séances existantes utilisent les nouveaux dossiers à partir de leur prochain tour.',
+  'project.field.foldersHint': 'Les modifications des dossiers s’appliquent à toutes les séances de cet espace de travail. Les séances existantes utilisent les nouveaux dossiers à partir de leur prochain tour.',
   'project.folder.main': 'Dossier principal',
   'project.folder.makeMain': 'Définir comme dossier principal',
   'project.folder.remove': 'Retirer {name}',
   'project.folder.add': 'Ajouter un dossier',
   'project.folder.unavailable': 'Indisponible',
   'project.folder.unavailableReason': 'Ce dossier est introuvable ou n’est pas un dossier',
-  'project.error.foldersUnavailable':
-    'Un dossier marqué « Indisponible » est introuvable ou n’est pas un dossier. Retirez-le, puis réessayez.',
-  'project.error.foldersInvalid':
-    'Un dossier de la liste est introuvable ou n’est pas un dossier. Retirez-le, puis réessayez.',
+  'project.error.foldersUnavailable': 'Un dossier marqué « Indisponible » est introuvable ou n’est pas un dossier. Retirez-le, puis réessayez.',
+  'project.error.foldersInvalid': 'Un dossier de la liste est introuvable ou n’est pas un dossier. Retirez-le, puis réessayez.',
   'project.error.gone': 'Cet espace de travail n’existe plus.',
   'project.error.saveFailed': 'Impossible d’enregistrer l’espace de travail. Réessayez.',
 } satisfies Record<keyof typeof en, string>
 
 /** German dictionary, checked against the English keys. */
 export const de = {
-  'defaultWorkspace.failed':
-    'Der Standardarbeitsbereich kann nicht erstellt werden. Verwenden Sie „Arbeitsbereich auswählen“, um einen Ordner auszuwählen.',
+  'defaultWorkspace.failed': 'Der Standardarbeitsbereich kann nicht erstellt werden. Verwenden Sie „Arbeitsbereich auswählen“, um einen Ordner auszuwählen.',
   'draft.workspaceRequired': 'Wählen Sie zunächst einen Arbeitsbereich.',
-  'draft.initializationFailed':
-    'Der Entwurf konnte nicht ausgefüllt werden. Bitte versuchen Sie es in Kürze noch einmal.',
+  'draft.initializationFailed': 'Der Entwurf konnte nicht ausgefüllt werden. Bitte versuchen Sie es in Kürze noch einmal.',
   'group.ungrouped': 'Nicht gruppiert',
   'session.new': 'Neue Sitzung',
   'session.untitled': 'Ohne Titel',
@@ -827,8 +800,7 @@ export const de = {
   'shortcut.closePanel': 'Schließen Sie das geöffnete Panel, um zur Sitzung zurückzukehren',
   'shortcut.archivedReading': 'Archivierte Sitzungen haben keine Ungelesen-Hinweise',
   'shortcut.toggleRead': 'Gelesen/ungelesen umschalten',
-  'shortcut.readingUnavailable':
-    'Der Lesestatus ist nicht verfügbar. Lade die Seite neu, um die Verbindung wiederherzustellen.',
+  'shortcut.readingUnavailable': 'Der Lesestatus ist nicht verfügbar. Lade die Seite neu, um die Verbindung wiederherzustellen.',
   'shortcut.noPicker': 'Verzeichnisauswahl nicht verfügbar',
   'shortcut.directoryBusy': 'Auswählen oder Hinzufügen eines Arbeitsbereichs',
   'shortcut.noCompletedTurn': 'Diese Sitzung hat keine abgeschlossene Runde',
@@ -868,20 +840,19 @@ export const de = {
   'picker.noResults': 'Keine passenden Arbeitsbereiche',
   'folderError.title': 'Der Ordner konnte nicht geöffnet werden',
   'folderError.retry': 'Wählen Sie erneut',
-  rename: 'Umbenennen',
+  'rename': 'Umbenennen',
   'rename.session.title': 'Sitzung umbenennen',
   'field.workspaceName': 'Name des Arbeitsbereichs',
   'field.sessionName': 'Sitzungsname',
   'delete.workspace': 'Arbeitsbereich löschen',
-  'delete.desc':
-    'Dadurch wird „{name}“ aus der Arbeitsbereichsliste entfernt. Die Ordner- und Sitzungsprotokolle werden aufbewahrt. Seine Sitzungen werden unter „Nicht gruppiert“ angezeigt.',
+  'delete.desc': 'Dadurch wird „{name}“ aus der Arbeitsbereichsliste entfernt. Die Ordner- und Sitzungsprotokolle werden aufbewahrt. Seine Sitzungen werden unter „Nicht gruppiert“ angezeigt.',
   'delete.pending': 'Arbeitsbereich wird gelöscht…',
   'menu.fork': 'Sitzung abzweigen',
   'menu.archiveSession': 'Archivsitzung',
   'menu.unarchiveSession': 'Sitzung dearchivieren',
   'menu.archiveAllSessions': 'Alle Sitzungen archivieren',
   'menu.moveToTop': 'Nach oben verschieben',
-  'menu.moveToTopFailed': 'Verschieben nach oben fehlgeschlagen. Versuchen Sie es später erneut.',
+  'menu.moveToTopFailed': 'Verschieben nach oben fehlgeschlagen. Versuchen Sie es erneut.',
   'toast.workspaceSessionsArchived.one': '{n} Sitzung archiviert',
   'toast.workspaceSessionsArchived.other': '{n} Sitzungen archiviert',
   'toast.workspaceSessionsArchivedFilter': '. Du kannst ',
@@ -899,8 +870,7 @@ export const de = {
   'toast.archived': 'Sitzung archiviert. Du kannst ',
   'toast.stoppedAndArchived': 'Sitzung gestoppt und archiviert. Du kannst ',
   'archive.confirm.title': 'Diese Sitzung stoppen und archivieren?',
-  'archive.confirm.desc':
-    '„{title}“ ist noch in Arbeit. Die Archivierung stoppt es zunächst; Sie können die Sitzung später über den Filter „Alle Konversationen (archivierte anzeigen)“ in der Seitenleiste wiederherstellen, und die angehaltene Arbeit wird nicht von alleine fortgesetzt.',
+  'archive.confirm.desc': '„{title}“ ist noch in Arbeit. Die Archivierung stoppt es zunächst; Sie können die Sitzung später über den Filter „Alle Konversationen (archivierte anzeigen)“ in der Seitenleiste wiederherstellen, und die angehaltene Arbeit wird nicht von alleine fortgesetzt.',
   'archive.confirm.activity': 'Arbeiten, die gestoppt werden',
   'archive.confirm.turn': 'Die laufende Runde',
   'archive.confirm.subagents.one': '{n}, laufender Subagent: {names}',
@@ -920,8 +890,7 @@ export const de = {
   'toast.pinFailed': 'Anheften fehlgeschlagen. Versuchen Sie es später erneut.',
   'toast.unpinFailed': 'Lösen fehlgeschlagen. Versuchen Sie es später erneut.',
   'toast.createFailed': 'Neue Sitzung fehlgeschlagen: {message}',
-  'toast.forkRequiresOpen':
-    'Öffnen Sie die ursprüngliche Sitzung, um die Migration abzuschließen, bevor Sie einen Zweig erstellen.',
+  'toast.forkRequiresOpen': 'Öffnen Sie die ursprüngliche Sitzung, um die Migration abzuschließen, bevor Sie einen Zweig erstellen.',
   'toast.openForkSource': 'Öffnen Sie die ursprüngliche Sitzung',
   'sessions.count.one': '{n}-Sitzung',
   'sessions.count.other': '{n}-Sitzungen',
@@ -961,26 +930,22 @@ export const de = {
   'project.edit': 'Arbeitsbereich bearbeiten…',
   'project.edit.title': 'Arbeitsbereich bearbeiten',
   'project.field.folders': 'Ordner',
-  'project.field.foldersHint':
-    'Änderungen an den Ordnern gelten für alle Sitzungen in diesem Arbeitsbereich. Bestehende Sitzungen verwenden die neuen Ordner ab ihrer nächsten Runde.',
+  'project.field.foldersHint': 'Änderungen an den Ordnern gelten für alle Sitzungen in diesem Arbeitsbereich. Bestehende Sitzungen verwenden die neuen Ordner ab ihrer nächsten Runde.',
   'project.folder.main': 'Hauptordner',
   'project.folder.makeMain': 'Als Hauptordner festlegen',
   'project.folder.remove': '{name} entfernen',
   'project.folder.add': 'Ordner hinzufügen',
   'project.folder.unavailable': 'Nicht verfügbar',
   'project.folder.unavailableReason': 'Dieser Ordner fehlt oder ist kein Ordner',
-  'project.error.foldersUnavailable':
-    'Ein als „Nicht verfügbar“ markierter Ordner fehlt oder ist kein Ordner. Entfernen Sie ihn und versuchen Sie es erneut.',
-  'project.error.foldersInvalid':
-    'Ein Ordner in der Liste fehlt oder ist kein Ordner. Entfernen Sie ihn und versuchen Sie es erneut.',
+  'project.error.foldersUnavailable': 'Ein als „Nicht verfügbar“ markierter Ordner fehlt oder ist kein Ordner. Entfernen Sie ihn und versuchen Sie es erneut.',
+  'project.error.foldersInvalid': 'Ein Ordner in der Liste fehlt oder ist kein Ordner. Entfernen Sie ihn und versuchen Sie es erneut.',
   'project.error.gone': 'Dieser Arbeitsbereich existiert nicht mehr.',
   'project.error.saveFailed': 'Der Arbeitsbereich konnte nicht gespeichert werden. Versuchen Sie es erneut.',
 } satisfies Record<keyof typeof en, string>
 
 /** Russian dictionary, checked against the English keys. */
 export const ru = {
-  'defaultWorkspace.failed':
-    'Не удалось создать рабочее пространство по умолчанию. Используйте «Выбрать рабочее пространство», чтобы выбрать папку.',
+  'defaultWorkspace.failed': 'Не удалось создать рабочее пространство по умолчанию. Используйте «Выбрать рабочее пространство», чтобы выбрать папку.',
   'draft.workspaceRequired': 'Сначала выберите рабочее пространство.',
   'draft.initializationFailed': 'Не удалось заполнить черновик. Пожалуйста, повторите попытку чуть позже.',
   'group.ungrouped': 'Без группы',
@@ -1031,13 +996,12 @@ export const ru = {
   'picker.noResults': 'Подходящие рабочие пространства не найдены',
   'folderError.title': 'Не удалось открыть папку',
   'folderError.retry': 'Выбрать еще раз',
-  rename: 'Переименовать',
+  'rename': 'Переименовать',
   'rename.session.title': 'Переименовать сессию',
   'field.workspaceName': 'Название рабочего пространства',
   'field.sessionName': 'Название сессии',
   'delete.workspace': 'Удалить рабочее пространство',
-  'delete.desc':
-    'Рабочее пространство «{name}» будет удалено из списка. Папка и журналы сессий сохранятся. Его сессии появятся в разделе «Без группы».',
+  'delete.desc': 'Рабочее пространство «{name}» будет удалено из списка. Папка и журналы сессий сохранятся. Его сессии появятся в разделе «Без группы».',
   'delete.pending': 'Удаление рабочего пространства…',
   'menu.fork': 'Ответвить сессию',
   'menu.archiveSession': 'Архивировать сессию',
@@ -1062,8 +1026,7 @@ export const ru = {
   'toast.archived': 'Сессия заархивирована. Вы можете ',
   'toast.stoppedAndArchived': 'Сессия остановлена и заархивирована. Вы можете ',
   'archive.confirm.title': 'Остановить и заархивировать эту сессию?',
-  'archive.confirm.desc':
-    'В сессии «{title}» еще выполняется работа. При архивировании она сначала будет остановлена; позже сессию можно восстановить через фильтр «Все диалоги (включая архивированные)» на боковой панели, а остановленная работа сама не возобновится.',
+  'archive.confirm.desc': 'В сессии «{title}» еще выполняется работа. При архивировании она сначала будет остановлена; позже сессию можно восстановить через фильтр «Все диалоги (включая архивированные)» на боковой панели, а остановленная работа сама не возобновится.',
   'archive.confirm.activity': 'Работа, которая будет остановлена',
   'archive.confirm.turn': 'Текущий ход',
   'archive.confirm.subagents.one': '{n} работающий субагент: {names}',
@@ -1123,26 +1086,22 @@ export const ru = {
   'project.edit': 'Изменить рабочее пространство…',
   'project.edit.title': 'Изменить рабочее пространство',
   'project.field.folders': 'Папки',
-  'project.field.foldersHint':
-    'Изменения папок применяются ко всем сессиям этого рабочего пространства. Существующие сессии используют новые папки со следующего хода.',
+  'project.field.foldersHint': 'Изменения папок применяются ко всем сессиям этого рабочего пространства. Существующие сессии используют новые папки со следующего хода.',
   'project.folder.main': 'Основная папка',
   'project.folder.makeMain': 'Сделать основной папкой',
   'project.folder.remove': 'Убрать папку {name}',
   'project.folder.add': 'Добавить папку',
   'project.folder.unavailable': 'Недоступна',
   'project.folder.unavailableReason': 'Эта папка отсутствует или не является папкой',
-  'project.error.foldersUnavailable':
-    'Папка с пометкой «Недоступна» отсутствует или не является папкой. Уберите ее и повторите попытку.',
-  'project.error.foldersInvalid':
-    'Одна из папок в списке отсутствует или не является папкой. Уберите ее и повторите попытку.',
+  'project.error.foldersUnavailable': 'Папка с пометкой «Недоступна» отсутствует или не является папкой. Уберите ее и повторите попытку.',
+  'project.error.foldersInvalid': 'Одна из папок в списке отсутствует или не является папкой. Уберите ее и повторите попытку.',
   'project.error.gone': 'Это рабочее пространство больше не существует.',
   'project.error.saveFailed': 'Не удалось сохранить рабочее пространство. Повторите попытку.',
 } satisfies Record<keyof typeof en, string>
 
 /** Portuguese dictionary, checked against the English keys. */
 export const pt = {
-  'defaultWorkspace.failed':
-    'Não foi possível criar o espaço de trabalho padrão. Use Escolher espaço de trabalho para selecionar uma pasta.',
+  'defaultWorkspace.failed': 'Não foi possível criar o espaço de trabalho padrão. Use Escolher espaço de trabalho para selecionar uma pasta.',
   'draft.workspaceRequired': 'Escolha um espaço de trabalho primeiro.',
   'draft.initializationFailed': 'Não foi possível preencher o rascunho. Por favor, tente novamente em breve.',
   'group.ungrouped': 'Desagrupado',
@@ -1193,13 +1152,12 @@ export const pt = {
   'picker.noResults': 'Nenhum espaço de trabalho correspondente',
   'folderError.title': 'Não foi possível abrir a pasta',
   'folderError.retry': 'Escolha novamente',
-  rename: 'Renomear',
+  'rename': 'Renomear',
   'rename.session.title': 'Renomear sessão',
   'field.workspaceName': 'Nome do espaço de trabalho',
   'field.sessionName': 'Nome da sessão',
   'delete.workspace': 'Excluir espaço de trabalho',
-  'delete.desc':
-    'Isso remove “{name}” da lista de espaços de trabalho. A pasta e os logs de sessão serão mantidos. Suas sessões aparecerão em Desagrupado.',
+  'delete.desc': 'Isso remove “{name}” da lista de espaços de trabalho. A pasta e os logs de sessão serão mantidos. Suas sessões aparecerão em Desagrupado.',
   'delete.pending': 'Excluindo espaço de trabalho…',
   'menu.fork': 'Bifurcar sessão',
   'menu.archiveSession': 'Sessão de arquivamento',
@@ -1224,8 +1182,7 @@ export const pt = {
   'toast.archived': 'Sessão arquivada. Você pode ',
   'toast.stoppedAndArchived': 'Sessão interrompida e arquivada. Você pode ',
   'archive.confirm.title': 'Parar e arquivar esta sessão?',
-  'archive.confirm.desc':
-    '“{title}” ainda tem trabalho em andamento. O arquivamento interrompe primeiro; você pode restaurar a sessão posteriormente a partir do filtro “Todas as conversas (mostrar arquivadas)” na barra lateral, e o trabalho interrompido não será retomado por conta própria.',
+  'archive.confirm.desc': '“{title}” ainda tem trabalho em andamento. O arquivamento interrompe primeiro; você pode restaurar a sessão posteriormente a partir do filtro “Todas as conversas (mostrar arquivadas)” na barra lateral, e o trabalho interrompido não será retomado por conta própria.',
   'archive.confirm.activity': 'Obra que será interrompida',
   'archive.confirm.turn': 'O turno em andamento',
   'archive.confirm.subagents.one': '{n} subagente em execução: {names}',
@@ -1285,16 +1242,14 @@ export const pt = {
   'project.edit': 'Editar espaço de trabalho…',
   'project.edit.title': 'Editar espaço de trabalho',
   'project.field.folders': 'Pastas',
-  'project.field.foldersHint':
-    'As alterações às pastas aplicam-se a todas as sessões deste espaço de trabalho. As sessões existentes usam as novas pastas a partir do turno seguinte.',
+  'project.field.foldersHint': 'As alterações às pastas aplicam-se a todas as sessões deste espaço de trabalho. As sessões existentes usam as novas pastas a partir do turno seguinte.',
   'project.folder.main': 'Pasta principal',
   'project.folder.makeMain': 'Definir como pasta principal',
   'project.folder.remove': 'Remover {name}',
   'project.folder.add': 'Adicionar pasta',
   'project.folder.unavailable': 'Indisponível',
   'project.folder.unavailableReason': 'Esta pasta não existe ou não é uma pasta',
-  'project.error.foldersUnavailable':
-    'Uma pasta marcada como «Indisponível» não existe ou não é uma pasta. Remova-a e tente novamente.',
+  'project.error.foldersUnavailable': 'Uma pasta marcada como «Indisponível» não existe ou não é uma pasta. Remova-a e tente novamente.',
   'project.error.foldersInvalid': 'Uma pasta da lista não existe ou não é uma pasta. Remova-a e tente novamente.',
   'project.error.gone': 'Este espaço de trabalho já não existe.',
   'project.error.saveFailed': 'Não foi possível guardar o espaço de trabalho. Tente novamente.',

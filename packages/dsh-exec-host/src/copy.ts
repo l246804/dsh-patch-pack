@@ -12,15 +12,11 @@ import type { RpcFileStream, RpcPeer } from './protocol.ts'
 import type { ExecHostCopyOptions, ExecHostCopyRequest } from './types.ts'
 
 /** The options of a `copy` frame. */
-const copySettings = z
-  .object({
-    maxBytesPerSecond: z.number().int().positive().optional(),
-    compression: z.boolean().optional(),
-  })
-  .strict()
-const copyPath = z
-  .string()
-  .refine((path) => isAbsolute(path) && !path.includes('\0'), 'A file-copy path is absolute and has no NUL byte')
+const copySettings = z.object({
+  maxBytesPerSecond: z.number().int().positive().optional(),
+  compression: z.boolean().optional(),
+}).strict()
+const copyPath = z.string().refine(path => isAbsolute(path) && !path.includes('\0'), 'A file-copy path is absolute and has no NUL byte')
 type CopySettings = z.infer<typeof copySettings>
 type Progress = ExecHostCopyOptions['onProgress']
 
@@ -36,12 +32,7 @@ function counted(onProgress: Progress): Transform {
   })
 }
 
-async function sendFile(
-  path: string,
-  sender: StreamSender,
-  settings: CopySettings,
-  onProgress?: Progress,
-): Promise<void> {
+async function sendFile(path: string, sender: StreamSender, settings: CopySettings, onProgress?: Progress): Promise<void> {
   const { signal } = sender
   const file = await open(path, constants.O_RDONLY | constants.O_NONBLOCK)
   try {
@@ -51,21 +42,13 @@ async function sendFile(
     const send = async (chunk: Buffer): Promise<void> => {
       const wait = next - performance.now()
       if (wait > 0) await setTimeout(Math.ceil(wait), undefined, { signal })
-      if (settings.maxBytesPerSecond !== undefined)
-        next = performance.now() + (chunk.length * 1000) / settings.maxBytesPerSecond
+      if (settings.maxBytesPerSecond !== undefined) next = performance.now() + chunk.length * 1000 / settings.maxBytesPerSecond
       signal.throwIfAborted()
       await sender.send(chunk)
     }
-    const sink = new Writable({
-      write(chunk: Buffer, _encoding, done) {
-        void send(chunk).then(() => {
-          done()
-        }, done)
-      },
-    })
+    const sink = new Writable({ write(chunk: Buffer, _encoding, done) { void send(chunk).then(() => { done() }, done) } })
     const source = file.createReadStream({ highWaterMark: STREAM_CHUNK_BYTES })
-    if (settings.compression === true)
-      await pipeline(source, counted(onProgress), createZstdCompress(), sink, { signal })
+    if (settings.compression === true) await pipeline(source, counted(onProgress), createZstdCompress(), sink, { signal })
     else await pipeline(source, counted(onProgress), sink, { signal })
   } finally {
     await file.close()
@@ -73,20 +56,14 @@ async function sendFile(
 }
 
 async function receiveFile(
-  path: string,
-  inbox: StreamInbox,
-  settings: CopySettings,
-  signal: AbortSignal,
-  onProgress?: Progress,
+  path: string, inbox: StreamInbox, settings: CopySettings, signal: AbortSignal, onProgress?: Progress,
 ): Promise<void> {
   signal.throwIfAborted()
   const file = await open(path, 'wx', 0o600)
   const destination = file.createWriteStream()
   const decompressor = settings.compression === true ? createZstdDecompress() : undefined
   // A failed sink must release any pending read before the pipeline can finish cancelling its source.
-  const failed = (error: Error): void => {
-    inbox.fail(error)
-  }
+  const failed = (error: Error): void => { inbox.fail(error) }
   destination.once('error', failed)
   decompressor?.once('error', failed)
   try {
@@ -106,11 +83,7 @@ async function receiveFile(
 
 /** Run one end of a copy: send the file at `path` over the stream, or write the stream's bytes to a new file at `path`. */
 async function transferFile(
-  path: string,
-  stream: RpcFileStream,
-  settings: CopySettings,
-  signal: AbortSignal,
-  onProgress?: Progress,
+  path: string, stream: RpcFileStream, settings: CopySettings, signal: AbortSignal, onProgress?: Progress,
 ): Promise<void> {
   if (stream.sender === undefined) await receiveFile(path, stream.inbox, settings, signal, onProgress)
   else await sendFile(path, stream.sender, settings, onProgress)
@@ -122,21 +95,11 @@ async function transferFile(
  * @param request - copy direction and absolute paths.
  * @param options - cancellation and transfer settings.
  */
-export async function copyOnPeer(
-  peer: RpcPeer,
-  request: ExecHostCopyRequest,
-  options: ExecHostCopyOptions,
-): Promise<void> {
+export async function copyOnPeer(peer: RpcPeer, request: ExecHostCopyRequest, options: ExecHostCopyOptions): Promise<void> {
   const { direction, localPath, remotePath } = request
   const { signal, maxBytesPerSecond, compression, onProgress } = options
   const settings = { maxBytesPerSecond, compression }
-  await peer.copy(
-    direction,
-    remotePath,
-    settings,
-    (stream) => transferFile(localPath, stream, settings, signal, onProgress),
-    signal,
-  )
+  await peer.copy(direction, remotePath, settings, stream => transferFile(localPath, stream, settings, signal, onProgress), signal)
 }
 
 /**
@@ -146,11 +109,6 @@ export async function copyOnPeer(
  * @param stream - the daemon's end of the copy's stream.
  * @param signal - aborts file I/O on cancellation or disconnect.
  */
-export async function serveCopy(
-  path: string,
-  options: unknown,
-  stream: RpcFileStream,
-  signal: AbortSignal,
-): Promise<void> {
+export async function serveCopy(path: string, options: unknown, stream: RpcFileStream, signal: AbortSignal): Promise<void> {
   await transferFile(copyPath.parse(path), stream, copySettings.parse(options), signal)
 }

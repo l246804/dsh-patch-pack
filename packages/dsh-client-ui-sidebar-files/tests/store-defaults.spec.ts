@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test'
 import type { PaneId } from '@deepseek-ai/dsh-client-ui-dockkit/client'
-import { createFilesStore } from '../client/store.ts'
+import { createFilesStore } from '../src/client/store.ts'
 
 const PANE = 'pane-1' as PaneId
 const ROOT = '/work/app'

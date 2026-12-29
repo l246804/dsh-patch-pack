@@ -9,18 +9,12 @@
 
 import { spawnSync } from 'node:child_process'
 import { classifyRunnerFailure, matchesSignature, writableRoots } from '@deepseek-ai/dsh-sandbox'
-import type { ConfinedArgv, ConfinedSandboxMode, SandboxExecutionPolicy, SandboxPolicy } from '@deepseek-ai/dsh-sandbox'
-import {
-  BWRAP_DENIAL_SIGNATURES,
-  BWRAP_RUNNER_FAILURE_RULES,
-  bwrapProfileArgs,
-  bwrapRunnerArgv,
-} from '@deepseek-ai/dsh-util-bwrap'
 import type {
-  ExecHostExecSandbox,
-  ExecHostSandboxCapability,
-  ExecHostSandboxEnforcement,
-  ExecHostSandboxRunner,
+  ConfinedArgv, ConfinedSandboxMode, SandboxExecutionPolicy, SandboxPolicy,
+} from '@deepseek-ai/dsh-sandbox'
+import { BWRAP_DENIAL_SIGNATURES, BWRAP_RUNNER_FAILURE_RULES, bwrapProfileArgs, bwrapRunnerArgv } from '@deepseek-ai/dsh-util-bwrap'
+import type {
+  ExecHostExecSandbox, ExecHostSandboxCapability, ExecHostSandboxEnforcement, ExecHostSandboxRunner,
 } from './types.ts'
 
 /**
@@ -116,8 +110,7 @@ export function probeRunner(runner: ExecHostSandboxRunner): boolean {
   switch (runner) {
     case 'bwrap': {
       const probe = spawnSync('bwrap', [...bwrapProfileArgs({ mode: 'read-only', workspaceRoot: '/' }), '--', 'true'], {
-        timeout: PROBE_TIMEOUT_MS,
-        stdio: 'ignore',
+        timeout: PROBE_TIMEOUT_MS, stdio: 'ignore',
       })
       return probe.status === 0
     }
@@ -134,8 +127,7 @@ export function probeRunner(runner: ExecHostSandboxRunner): boolean {
  * @returns the usable runners in preference order, and `full` enforcement exactly when one is usable.
  */
 export function sandboxCapability(
-  platform: string,
-  usable: (runner: ExecHostSandboxRunner) => boolean,
+  platform: string, usable: (runner: ExecHostSandboxRunner) => boolean,
 ): ExecHostSandboxCapability {
   const runners = (PLATFORM_RUNNERS[platform] ?? []).filter(usable)
   return { runners, enforcement: runners.length === 0 ? 'none' : 'full' }
@@ -158,9 +150,7 @@ export function daemonCapability(): ExecHostSandboxCapability {
  * @returns the facts the run's worker enforces.
  */
 export function runSandbox(
-  policy: SandboxExecutionPolicy | undefined,
-  capability: ExecHostSandboxCapability,
-  cwd: string,
+  policy: SandboxExecutionPolicy | undefined, capability: ExecHostSandboxCapability, cwd: string,
 ): RunSandbox {
   if (policy === undefined || policy.mode === 'danger-full-access') {
     return {
@@ -176,9 +166,7 @@ export function runSandbox(
   const confined: SandboxPolicy = {
     mode,
     workspaceRoot: policy.workspaceRoot,
-    ...(policy.additionalWritableRoots === undefined
-      ? {}
-      : { additionalWritableRoots: policy.additionalWritableRoots }),
+    ...policy.additionalWritableRoots === undefined ? {} : { additionalWritableRoots: policy.additionalWritableRoots },
   }
   return {
     mode,
@@ -201,8 +189,8 @@ export function runSandbox(
  */
 function sandboxUnavailable(mode: ConfinedSandboxMode, platform: string): SandboxError {
   return new SandboxError(
-    `sandbox mode "${mode}" is requested on a ${platform} daemon, which has no usable sandbox runner; ` +
-      'refusing to run the command unconfined. Install bubblewrap on that host, or switch the caller to danger-full-access.',
+    `sandbox mode "${mode}" is requested on a ${platform} daemon, which has no usable sandbox runner; `
+    + 'refusing to run the command unconfined. Install bubblewrap on that host, or switch the caller to danger-full-access.',
     SANDBOX_UNAVAILABLE,
   )
 }
@@ -238,17 +226,10 @@ export function confinedExec(argv: readonly string[], run: RunSandbox): Confined
  * @returns the facts for the exec result.
  */
 export function execFacts(
-  command: ConfinedCommand | undefined,
-  run: RunSandbox,
-  exitCode: number | null,
-  stderr: string,
+  command: ConfinedCommand | undefined, run: RunSandbox, exitCode: number | null, stderr: string,
 ): ExecHostExecSandbox {
   if (command === undefined) return { mode: run.mode, denied: false }
-  return {
-    mode: run.mode,
-    enforcement: run.enforcement,
-    denied: matchesSignature(exitCode, stderr, command.wrap.denialSignatures),
-  }
+  return { mode: run.mode, enforcement: run.enforcement, denied: matchesSignature(exitCode, stderr, command.wrap.denialSignatures) }
 }
 
 /**
@@ -260,9 +241,7 @@ export function execFacts(
  * @returns the coded failure, or undefined when the runner started the command.
  */
 export function runnerFailure(
-  command: ConfinedCommand | undefined,
-  exitCode: number | null,
-  stderr: string,
+  command: ConfinedCommand | undefined, exitCode: number | null, stderr: string,
 ): SandboxError | undefined {
   if (command === undefined) return undefined
   const { run, wrap } = command
@@ -292,14 +271,11 @@ export function spawnFailure(command: ConfinedCommand | undefined, error: Error)
  * @returns the error to reject the command with.
  */
 function runnerUnavailable(
-  runner: ExecHostSandboxRunner,
-  mode: ConfinedSandboxMode,
-  detail: string,
-  cause?: unknown,
+  runner: ExecHostSandboxRunner, mode: ConfinedSandboxMode, detail: string, cause?: unknown,
 ): SandboxError {
   return new SandboxError(
-    `the ${runner} runner failed before the command ran under sandbox mode "${mode}": ${detail}. ` +
-      'The command did not run; repair that runner on the daemon host, or switch the caller to danger-full-access.',
+    `the ${runner} runner failed before the command ran under sandbox mode "${mode}": ${detail}. `
+    + 'The command did not run; repair that runner on the daemon host, or switch the caller to danger-full-access.',
     SANDBOX_UNAVAILABLE,
     cause === undefined ? undefined : { cause },
   )

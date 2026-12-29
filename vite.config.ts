@@ -11,6 +11,10 @@ export default defineConfig({
     ignorePatterns: ['**/lib/**', '**/dist/**'],
     rules: {
       'no-console': ['error', { allow: ['warn', 'error'] }],
+      'no-unused-vars': [
+        'error',
+        { argsIgnorePattern: '^_', varsIgnorePattern: '^_', caughtErrorsIgnorePattern: '^_' },
+      ],
     },
     overrides: [
       {
@@ -25,6 +29,7 @@ export default defineConfig({
     singleQuote: true,
     semi: false,
     printWidth: 120,
+    // Upstream source files keep their exact formatting from the official tarballs (see .prettierignore).
     ignorePatterns: ['src/client/styles.css'],
     overrides: [
       {

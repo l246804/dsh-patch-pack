@@ -31,7 +31,7 @@ DeepSeek Harness ships the source of its built-in plugins with the package, so t
 
 ## Plugin list
 
-The list is built from `src/catalog.ts` (`CATALOG`). For an installed package, the title, description and icon come first from `BundleInfo.meta`, which is read from the package's `locale/<code>.json` and `icon.svg`.
+The list is built from `src/catalog.ts` (`CATALOG`). For an installed package, the title, description and icon come first from `BundleInfo.meta`, which is read from the package's `locale/<code>.json` and `icon.svg`. Each child package is built from official npm sources plus minimal patches: upstream READMEs and unchanged files stay byte-identical, patch notes are served through the official `meta.detail` field, and provenance plus patches live in root `patches.json` and `patches/`.
 
 | Replacement bundle                 | Package                                       | Official package                           | What it changes                                                                                                                    |
 | ---------------------------------- | --------------------------------------------- | ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |

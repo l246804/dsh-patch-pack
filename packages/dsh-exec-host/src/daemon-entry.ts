@@ -24,14 +24,13 @@ async function main(): Promise<void> {
   const { values } = parseArgs({
     args: rest,
     options: {
-      stdio: { type: 'boolean', default: false },
+      'stdio': { type: 'boolean', default: false },
       'auth-timeout-ms': { type: 'string', default: '10000' },
-      ripgrep: { type: 'string' },
+      'ripgrep': { type: 'string' },
     },
     strict: true,
   })
-  if (mode !== 'serve' || !values.stdio)
-    throw new Error('usage: daemon.js serve --stdio [--auth-timeout-ms <n>] [--ripgrep <path>]')
+  if (mode !== 'serve' || !values.stdio) throw new Error('usage: daemon.js serve --stdio [--auth-timeout-ms <n>] [--ripgrep <path>]')
   const authTimeoutMs = positive(values['auth-timeout-ms'], 'auth-timeout-ms')
   const { ripgrep } = values
   if (ripgrep !== undefined && !isAbsolute(ripgrep)) throw new Error('requires an absolute --ripgrep path')
@@ -41,17 +40,11 @@ async function main(): Promise<void> {
   })
   const stop = new AbortController()
   for (const signal of ['SIGTERM', 'SIGINT', 'SIGHUP'] as const) {
-    process.once(signal, () => {
-      stop.abort(new Error(`Execution host received ${signal}`))
-    })
+    process.once(signal, () => { stop.abort(new Error(`Execution host received ${signal}`)) })
   }
   const closed = await serveConnection({
-    input: process.stdin,
-    output: process.stdout,
-    mechanisms: ['transport'],
-    authTimeoutMs,
-    signal: stop.signal,
-    ...(ripgrep === undefined ? {} : { ripgrep }),
+    input: process.stdin, output: process.stdout, mechanisms: ['transport'], authTimeoutMs, signal: stop.signal,
+    ...ripgrep === undefined ? {} : { ripgrep },
   })
   // The provider closes stdin to stop the daemon; any other reason is a protocol failure.
   if (!(closed instanceof RpcDisconnectedError)) {
@@ -67,9 +60,7 @@ if (!isMainThread && parentPort !== null) {
 } else {
   main().then(
     // Runs whose code ignored the abort signal must not keep the process alive.
-    () => {
-      process.exit()
-    },
+    () => { process.exit() },
     (error: unknown) => {
       report(error instanceof Error ? error.message : String(error))
       process.exit(1)

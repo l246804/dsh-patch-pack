@@ -11,8 +11,9 @@
   "files": [
     "lib",
     "src",
-    "!src/tests",
     "cordis.patch.yml",
+    "docs/DETAIL.md",
+    "docs/DETAIL.zh.md",
     "README*.md",
     "LICENSE",
     "icon.svg",
@@ -43,6 +44,7 @@
     "test": "vp test run",
     "build": "vp pack"
   },
+  "dependencies": {},
   "devDependencies": {
     "@deepseek-ai/cordis": "catalog:deepseek-ai",
     "@deepseek-ai/dsh-api-remotes": "catalog:deepseek-ai",
@@ -66,7 +68,6 @@
     "@testing-library/react": "catalog:testing",
     "@types/node": "catalog:tooling",
     "clsx": "catalog:runtime",
-    "jsdom": "catalog:testing",
     "react": "catalog:react",
     "react-dom": "catalog:react"
   },
@@ -90,14 +91,6 @@
         "@deepseek-ai/dsh-api-remotes",
         "@deepseek-ai/dsh-client-shortcuts",
         "@deepseek-ai/dsh-client-ui-context-menu"
-      ]
-    },
-    "patchPack": {
-      "overrides": [
-        {
-          "target": "ui-sidebar-files",
-          "row": "patch-pack-ui-sidebar-files"
-        }
       ]
     }
   }

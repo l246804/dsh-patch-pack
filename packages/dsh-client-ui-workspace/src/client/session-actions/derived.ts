@@ -21,6 +21,6 @@ export function derive<S, T>(source: HostObservable<S>, project: (snapshot: S) =
       }
       return value
     },
-    subscribe: (listener) => source.subscribe(listener),
+    subscribe: listener => source.subscribe(listener),
   }
 }

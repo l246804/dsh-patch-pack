@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { runInNewContext } from 'node:vm'
-import { decodeValue, encodeValue } from '../codec.ts'
+import { decodeValue, encodeValue } from '../src/codec.ts'
 
 /** Encode and decode a value with the codec under test. */
 function roundTrip<T>(value: T): T {

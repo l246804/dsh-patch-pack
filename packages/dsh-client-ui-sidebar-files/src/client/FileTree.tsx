@@ -8,12 +8,7 @@ import type { ReactNode } from 'react'
 import clsx from 'clsx'
 import type { FactoryComponentPropsOf } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { ContextMenuTriggerProps } from '@deepseek-ai/dsh-client-ui-context-menu/client'
-import {
-  FileTypeIcon,
-  classifyFileType,
-  IconFolderCloseRegular,
-  IconFolderOpenRegular,
-} from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { FileTypeIcon, classifyFileType, IconFolderCloseRegular, IconFolderOpenRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type {} from './locales.ts'
 import { matchRanges } from './search-tree.ts'
 import css from './FileTree.module.css'
@@ -162,11 +157,7 @@ function levelsOf(entries: readonly TreeEntry[], root: string): ReadonlyMap<stri
   for (const entry of entries) if (entry.path !== root && !byPath.has(entry.path)) byPath.set(entry.path, entry)
   for (const entry of entries) {
     if (entry.path === root) continue
-    for (
-      let parent = parentOf(entry.path, root);
-      parent !== root && parent !== '' && !byPath.has(parent);
-      parent = parentOf(parent, root)
-    ) {
+    for (let parent = parentOf(entry.path, root); parent !== root && parent !== '' && !byPath.has(parent); parent = parentOf(parent, root)) {
       byPath.set(parent, { path: parent, name: parent.slice(parent.lastIndexOf('/') + 1), meta: { kind: 'directory' } })
     }
   }
@@ -179,10 +170,7 @@ function levelsOf(entries: readonly TreeEntry[], root: string): ReadonlyMap<stri
   }
   const levels = new Map<string, readonly TreeNode[]>()
   for (const [parent, group] of groups) {
-    levels.set(
-      parent,
-      group.map((entry) => ({ entry, kind: entry.meta?.kind ?? (groups.has(entry.path) ? 'directory' : 'file') })),
-    )
+    levels.set(parent, group.map(entry => ({ entry, kind: entry.meta?.kind ?? (groups.has(entry.path) ? 'directory' : 'file') })))
   }
   return levels
 }
@@ -193,13 +181,10 @@ function levelsOf(entries: readonly TreeEntry[], root: string): ReadonlyMap<stri
  * @returns the children's indices in display order.
  */
 function orderOf(level: readonly TreeNode[]): readonly number[] {
-  return level
-    .map((node, index) => ({ node, index }))
-    .sort(({ node: left }, { node: right }) => {
-      const group = Number(right.kind === 'directory') - Number(left.kind === 'directory')
-      return group !== 0 ? group : byName.compare(left.entry.name, right.entry.name)
-    })
-    .map(({ index }) => index)
+  return level.map((node, index) => ({ node, index })).sort(({ node: left }, { node: right }) => {
+    const group = Number(right.kind === 'directory') - Number(left.kind === 'directory')
+    return group !== 0 ? group : byName.compare(left.entry.name, right.entry.name)
+  }).map(({ index }) => index)
 }
 
 /** What every level shares: the grouped entries, input, locale, and accessory. */
@@ -219,11 +204,7 @@ function Name({ name, highlight }: { name: string; highlight: string | undefined
   let at = 0
   for (const [start, end] of ranges) {
     if (start > at) parts.push(name.slice(at, start))
-    parts.push(
-      <mark key={start} className={css.match}>
-        {name.slice(start, end)}
-      </mark>,
-    )
+    parts.push(<mark key={start} className={css.match}>{name.slice(start, end)}</mark>)
     at = end
   }
   if (at < name.length) parts.push(name.slice(at))
@@ -242,33 +223,16 @@ function Entry({ node, tree }: { node: TreeNode; tree: TreeContext }): ReactNode
     return (
       <li className={css.item} data-files-entry="directory" data-files-path={entry.path}>
         <div className={clsx(css.row, current && css.current)}>
-          <button
-            type="button"
-            className={clsx(css.action, hidden)}
-            aria-expanded={expanded}
-            aria-current={current || undefined}
+          <button type="button" className={clsx(css.action, hidden)} aria-expanded={expanded} aria-current={current || undefined}
             ref={current ? input.currentRef : undefined}
-            onClick={() => {
-              input.onToggle(entry, !expanded)
-            }}
-            {...input.rowTriggerProps?.(entry, 'directory')}
-          >
-            {expanded ? (
-              <IconFolderOpenRegular className={css.icon} />
-            ) : (
-              <IconFolderCloseRegular className={css.icon} />
-            )}
+            onClick={() => { input.onToggle(entry, !expanded) }}
+            {...input.rowTriggerProps?.(entry, 'directory')}>
+            {expanded ? <IconFolderOpenRegular className={css.icon} /> : <IconFolderCloseRegular className={css.icon} />}
             {label}
           </button>
-          <div className={css.accessory}>
-            <Accessory entry={entry} />
-          </div>
+          <div className={css.accessory}><Accessory entry={entry} /></div>
         </div>
-        {expanded && (
-          <ul className={css.level}>
-            <Level path={entry.path} tree={tree} />
-          </ul>
-        )}
+        {expanded && <ul className={css.level}><Level path={entry.path} tree={tree} /></ul>}
       </li>
     )
   }
@@ -277,22 +241,14 @@ function Entry({ node, tree }: { node: TreeNode; tree: TreeContext }): ReactNode
     return (
       <li className={css.item} data-files-entry="file" data-files-path={entry.path}>
         <div className={clsx(css.row, current && css.current)}>
-          <button
-            type="button"
-            className={clsx(css.action, hidden)}
-            aria-current={current || undefined}
+          <button type="button" className={clsx(css.action, hidden)} aria-current={current || undefined}
             ref={current ? input.currentRef : undefined}
             {...input.rowTriggerProps?.(entry, 'file')}
-            onClick={() => {
-              input.onOpen(entry)
-            }}
-          >
+            onClick={() => { input.onOpen(entry) }}>
             <FileTypeIcon kind={classifyFileType(entry.name)} size={16} className={css.fileIcon} />
             {label}
           </button>
-          <div className={css.accessory}>
-            <Accessory entry={entry} />
-          </div>
+          <div className={css.accessory}><Accessory entry={entry} /></div>
         </div>
       </li>
     )
@@ -302,17 +258,11 @@ function Entry({ node, tree }: { node: TreeNode; tree: TreeContext }): ReactNode
   return (
     <li className={css.item} data-files-entry={kind} data-files-path={entry.path}>
       <div className={clsx(css.row, css.inactive)}>
-        <span
-          className={clsx(css.action, hidden, css.other)}
-          aria-disabled="true"
-          title={tree.t(file ? 'entry.noViewer' : 'entry.other')}
-        >
+        <span className={clsx(css.action, hidden, css.other)} aria-disabled="true" title={tree.t(file ? 'entry.noViewer' : 'entry.other')}>
           {file && <FileTypeIcon kind={classifyFileType(entry.name)} size={16} className={css.fileIcon} />}
           {label}
         </span>
-        <div className={css.accessory}>
-          <Accessory entry={entry} />
-        </div>
+        <div className={css.accessory}><Accessory entry={entry} /></div>
       </div>
     </li>
   )
@@ -328,44 +278,20 @@ function Level({ path, tree }: { path: string; tree: TreeContext }): ReactNode {
   const level = tree.levels.get(path) ?? NO_ENTRIES
   // The order reads only each child's name and whether it is a directory, so
   // it is kept while those are unchanged; the rows draw this render's entries.
-  const sortKey = JSON.stringify(level.map((node) => [node.kind === 'directory', node.entry.name]))
+  const sortKey = JSON.stringify(level.map(node => [node.kind === 'directory', node.entry.name]))
   const order = useMemo(() => orderOf(level), [sortKey])
-  if (state?.loading === true)
-    return (
-      <li className={css.note} data-files-row="loading">
-        {t('loading')}
-      </li>
-    )
+  if (state?.loading === true) return <li className={css.note} data-files-row="loading">{t('loading')}</li>
   return (
     <>
-      {state?.failure !== undefined && (
-        <li className={css.note} data-files-row="failed">
-          {state.failure}
-        </li>
+      {state?.failure !== undefined && <li className={css.note} data-files-row="failed">{state.failure}</li>}
+      {level.length === 0 && state?.failure === undefined && state?.omitted !== 'unmatched' && (
+        state?.omitted === 'hidden'
+          ? <li className={css.note} data-files-row="hidden-only">{t('emptyHidden')}</li>
+          : <li className={css.note} data-files-row="empty">{t('empty')}</li>
       )}
-      {level.length === 0 &&
-        state?.failure === undefined &&
-        state?.omitted !== 'unmatched' &&
-        (state?.omitted === 'hidden' ? (
-          <li className={css.note} data-files-row="hidden-only">
-            {t('emptyHidden')}
-          </li>
-        ) : (
-          <li className={css.note} data-files-row="empty">
-            {t('empty')}
-          </li>
-        ))}
-      {order
-        .map((index) => level[index])
-        .filter((node) => node !== undefined)
-        .map((node) => (
-          <Entry key={node.entry.path} node={node} tree={tree} />
-        ))}
-      {state?.truncated === true && (
-        <li className={css.note} data-files-row="truncated">
-          {t('truncated')}
-        </li>
-      )}
+      {order.map(index => level[index]).filter(node => node !== undefined)
+        .map(node => <Entry key={node.entry.path} node={node} tree={tree} />)}
+      {state?.truncated === true && <li className={css.note} data-files-row="truncated">{t('truncated')}</li>}
     </>
   )
 }
@@ -380,11 +306,7 @@ function FileTreeView({ t, useFactorySlot, ...input }: FactoryComponentPropsOf<'
   const levels = useMemo(() => levelsOf(input.entries, input.root), [input.entries, input.root])
   const expanded = useMemo(() => new Set(input.expanded), [input.expanded])
   const tree: TreeContext = { levels, expanded, input, t, Accessory }
-  return (
-    <ul className={css.level}>
-      <Level path={input.root} tree={tree} />
-    </ul>
-  )
+  return <ul className={css.level}><Level path={input.root} tree={tree} /></ul>
 }
 
 /**
