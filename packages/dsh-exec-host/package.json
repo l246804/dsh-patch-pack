@@ -1,6 +1,6 @@
 {
   "name": "@dsh-patch-pack/dsh-exec-host",
-  "version": "0.2.0-beta.2",
+  "version": "0.2.0",
   "description": "V8-independent wire codec, Coexists with unpatched clients, SSH config aliases keep working.",
   "license": "MIT",
   "repository": {

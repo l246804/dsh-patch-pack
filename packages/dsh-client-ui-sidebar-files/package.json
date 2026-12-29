@@ -1,6 +1,6 @@
 {
   "name": "@dsh-patch-pack/dsh-client-ui-sidebar-files",
-  "version": "0.2.0-beta.2",
+  "version": "0.2.0",
   "description": "Search bar open by default, Replace page tab on open, Center active file in tree.",
   "license": "MIT",
   "repository": {
