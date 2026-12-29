@@ -70,7 +70,7 @@
 
 ## 5. 插件列表与 pluginManager
 
-主包客户端在官方插件详情页插槽 `plugins.bundle.config` 中以 key `dsh-patch-pack` 注册，并只在 `view === 'page'` 时渲染插件列表。面板直接调用 `ctx.remote.pluginManager`。`pluginManager.listBundles({ names })` 是安装状态的唯一来源：返回的 `BundleInfo` 携带 `installed`、`enabled`、`version`、`removable`、`update`、`meta` 和 `error`。面板还监听 `plugin-manager/changed` 和 `plugin-manager/install-log` 事件并据此刷新。主包 Host 侧只写 profile `cordis.patch.yml` 的受管禁用与配置同步项，没有任何自建 HTTP 路由、没有 `src/patch-store.ts`、没有 `$DSH_HOME/dsh-patch-pack/state.json` 状态文件，也没有基线备份目录。
+主包客户端在官方插件详情页插槽 `plugins.bundle.config` 中以 key `dsh-patch-pack` 注册，并只在 `view === 'page'` 时渲染插件列表。面板直接调用 `ctx.remote.pluginManager`。`pluginManager.listBundles({ names })` 是安装状态的唯一来源：返回的 `BundleInfo` 携带 `installed`、`enabled`、`version`、`removable`、`update`、`meta` 和 `error`。面板还监听 `plugin-manager/changed` 和 `plugin-manager/install-log` 事件并据此刷新。主包 Host 侧只写 profile `cordis.patch.yml` 的受管禁用与配置同步项，不引入自建 HTTP 路由或独立的状态与备份文件，安装状态完全以 `pluginManager` 和 profile 配置为准。
 
 `src/catalog.ts` 从 `patches.json` 派生 `CATALOG`：每个条目有 `packageName`、`upstream`、`replaces`（`upstream + alsoReplaces`）、领域名 `label`、`description`（由 `features` 标题拼接）和 `features` 数组。主包面板卡片标题显示 `label`、副标题列出全部替代的官方包（`replaces` 数组，来自 `upstream + alsoReplaces`），下方用标签列表逐项展示 `features` 的标题（hover 显示说明），搜索同时匹配包名、领域名、所有被替代的官方包名和功能文案。安装弹窗展示领域名与功能标签列表。已安装包的 `BundleInfo.meta` 提供图标与一致的多语言标题/描述。
 

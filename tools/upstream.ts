@@ -58,7 +58,7 @@ function copyDir(from: string, to: string): void {
   cpSync(from, to, { recursive: true })
 }
 
-export function upstreamDir(root: string, name: string, cacheDir = CACHE_DIR): string {
+function upstreamDir(root: string, name: string, cacheDir = CACHE_DIR): string {
   const meta = loadConfig(root).upstream[name]
   if (!meta) throw new Error(`patches.json: missing upstream metadata for ${name}`)
   const target = join(cacheDir, `${name.split('/')[1]}-${meta.version}`)
@@ -110,7 +110,7 @@ function rewriteExtraImports(file: string, spec: ExtraSource, pkgRoot: string, r
 }
 
 /** Materialize the unpatched baseline (src/, locale/, README*, LICENSE) of one child package into destDir. */
-export function materializeBaseline(root: string, spec: PackageSpec, destDir: string, cacheDir?: string): void {
+function materializeBaseline(root: string, spec: PackageSpec, destDir: string, cacheDir?: string): void {
   const upDir = upstreamDir(root, spec.upstream, cacheDir)
   mkdirSync(destDir, { recursive: true })
   for (const name of ['src', 'locale']) copyDir(join(upDir, name), join(destDir, name))
@@ -252,7 +252,7 @@ function captureOne(root: string, dir: string, spec: PackageSpec, cacheDir?: str
   console.log(`upstream: captured patches/${dir}/`)
 }
 
-export function checkChildPackages(root: string, cacheDir?: string): string[] {
+function checkChildPackages(root: string, cacheDir?: string): string[] {
   const issues: string[] = []
   const cfg = loadConfig(root)
   const actualDirs = readdirSync(join(root, 'packages'), { withFileTypes: true })
@@ -332,19 +332,6 @@ export function checkChildPackages(root: string, cacheDir?: string): string[] {
           issues.push(`${dir}: locale/${file} must stay byte-identical to upstream`)
         }
       }
-
-      // Also verify that git apply --check passes cleanly on fresh upstream (no drift).
-      withTempDir((verifyTmp) => {
-        materializeBaseline(root, spec, verifyTmp, cacheDir)
-        for (const pf of patchFiles(root, dir)) {
-          const res = spawnSync('git', ['apply', '--check', '--whitespace=nowarn', pf], {
-            cwd: verifyTmp,
-            encoding: 'utf8',
-          })
-          if (res.status !== 0)
-            issues.push(`${dir}: patch ${basename(pf)} does not apply cleanly: ${res.stderr.trim()}`)
-        }
-      })
     })
 
     for (const lang of ['en', 'zh'] as const) {

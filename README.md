@@ -44,10 +44,10 @@ The list is derived from `patches.json` into `src/catalog.ts` (`CATALOG`). For a
 1. Install the main package into the profile you run DSH with (`--profile` is required; replace `web` with your profile name):
 
    ```sh
-   dsh plugin --profile web add dsh-patch-pack@beta
+   dsh plugin --profile web add dsh-patch-pack
    ```
 
-   The `beta` tag points to the `0.2.0` series built on the official plugin manager, while `latest` still points to the legacy `0.1.1` line that rewrote installation file bytes. Do not mix the two architectures. This command installs `dsh-patch-pack` into the profile and activates its bundle. If you previously installed `0.1.x`, run its restore action to revert official installation files before switching to `0.2.0`. For the desktop Electron profile, install `dsh-patch-pack` version `0.2.0` or later from the Plugins page inside the desktop app (`desktop` is managed exclusively by the Electron application and is rejected by the CLI).
+   This installs `dsh-patch-pack` into the profile and activates the `dsh-patch-pack` bundle. For the desktop Electron profile, install `dsh-patch-pack` from the Plugins page inside the desktop app (`desktop` is managed exclusively by the Electron application and is rejected by the CLI).
 
 2. Open the DSH Plugins page, find `DSH Patch Pack` and open its detail page.
 

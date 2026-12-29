@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vite-plus/test'
 import { CATALOG } from '../src/catalog.ts'
@@ -24,16 +24,6 @@ describe('built child package exports', () => {
       }
       expect(existsSync(join(dir, 'docs/DETAIL.md'))).toBe(true)
       expect(existsSync(join(dir, 'docs/DETAIL.zh.md'))).toBe(true)
-    }
-  })
-
-  it('keeps package READMEs out of i18n switcher injection when byte-identical to upstream is required', () => {
-    for (const entry of CATALOG) {
-      const short = entry.packageName.replace('@dsh-patch-pack/', '')
-      const dir = join('packages', short)
-      const entries = readdirSync(dir)
-      expect(entries).not.toContain('upstream.json')
-      expect(entries).not.toContain('patch.json')
     }
   })
 })

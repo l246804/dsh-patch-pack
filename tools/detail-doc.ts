@@ -20,7 +20,7 @@ export function buildScopeSummaryBlock(spec: ScopeSpec, lang: 'en' | 'zh'): stri
 export const FEATURE_TABLE_START = '<!-- features:table:start -->'
 export const FEATURE_TABLE_END = '<!-- features:table:end -->'
 
-export const DETAIL_H2 = {
+const DETAIL_H2 = {
   en: ['Features', 'Background', 'Limitations'],
   zh: ['功能一览', '背景与原因', '注意事项'],
 } as const

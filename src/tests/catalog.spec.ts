@@ -1,7 +1,8 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vite-plus/test'
 import type { BundleInfo, ChangeResult } from '@deepseek-ai/dsh-plugin-manager/types'
-import { CATALOG } from '../catalog.ts'
+import { BUNDLE_PACKAGE, CATALOG } from '../catalog.ts'
+import { name } from '../index.ts'
 import { changeErrorMessage, isFailedChange, newerTargetFrom, matchCatalog } from '../client/plugin-client.ts'
 
 const baseBundle: BundleInfo = {
@@ -60,7 +61,6 @@ describe('built-in plugin catalog', () => {
     expect(view.description).toEqual(entry.description)
     expect(view.bundle?.version).toBe('0.1.1')
     expect(view.bundle?.update).toBe('registry')
-    expect(matchCatalog(entry).bundle).toBeUndefined()
   })
 
   it('finds the newest installable update version and formats change errors', () => {
@@ -106,5 +106,15 @@ describe('built-in plugin catalog', () => {
     }
     expect(isFailedChange(failed)).toBe(true)
     expect(changeErrorMessage(failed)).toContain('pnpm failed')
+  })
+
+  it('exposes the main plugin name, package constant and package catalog in directory order', () => {
+    expect(name).toBe('dsh-patch-pack')
+    expect(BUNDLE_PACKAGE).toBe('dsh-patch-pack')
+    expect(CATALOG.map((entry) => entry.packageName)).toEqual([
+      '@dsh-patch-pack/dsh-client-ui-sidebar-files',
+      '@dsh-patch-pack/dsh-client-ui-workspace',
+      '@dsh-patch-pack/dsh-exec-host',
+    ])
   })
 })

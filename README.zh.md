@@ -44,10 +44,10 @@ DeepSeek Harness 随包发布内置插件的源码，所以社区可以修复那
 1. 运行以下命令把主包安装进你运行 DSH 所用的 profile（`--profile` 为必填项，把 `web` 换成你的 profile 名称）：
 
    ```sh
-   dsh plugin --profile web add dsh-patch-pack@beta
+   dsh plugin --profile web add dsh-patch-pack
    ```
 
-   当前 `beta` 标签指向基于官方插件管理器的 `0.2.0` 系列，`latest` 标签仍为旧版 `0.1.1`（直接修改安装文件字节的旧架构，不要混装）。该命令会把 `dsh-patch-pack` 装进 profile 并启用 `dsh-patch-pack` bundle。如果你以前安装过 `0.1.x` 旧版，请先用旧版的还原功能恢复官方安装文件后再改用 `0.2.0` 系列。桌面 Electron 用户请在桌面应用内的插件页搜索 `dsh-patch-pack` 并选择 `0.2.0` 以上版本安装（`desktop` profile 只能由桌面应用管理，命令行会拒绝修改）。
+   该命令会把 `dsh-patch-pack` 装进 profile 并启用 `dsh-patch-pack` bundle。桌面 Electron 用户请在桌面应用内的插件页搜索并安装 `dsh-patch-pack`（`desktop` profile 只能由桌面应用管理，命令行会拒绝修改）。
 
 2. 打开 DSH 插件页，找到 `DSH Patch Pack` 并打开其详情页。
 
