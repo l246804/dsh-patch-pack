@@ -26,7 +26,7 @@
 
 - 每个子包只保留四类内容：
   - **上游原样文件**：`src/` 下未修改的源码、`README.md`、`README.zh.md`、`README.i18n.yaml`、`LICENSE` 以及非 `en`/`zh` 的 `locale/*.json`，必须与官方 npm tarball 逐字节一致，不重排格式、不加本仓库的 i18n switcher。上游 README 不参与仓库文档 i18n 校验。
-  - **最小源码补丁**：对上游文件的必要改动，以及新增的功能模块（如 `src/client/features/`）。`src/` 放在 `.prettierignore` 中跳过格式化，lint 与类型检查仍然生效。
+  - **最小源码补丁**：对上游文件的必要改动，以及新增的功能模块（如 `src/client/features/`）。`src/` 放在 `vite.config.ts` 的 `fmt.ignorePatterns` 中跳过格式化，lint 与类型检查仍然生效（上游仓库本身不使用 Prettier 或 oxfmt 自动格式化，只靠 oxlint `@stylistic` 规则约束，因此保留 317 字符单行 import 和手工折行等习惯，无法用格式化器配置复现）。
   - **bundle 与构建文件**：`cordis.patch.yml`（标准 Loader patch，YAML 格式）、`package.json`、`tsconfig.json`、`vite.config.ts` 和 `icon.svg`。
   - **本包说明与测试**：`docs/DETAIL.md`、`docs/DETAIL.zh.md` 和 `tests/`（测试不放在 `src/` 内）。
 - 子包禁止携带 `upstream.json`、`patch.json` 或 `package.json.dsh.patchPack`。溯源信息、标题描述文案和源码补丁统一放在仓库根目录的 `patches.json` 和 `patches/<name>/*.patch`（标准 git 补丁）。根 `patches/` 存的是 unified diff 而不是第二份源码副本，主包运行时不读取它们。

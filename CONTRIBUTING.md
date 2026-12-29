@@ -86,7 +86,7 @@ Start from the official npm package or the sources in the DSH installation direc
 
 ### Change an existing child package
 
-1. Edit only the required spots in `packages/<name>/src/`. Do not format all of `src/` (it is ignored in `.prettierignore`).
+1. Edit only the required spots in `packages/<name>/src/`. `fmt.ignorePatterns` in `vite.config.ts` keeps repository-wide `vp fmt` and `vp check` from touching it; do not force-format it with standalone tools.
 2. Run `vpx tools/upstream.ts capture <name>` to update `patches/<name>/0001-feature.patch` (any `0002+` patches stay in place and serve as its base), then `vp run upstream:sync` to confirm clean regeneration.
 3. For title or description changes, edit `patches.json`, run `vp run upstream:sync`, and update `src/catalog.ts`. For documentation changes, update both `docs/DETAIL.md` and `docs/DETAIL.zh.md`.
 4. Run `vpx tools/i18n.ts confirm` and `vp run verify`.

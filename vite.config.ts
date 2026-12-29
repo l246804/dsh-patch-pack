@@ -29,8 +29,14 @@ export default defineConfig({
     singleQuote: true,
     semi: false,
     printWidth: 120,
-    // Upstream source files keep their exact formatting from the official tarballs (see .prettierignore).
-    ignorePatterns: ['src/client/styles.css'],
+    // Upstream sources and READMEs stay byte-identical to official npm tarballs (tools/upstream.ts check).
+    ignorePatterns: [
+      'src/client/styles.css',
+      'packages/*/src/**',
+      'packages/*/README.md',
+      'packages/*/README.zh.md',
+      'packages/*/README.i18n.yaml',
+    ],
     overrides: [
       {
         files: ['src/client/**/*.{ts,tsx}'],

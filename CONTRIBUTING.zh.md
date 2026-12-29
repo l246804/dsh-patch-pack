@@ -86,7 +86,7 @@
 
 ### 修改现有子包的源码或说明
 
-1. 直接在 `packages/<name>/src/` 修改必要位置（不要格式化整个 `src/`；它已被 `.prettierignore` 忽略）。
+1. 直接在 `packages/<name>/src/` 修改必要位置（`vite.config.ts` 的 `fmt.ignorePatterns` 已让全仓 `vp fmt` 和 `vp check` 跳过它，不要用强制格式化工具单独重排它）。
 2. 运行 `vpx tools/upstream.ts capture <name>` 更新 `patches/<name>/0001-feature.patch`（已有 `0002+` 补丁会保留并作为比较基线），再运行 `vp run upstream:sync` 确认干净重建通过。
 3. 如果改动了标题或描述，修改根 `patches.json` 后运行 `vp run upstream:sync` 并同步 `src/catalog.ts`。如果改动了说明，同时修改 `docs/DETAIL.md` 与 `docs/DETAIL.zh.md`。
 4. 运行 `vpx tools/i18n.ts confirm` 和 `vp run verify`。
