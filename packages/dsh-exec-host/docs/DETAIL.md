@@ -1,40 +1,24 @@
-# Execution host SSH compatibility
+<!-- i18n:no-switcher -->
 
-<!-- i18n:switcher -->
+Community replacement for the official `@deepseek-ai/dsh-exec-host` and `@deepseek-ai/dsh-exec-host-ssh-config` bundles. It replaces remote execution host communication and SSH alias discovery, and is not an official DeepSeek Harness release.
 
-English | [简体中文](DETAIL.zh.md)
-<!-- /i18n:switcher -->
+## The problem
 
-Replacement bundle for `@deepseek-ai/dsh-exec-host` and its SSH providers. This is a community package, not an official DeepSeek Harness release.
+On desktop builds such as Electron, the embedded runtime can run a different V8 version from the Node.js daemon on a remote SSH host. The official execution host serializes messages with `node:v8`, whose binary format changes with V8 versions. When the two V8 versions disagree, remote calls fail with `Unable to deserialize cloned data due to invalid or unsupported version` even when both sides report the same Node.js version.
 
-## What it changes
+## What changes
 
-In DeepSeek Harness `0.4.0-rc.1`, the execution-host wire uses `node:v8` serialization. Desktop Electron `44.11.5` writes serialization version `0xff10`, while the managed remote Node.js `24.22.3` daemon accepts only `0xff0f` (V8 `13.6.233.17` vs Electron's V8 `15.2.124.45`), so calls fail with `Unable to deserialize cloned data due to invalid or unsupported version`.
+- **Portable wire format**: messages between DSH and the execution daemon use a binary encoding that does not depend on the V8 version. Text, binary data, dates, regular expressions, maps, sets, large integers, and cyclic objects are preserved across the connection.
+- **Coexistence with unpatched clients**: this bundle stores its daemon under a version-2 file name in the remote cache directory. It never overwrites or reuses the official version-1 daemon file, so patched and unpatched clients can share the same remote machine with the default settings.
+- **SSH config aliases keep working**: hosts declared in your SSH config file continue to be discovered and listed automatically, and edits to that file refresh the host list.
 
-- `src/codec.ts` adds a versioned binary codec (`DSHW` format version 1) that encodes structured-clone values without depending on a specific V8 build.
-- `src/protocol.ts` uses this codec for wire frames and bumps `EXEC_HOST_PROTOCOL_VERSION` to `2.0`. The daemon path becomes `daemon-2.js`, so protocol 1 daemons from unpatched installs are never overwritten or reused.
-- `src/host-entry.ts` mounts `ExecHostRegistry` only after any previous `execHosts` provider has unregistered on `internal/service`, avoiding a service name collision during hot replacement.
-- The SSH transport and SSH-config provider are built from upstream `@deepseek-ai/dsh-exec-host-ssh` and `@deepseek-ai/dsh-exec-host-ssh-config` sources so remote hosts download this bundle's patched `daemon.js`. They are wired through `./ssh-config` and `/host-entry` in `cordis.patch.yml`, which disables official rows `exec-host` and `exec-host-ssh-config`.
+## Configuration and restore
 
-## Install and usage
+Official configuration fields (such as the SSH config file path, host allowlist, and handle prefix) keep their names and defaults. While this bundle is enabled, the main `dsh-patch-pack` bundle keeps its settings synchronized in both directions with the replaced official plugins and keeps the official rows inactive so the two never conflict.
 
-1. Install `dsh-patch-pack` in your DSH profile.
-2. Open **Plugins**, open the **DSH Patch Pack** detail page, and click **Install** on this bundle.
-3. Use the switch to enable or disable it, **Update** to upgrade, or **Uninstall** to remove it.
+Disabling or uninstalling this bundle restores the official execution host and SSH config plugins, which resume using the official protocol and daemon. Daemon files already uploaded to remote hosts are left on disk and are not deleted.
 
-This is a pure Host bundle with no browser client. Disabling or uninstalling restores the official `exec-host` and `exec-host-ssh-config` rows.
+## Scope and limitations
 
-## Configuration and compatibility
-
-The official `Config` fields for `exec-host` and `exec-host-ssh-config` are unchanged. The main `dsh-patch-pack` bundle keeps the official rows disabled and synchronizes `config` between each official row and its paired replacement row in both directions. Bundle order in `dsh.profile.bundles` does not matter.
-
-This release is built for DeepSeek Harness `0.4.0-rc.1`.
-
-## Limitations
-
-- Protocol major 2 is incompatible with official protocol 1 daemons. Both `daemon-1.js` and `daemon-2.js` can coexist on the same remote host.
-- Only `exec-host` and `exec-host-ssh-config` are replaced; local machine commands do not use this SSH wire protocol.
-
-## Source and license
-
-Forked from `@deepseek-ai/dsh-exec-host`, `@deepseek-ai/dsh-exec-host-ssh`, and `@deepseek-ai/dsh-exec-host-ssh-config` `0.4.0-rc.1` (MIT, see `LICENSE`). `README.md` and `README.zh.md` are the original upstream documents for `dsh-exec-host`. Upstream provenance is recorded in the repository's root `patches.json` and `patches/dsh-exec-host/`.
+- Only SSH execution hosts are affected. Local machine commands do not use this wire protocol.
+- This bundle only talks to daemons using its own version 2 protocol. If you explicitly configure a shared fixed `daemonPath` that already holds an official version 1 daemon, connections fail safely with a version mismatch error instead of overwriting it; set different `daemonPath` values for the two setups.

@@ -53,6 +53,9 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const CONFIG_PATH = 'docs/i18n/languages.json'
 const SWITCHER_START = '<!-- i18n:switcher -->'
 const SWITCHER_END = '<!-- /i18n:switcher -->'
+// Marker for documents rendered inside a host UI (such as plugin detail pages) where relative
+// links are not clickable and language names must not appear in the body.
+const NO_SWITCHER_MARKER = '<!-- i18n:no-switcher -->'
 const SKIP_DIRECTORIES = new Set(['node_modules', '.git', 'lib', 'dist', 'coverage', '.vite', '.pnpm-store', '.claude'])
 const LOCALE_CODE = /^[a-z][a-z0-9-]*$/
 const RECORD_LINE = /^([a-z][a-z0-9-]*):\s*([0-9a-f]{16})$/
@@ -436,7 +439,16 @@ function markdownLinks(content: string): string[] {
   return links
 }
 
+function hasNoSwitcherMarker(text: string): boolean {
+  return text.split('\n', 1)[0]?.trim() === NO_SWITCHER_MARKER
+}
+
 function switcherErrors(file: string, group: DocGroup, locale: string, config: LanguagesConfig): string[] {
+  if (hasNoSwitcherMarker(readText(file))) {
+    return findSwitcherRange(readText(file).split('\n')) === undefined
+      ? []
+      : [`${file}: documents marked i18n:no-switcher must not carry a language switcher`]
+  }
   const lines = readText(file).split('\n')
   const range = findSwitcherRange(lines)
   if (range === undefined) return [`${file}: missing generated language switcher; run vpx tools/i18n.ts sync`]
@@ -583,6 +595,7 @@ function commandSync(config: LanguagesConfig): void {
       const file = group.files.get(locale.code)
       if (file === undefined) continue
       const before = readText(file)
+      if (hasNoSwitcherMarker(before)) continue
       const after = upsertSwitcher(before, switcherLines(group, locale.code, config))
       if (before !== after) {
         writeText(file, after)

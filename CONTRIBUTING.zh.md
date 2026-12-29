@@ -68,7 +68,7 @@
 
 ## 定位原因
 
-从官方 npm 包或安装目录里的源码入手阅读调用路径。用 `vpx tools/upstream.ts diff <name>` 查看子包与上游源码的差异，确认问题是否已被上游修复、改动点落在哪个上游文件。根因说明写进该包的 `docs/DETAIL.md` 和 `docs/DETAIL.zh.md`，不要改写上游 `README*`。
+从官方 npm 包或安装目录里的源码入手阅读调用路径。用 `vpx tools/upstream.ts diff <name>` 查看子包与上游源码的差异，确认问题是否已被上游修复、改动点落在哪个上游文件。根因和文件位置留给根目录 `patches/<name>/*.patch` 的上下文与代码注释；`docs/DETAIL.md` 和 `docs/DETAIL.zh.md` 只写面向用户的痛点与效果说明，不要改写上游 `README*`。
 
 ## 新增或修改替换插件包
 
@@ -79,7 +79,7 @@
    - `packages/<name>/cordis.patch.yml`：用 `- id: <官方行 id>` 加 `disabled: true` 禁用官方行，再用 `- insert:` 插入 id 以 `patch-pack-` 开头、`name` 为本包名或子路径入口的行。不要改已有行的 `name`；声明了 `dsh.client` 的包只能被一个 active 行引用。
    - `packages/<name>/vite.config.ts`：与现有子包一致，调用 `tools/client-bundle.ts` 的 `dshClientBundle({ id: '@dsh-patch-pack/<name>' })`。
    - `packages/<name>/icon.svg`。
-   - `packages/<name>/docs/DETAIL.md` 与 `docs/DETAIL.zh.md`：按统一模板写明改动原因、改动点、安装使用、配置与兼容性、已知限制和来源许可。
+   - `packages/<name>/docs/DETAIL.md` 与 `docs/DETAIL.zh.md`：首行写 `<!-- i18n:no-switcher -->`，然后是一段「替代官方 `<上游包名>` 的社区插件包」说明，再加固定 4 节（`The problem`/`解决的问题`、`What changes`/`改动后的效果`、`Configuration and restore`/`配置与恢复`、`Scope and limitations`/`适用范围与限制`）。只写用户能感知的痛点、界面和操作变化、设置同步与停用恢复、用户侧限制；不写 `src/` 文件路径、安装步骤、HMR、版本号或仓库维护文件（由 `tools/detail-doc.ts` 校验）。
 3. 先执行 `vp run upstream:sync` 生成上游原样 `src/`、`package.json` 和 `locale/`（只需 `cordis.patch.yml` 存在即可），然后在 `src/` 里直接做最小源码修改。运行 `vpx tools/upstream.ts capture <name>` 把差异导出为 `patches/<name>/0001-feature.patch`，再运行 `vp run upstream:sync` 同步一次 `package.json` 和 `tsconfig.json`。
 4. 把条目加入 `src/catalog.ts` 的 `CATALOG`（`packageName` 与 `title`/`description` 必须与 `patches.json` 完全一致），并同步根 `README.md` 和 `README.zh.md` 的列表。
 5. 运行 `vp install`（同步 `pnpm-lock.yaml`）、`vpx tools/i18n.ts confirm` 和 `vp run verify`。

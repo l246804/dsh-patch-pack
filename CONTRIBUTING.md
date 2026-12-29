@@ -68,7 +68,7 @@ Dependency versions come from the named catalogs in `pnpm-workspace.yaml`. Add o
 
 ## Locate the cause
 
-Start from the official npm package or the sources in the DSH installation directory. Run `vpx tools/upstream.ts diff <name>` to see what a child package currently changes relative to upstream, and check whether upstream already fixed the issue. Write the root-cause notes in that package's `docs/DETAIL.md` and `docs/DETAIL.zh.md`, never in upstream `README*` files.
+Start from the official npm package or the sources in the DSH installation directory. Run `vpx tools/upstream.ts diff <name>` to see what a child package currently changes relative to upstream, and check whether upstream already fixed the issue. Keep root-cause details and file paths in code comments and the root `patches/<name>/*.patch` context; `docs/DETAIL.md` and `docs/DETAIL.zh.md` describe user-facing behavior only. Never edit upstream `README*` files.
 
 ## Add or change a replacement bundle
 
@@ -79,7 +79,7 @@ Start from the official npm package or the sources in the DSH installation direc
    - `packages/<name>/cordis.patch.yml`: disable the official row with `- id: <official row id>` and `disabled: true`, then insert a row under `- insert:` with a `patch-pack-` id and a `name` of this package's name (or a subpath entry). Never rename existing rows. A package declaring `dsh.client` may be referenced by only one active row.
    - `packages/<name>/vite.config.ts`: follow existing child packages and use `dshClientBundle({ id: '@dsh-patch-pack/<name>' })` from `tools/client-bundle.ts`.
    - `packages/<name>/icon.svg`.
-   - `packages/<name>/docs/DETAIL.md` and `docs/DETAIL.zh.md`: follow the shared template covering reason, changes, install and usage, configuration and compatibility, limitations, and license.
+   - `packages/<name>/docs/DETAIL.md` and `docs/DETAIL.zh.md`: start with `<!-- i18n:no-switcher -->`, a one-paragraph summary naming the replaced official package, and four fixed sections (`The problem`, `What changes`, `Configuration and restore`, `Scope and limitations`; Chinese: `解决的问题`, `改动后的效果`, `配置与恢复`, `适用范围与限制`). Write only what users observe, how settings sync and restore on disable, and real limitations. Never list `src/` paths, install steps, HMR, version numbers, or repository maintenance files (enforced by `tools/detail-doc.ts`).
 3. Run `vp run upstream:sync` once to generate the pristine `src/`, `package.json`, and `locale/` (only `cordis.patch.yml` needs to exist first). Edit `src/` directly with minimal source changes, run `vpx tools/upstream.ts capture <name>` to save `patches/<name>/0001-feature.patch`, and run `vp run upstream:sync` again to refresh `package.json` and `tsconfig.json`.
 4. Add the entry to `CATALOG` in `src/catalog.ts` (`packageName` and `title`/`description` must match `patches.json` exactly), and update the lists in root `README.md` and `README.zh.md`.
 5. Run `vp install` (to sync `pnpm-lock.yaml`), `vpx tools/i18n.ts confirm`, and `vp run verify`.

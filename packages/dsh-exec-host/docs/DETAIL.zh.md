@@ -1,40 +1,24 @@
-# 执行主机 SSH 兼容性
+<!-- i18n:no-switcher -->
 
-<!-- i18n:switcher -->
+替代官方 `@deepseek-ai/dsh-exec-host` 和 `@deepseek-ai/dsh-exec-host-ssh-config` 的社区插件包，替换远端执行主机通信和 SSH 别名发现功能，不是 DeepSeek Harness 官方发布版本。
 
-[English](DETAIL.md) | 简体中文
-<!-- /i18n:switcher -->
+## 解决的问题
 
-`@deepseek-ai/dsh-exec-host` 及其 SSH 提供方的社区替换插件包，不是 DeepSeek Harness 官方发布版本。
+在桌面版（如 Electron）中，内置运行时使用的 V8 版本可能与远端 SSH 主机上的 Node.js 守护进程不同。官方执行主机用 `node:v8` 序列化消息，其二进制格式随 V8 版本变化。两端 V8 版本不一致时，即使显示的 Node.js 版本号完全相同，远端调用也会报 `Unable to deserialize cloned data due to invalid or unsupported version`。
 
-## 改动内容
+## 改动后的效果
 
-在 DeepSeek Harness `0.4.0-rc.1` 中，执行主机线协议使用 `node:v8` 序列化。桌面版 Electron `44.11.5` 写出序列化版本 `0xff10`，而托管远端 Node.js `24.22.3` 进程只接受 `0xff0f`（V8 `13.6.233.17` 对 Electron 的 V8 `15.2.124.45`），导致调用报 `Unable to deserialize cloned data due to invalid or unsupported version`。
+- **跨 V8 版本通信**：DSH 与远端执行守护进程之间改用不依赖 V8 版本的二进制编码传输消息。文本、二进制数据、日期、正则、Map、Set、大整数和循环引用对象都能完整传递。
+- **与未打补丁客户端共存**：本包的守护进程使用带版本 2 标识的独立文件名存放在远端缓存目录，不会覆盖或复用官方版本 1 的守护进程文件。默认设置下，打过补丁和没打补丁的客户端可以同时使用同一台远端机器而互不干扰。
+- **SSH 别名照常可用**：SSH 配置文件中声明的主机继续自动发现和列出，修改该文件后主机列表会自动刷新。
 
-- `src/codec.ts` 新增带版本的二进制编解码器（`DSHW`，格式版本 1），不依赖特定 V8 版本编码结构化克隆值。
-- `src/protocol.ts` 用该编解码器收发帧，并将 `EXEC_HOST_PROTOCOL_VERSION` 升到 `2.0`。远端守护进程路径改为 `daemon-2.js`，不会覆盖或复用未打补丁客户端的 `daemon-1.js`。
-- `src/host-entry.ts` 等上一个 `execHosts` 提供方在 `internal/service` 完成注销后再挂载 `ExecHostRegistry`，避免热替换时服务名冲突。
-- SSH 传输与 SSH 配置提供方源码拉取自上游 `@deepseek-ai/dsh-exec-host-ssh` 与 `@deepseek-ai/dsh-exec-host-ssh-config`，仅将 daemon 解析地址指向本包，保证远端部署本包的 `daemon.js`。`cordis.patch.yml` 禁用官方行 `exec-host` 与 `exec-host-ssh-config` 并插入对应替换行。
+## 配置与恢复
 
-## 安装与使用
+官方配置字段（如 SSH 配置文件路径、主机白名单、句柄前缀）的名称和默认值保持不变。启用期间，主包 `dsh-patch-pack` 会在官方行与本替换行之间双向同步设置，并保持官方行不启用，避免两个插件同时生效冲突。
 
-1. 在当前 DSH profile 中安装 `dsh-patch-pack`。
-2. 打开 **插件** 页面，进入 **DSH Patch Pack** 详情页，找到本包并点击 **安装**。
-3. 使用开关启用或停用，使用 **更新** 升级，或使用 **卸载** 移除。
+停用或卸载本包后，官方执行主机和 SSH 配置插件恢复启用，重新使用官方协议和守护进程。已经上传到远端主机上的守护进程文件会留在原处，不会被删除。
 
-本包是纯 Host 插件包，不含浏览器客户端。停用或卸载后会恢复官方 `exec-host` 与 `exec-host-ssh-config` 行。
+## 适用范围与限制
 
-## 配置与兼容性
-
-官方 `exec-host` 与 `exec-host-ssh-config` 的 `Config` 字段保持不变。主包 `dsh-patch-pack` 会保持官方行禁用，并在每对官方行与替换行之间双向同步 `config`，因此 `dsh.profile.bundles` 中的顺序不影响接管结果。
-
-本版本面向 DeepSeek Harness `0.4.0-rc.1`。
-
-## 已知限制
-
-- 协议主版本 2 与官方协议 1 守护进程互不兼容。同一远端主机上 `daemon-1.js` 和 `daemon-2.js` 可共存。
-- 只替换 `exec-host` 和 `exec-host-ssh-config` 行，本机命令不走这条 SSH 线协议。
-
-## 来源与许可证
-
-基于 `@deepseek-ai/dsh-exec-host`、`@deepseek-ai/dsh-exec-host-ssh` 和 `@deepseek-ai/dsh-exec-host-ssh-config` `0.4.0-rc.1` 修改（MIT 许可证，见 `LICENSE`）。`README.md` 和 `README.zh.md` 保留 `dsh-exec-host` 上游原文。上游来源记录见仓库根目录 `patches.json` 与 `patches/dsh-exec-host/`。
+- 只影响 SSH 执行主机，本机命令不使用这条通信协议。
+- 本包只与本协议的 2.x 版守护进程通信。如果你在配置里手动指定了一个固定的共享 `daemonPath`，且该路径下已经存有官方 1.x 版守护进程，连接会安全失败并提示版本不匹配，不会强行覆盖该文件；这种情况下请给两套环境配置不同的 `daemonPath`。

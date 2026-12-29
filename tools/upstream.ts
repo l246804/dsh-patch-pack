@@ -27,6 +27,7 @@ import {
   type ManifestJson,
   type PackageSpec,
 } from './upstream-manifest.ts'
+import { checkDetailDocument } from './detail-doc.ts'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const CACHE_DIR = join(ROOT, 'node_modules', '.cache', 'dsh-patch-pack-upstream')
@@ -313,8 +314,13 @@ export function checkChildPackages(root: string, cacheDir?: string): string[] {
       const loc = readJson<{ meta?: Record<string, string> }>(join(pkgDir, 'locale', `${lang}.json`))
       if (!loc.meta?.title || !loc.meta?.description)
         issues.push(`${dir}: locale/${lang}.json missing meta.title/description`)
-      if (loc.meta?.detail && !existsSync(join(pkgDir, loc.meta.detail)))
+      if (loc.meta?.detail && !existsSync(join(pkgDir, loc.meta.detail))) {
         issues.push(`${dir}: missing detail file ${loc.meta.detail}`)
+      } else if (loc.meta?.detail) {
+        for (const problem of checkDetailDocument(readFileSync(join(pkgDir, loc.meta.detail), 'utf8'), lang)) {
+          issues.push(`${dir}: ${loc.meta.detail}: ${problem}`)
+        }
+      }
     }
   }
   return issues

@@ -50,6 +50,8 @@ Every localized document file carries a generated block immediately after its H1
 
 Do not edit the block by hand. Run `vpx tools/i18n.ts sync` after changing the locale catalog or adding a locale file. The switcher is the only place where language names appear in document prose. It is generated from the catalog and file paths, so adding a locale updates it in every document without touching other wording.
 
+Exception: documents rendered inside a host UI where relative links are not clickable (such as `packages/<name>/docs/DETAIL*.md` plugin detail bodies) start with `<!-- i18n:no-switcher -->` on the first line. Marked documents skip switcher generation and checks, while heading structure, bilingual parity, and translation records are still verified.
+
 ## Wording rules
 
 - Write for the current locale only. Do not say "this version", "the original", "the translation", or name another locale in prose.

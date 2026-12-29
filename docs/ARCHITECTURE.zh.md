@@ -32,6 +32,7 @@
 - 子包禁止携带 `upstream.json`、`patch.json` 或 `package.json.dsh.patchPack`。溯源信息、标题描述文案和源码补丁统一放在仓库根目录的 `patches.json` 和 `patches/<name>/*.patch`（标准 git 补丁）。根 `patches/` 存的是 unified diff 而不是第二份源码副本，主包运行时不读取它们。
 - `package.json` 只声明官方 DSH 字段（`dsh.bundle.patch: "./cordis.patch.yml"`、客户端包的 `dsh.client`（`platform: "web"` 与官方相同的 `inject`）、`engines.dsh`、`icon`）以及必要的依赖和 `exports`。客户端模块注册 id（`dshClientBundle({ id })`）等于本包 `name`。`package.json`、`tsconfig.json` 和 `locale/en.json`/`zh.json` 由 `vpx tools/upstream.ts sync` 统一生成，不手工改版本号或 catalog 引用。
 - `locale/en.json` 和 `locale/zh.json` 写 `meta.title`、`meta.description` 以及官方支持的 `meta.detail`（分别指向 `docs/DETAIL.md` 和 `docs/DETAIL.zh.md`）。官方 `pluginManager` 的详情页正文优先读取 `meta.detail` 指定的文档，因此用户看到的是本包的说明，而上游 `README*` 保持原样不被改写。`src/catalog.ts` 的兜底文案必须与 `patches.json` 中的 `title`/`description` 一致（有单元测试保证）。
+- `docs/DETAIL*.md` 在官方详情页的图标、标题、简介和版本信息下方渲染，且官方渲染器不会把相对链接渲染成超链接。因此正文不写 H1 标题、不写语言切换链接（首行用 `<!-- i18n:no-switcher -->` 声明，由 `tools/i18n.ts` 跳过 switcher 但仍校验双语结构一致），固定使用 4 个二级标题（问题、改动后的效果、配置与恢复、适用范围与限制）。正文只写用户可观察的行为与限制，禁止引用 `src/` 路径、源码文件名、安装步骤、HMR 或具体版本号，统一由 `tools/detail-doc.ts` 校验。
 - 多来源包（如 `dsh-exec-host` 需要内嵌 `dsh-exec-host-ssh` 和 `dsh-exec-host-ssh-config` 源码以部署本包的 `daemon.js`）在 `patches.json` 的 `extraSources` 里声明上游包、源目录、目标目录和 import 重写规则，由脚本自动拷贝并重写相对 import，不在子包里手工维护一份分叉源码。
 
 ## 4. 行覆盖

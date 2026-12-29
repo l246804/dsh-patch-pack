@@ -1,39 +1,28 @@
-# Files page search, tab, and scroll
+<!-- i18n:no-switcher -->
 
-<!-- i18n:switcher -->
+Community replacement for the official `@deepseek-ai/dsh-client-ui-sidebar-files` bundle. It replaces the Workspace files page and preview file tree behavior only and is not an official DeepSeek Harness release.
 
-English | [简体中文](DETAIL.zh.md)
-<!-- /i18n:switcher -->
+## The problem
 
-Replacement bundle for `@deepseek-ai/dsh-client-ui-sidebar-files`. This is a community package, not an official DeepSeek Harness release.
+In the official files page, three behaviors interrupt browsing:
 
-## What it changes
+- The search bar starts collapsed on the files page even though it is expanded beside file previews.
+- Opening a file from the files page opens a new tab and leaves the files page open, so tabs accumulate quickly.
+- Activating a file tab scrolls its row in the file tree only to the nearest edge, often leaving it pinned at the bottom of the list.
 
-In DeepSeek Harness `0.4.0-rc.1`, the files page opens with its search bar hidden, opens files in new tabs instead of replacing the page, and scrolls the active file row only just into view.
+## What changes
 
-- `src/client/features/files-page-defaults.ts` sets the initial search bar state and open placement in one place.
-- `src/client/store.ts` starts new panes with `searchBarOpen` enabled. Hiding the bar for a pane still works for that pane's lifetime.
-- `src/client/FilesBody.tsx` opens a file with `replaceTab: true`, so the file replaces the files page tab. Files already open elsewhere are still revealed normally.
-- `src/client/face.ts` and `src/client/features/current-file-scroll.ts` scroll the current file row to the center of the tree (`block: 'center'`, `inline: 'nearest'`).
+- **Search bar open by default**: each pane's file tree starts with its search bar expanded. Hiding the search bar still works and stays in effect while that pane remains open.
+- **Replace the files page tab on open**: clicking a file on the files page (docked or floating) opens it in place of that files page tab, matching how guide entries open content. Files that are already open in another tab are brought to the front instead.
+- **Center the current file in the tree**: switching to a file tab scrolls its row into the middle of the file tree list instead of the nearest edge, so neighboring files are visible too.
 
-## Install and usage
+## Configuration and restore
 
-1. Install `dsh-patch-pack` in your DSH profile.
-2. Open **Plugins**, open the **DSH Patch Pack** detail page, and click **Install** on this bundle.
-3. Use the switch to enable or disable it, **Update** to upgrade, or **Uninstall** to remove it.
+This bundle adds no configuration fields; official settings and defaults stay unchanged. While it is enabled, the main `dsh-patch-pack` bundle keeps the two plugins' settings synchronized in both directions and keeps the official row inactive so the two never conflict.
 
-With HMR enabled, changes apply without restarting. Disabling or uninstalling restores the official `ui-sidebar-files` row.
+Disabling or uninstalling this bundle restores the official files page behavior: a collapsed initial search bar, opening files in new tabs, and scrolling rows to the nearest edge. Your open tabs and workspaces are unaffected.
 
-## Configuration and compatibility
+## Scope and limitations
 
-The official `Config` schema and defaults are unchanged. The main `dsh-patch-pack` bundle keeps the official row disabled and synchronizes `config` between the official row and this replacement row in both directions. Bundle order in `dsh.profile.bundles` does not matter.
-
-This release is built for DeepSeek Harness `0.4.0-rc.1`.
-
-## Limitations
-
-- The search bar preference is not persisted across sidebar pane teardowns.
-
-## Source and license
-
-Forked from `@deepseek-ai/dsh-client-ui-sidebar-files` `0.4.0-rc.1` (MIT, see `LICENSE`). `README.md` and `README.zh.md` are the original upstream documents. Upstream provenance is recorded in the repository's root `patches.json` and `patches/dsh-client-ui-sidebar-files/`.
+- Search bar visibility is per pane and is not saved after that pane is closed and reopened.
+- Clicking a file that is already open in another tab reveals that tab without replacing the files page.
